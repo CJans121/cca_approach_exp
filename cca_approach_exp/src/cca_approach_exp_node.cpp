@@ -1,3 +1,4 @@
+#include <behaviortree_cpp/bt_factory.h>
 #include <nrg_manipulation_behaviors/move_hand_to_pose.hpp>
 #include <geometry_msgs/msg/pose_stamped.h>
 
@@ -22,11 +23,11 @@ int main(int argc, char **argv)
     auto tree = factory.createTreeFromFile(xml_path.string());
 
     auto target_pose = std::make_shared<geometry_msgs::msg::PoseStamped>();
-    start_nav_pose->header.frame_id="arm0_fingers";
-    start_nav_pose->pose.position.x = 0.05;
-    start_nav_pose->pose.position.y = 0.0;
-    start_nav_pose->pose.orientation.w = 0.0;
-    start_nav_pose->pose.orientation.z = 0.0;
+    target_pose->header.frame_id="arm0_fingers";
+    target_pose->pose.position.x = 0.05;
+    target_pose->pose.position.y = 0.0;
+    target_pose->pose.orientation.w = 0.0;
+    target_pose->pose.orientation.z = 0.0;
 
     tree.rootBlackboard()->set<std::shared_ptr<geometry_msgs::msg::PoseStamped>>("target_pose", target_pose);
     tree.tickWhileRunning();

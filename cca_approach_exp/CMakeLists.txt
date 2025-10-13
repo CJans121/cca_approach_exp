@@ -22,7 +22,7 @@ find_package(behaviortree_cpp REQUIRED)
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
 
 # Specify ROS dependencies for the executable
-ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp geometry_msgs)
+ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp geometry_msgs nrg_manipulation_behaviors)
 
 # Install the executables 
 install(TARGETS ${PROJECT_NAME}_node
