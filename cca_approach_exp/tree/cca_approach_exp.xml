@@ -1,9 +1,7 @@
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
 	<BehaviorTree ID="MainTree">
 		<Sequence>
-			<!-- Claim lease -->
-			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
-
+			<MoveHandToPose target_pose="{target_pose}" moveit_namespace = "spot_moveit" link_name="arm0_tool0" group_name="arm"/>
 		</Sequence>
 	</BehaviorTree>
 </root>
