@@ -23,10 +23,13 @@ int main(int argc, char **argv)
     auto tree = factory.createTreeFromFile(xml_path.string());
 
     auto target_pose = std::make_shared<geometry_msgs::msg::PoseStamped>();
-    target_pose->header.frame_id="arm0_fingers";
-    target_pose->pose.position.x = 0.05;
+    target_pose->header.frame_id="arm0_base_link";
+    target_pose->pose.position.x = 0.6;
     target_pose->pose.position.y = 0.0;
-    target_pose->pose.orientation.w = 0.0;
+    target_pose->pose.position.z = 0.4;
+    target_pose->pose.orientation.w = 1.0;
+    target_pose->pose.orientation.x = 0.0;
+    target_pose->pose.orientation.y = 0.0;
     target_pose->pose.orientation.z = 0.0;
 
     tree.rootBlackboard()->set<std::shared_ptr<geometry_msgs::msg::PoseStamped>>("target_pose", target_pose);
