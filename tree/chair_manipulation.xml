@@ -1,0 +1,9 @@
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+	<BehaviorTree ID="MainTree">
+		<Sequence>
+			<!-- Claim lease -->
+			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
+
+		</Sequence>
+	</BehaviorTree>
+</root>
