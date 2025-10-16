@@ -8,3 +8,6 @@ Then, in another shell launch the move_group_interface that does the sampled tas
 ```bash
 ros2 launch cca_approach_exp cca_approach_exp.launch.py
 ```
+
+Other notes
+IK solver info is gotten from kinematics.yaml
