@@ -17,12 +17,35 @@ find_package(rclcpp REQUIRED)
 find_package(nrg_manipulation_behaviors REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(behaviortree_cpp REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
+find_package(tf2_eigen REQUIRED)
+find_package(Eigen3 REQUIRED)
+
+find_package(moveit_ros_planning_interface REQUIRED)
+find_package(moveit_core REQUIRED)
+find_package(robot_state_publisher REQUIRED)
+find_package(visualization_msgs REQUIRED)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
 
 # Specify ROS dependencies for the executable
-ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp geometry_msgs nrg_manipulation_behaviors)
+ament_target_dependencies(${PROJECT_NAME}_node
+  rclcpp
+  tf2
+  tf2_ros
+  tf2_geometry_msgs
+  tf2_eigen
+  geometry_msgs
+  std_msgs
+  Eigen3
+  moveit_ros_planning_interface
+  moveit_core
+  robot_state_publisher
+  visualization_msgs
+)
 
 # Install the executables 
 install(TARGETS ${PROJECT_NAME}_node

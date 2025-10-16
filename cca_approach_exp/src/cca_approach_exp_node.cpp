@@ -1,7 +1,8 @@
 #include <rclcpp/rclcpp.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
+// #include <moveit_msgs/msg/robot_trajectory.h>
+#include <moveit/robot_trajectory/robot_trajectory.h>
 #include <moveit/planning_scene_interface/planning_scene_interface.h>
-#include <robot_trajectory/robot_trajectory.h>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
@@ -12,9 +13,9 @@
 #include <cmath>
 
 // ========== Parameters ==========
-const std::string PLANNING_GROUP = "manipulator";
-const std::string EE_LINK = "tool0";
-const std::string BASE_FRAME = "base_link";
+const std::string PLANNING_GROUP = "arm";
+const std::string EE_LINK = "arm0_tool0";
+const std::string BASE_FRAME = "arm0_base_link";
 
 const std::string PLANNER_ID = "RRTConnectkConfigDefault";
 
@@ -56,15 +57,35 @@ geometry_msgs::msg::Pose sampleRandomPose() {
 }
 
 // Filter for IK-valid poses
-std::vector<geometry_msgs::msg::Pose> sampleIKValidPoses(moveit::planning_interface::MoveGroupInterface &move_group, int count) {
+std::vector<geometry_msgs::msg::Pose> sampleIKValidPoses(
+    moveit::planning_interface::MoveGroupInterface &move_group, int count)
+{
     std::vector<geometry_msgs::msg::Pose> valid_poses;
     int attempts = 0;
 
+    // Get the robot model and joint group
+    moveit::core::RobotModelConstPtr robot_model = move_group.getRobotModel();
+    const moveit::core::JointModelGroup* joint_model_group =
+        robot_model->getJointModelGroup(PLANNING_GROUP);
+
+    // Try repeatedly to find IK-valid poses
     while (valid_poses.size() < static_cast<size_t>(count) && attempts < count * 10) {
         geometry_msgs::msg::Pose pose = sampleRandomPose();
-        if (move_group.setFromIK(pose, EE_LINK, IK_ATTEMPTS, IK_TIMEOUT)) {
+
+        moveit::core::RobotStatePtr kinematic_state = move_group.getCurrentState();
+
+        // Use the correct overload: (group, pose, tip_link, timeout)
+        bool found_ik = kinematic_state->setFromIK(
+            joint_model_group,
+            pose,
+            EE_LINK,                    // end effector link
+            IK_TIMEOUT                  // timeout
+        );
+
+        if (found_ik) {
             valid_poses.push_back(pose);
         }
+
         ++attempts;
     }
 
@@ -171,7 +192,7 @@ int main(int argc, char **argv) {
             joint_length = computeJointTrajectoryLength(traj);
             max_delta = computeMaxJointDelta(traj);
 
-            robot_trajectory::RobotTrajectory rt(move_group.getRobotModel(), PLANNING_GROUP);
+	    robot_trajectory::RobotTrajectory rt(move_group.getRobotModel(), PLANNING_GROUP);
             rt.setRobotTrajectoryMsg(*move_group.getCurrentState(), plan.trajectory_);
             cartesian_length = computeCartesianPathLength(rt, EE_LINK);
 
