@@ -158,6 +158,7 @@ int main(int argc, char **argv) {
     executor.add_node(node);
     std::thread([&executor]() { executor.spin(); }).detach();
 
+    RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
     moveit::planning_interface::MoveGroupInterface move_group(node, PLANNING_GROUP);
     move_group.setEndEffectorLink(EE_LINK);
     move_group.setPoseReferenceFrame(BASE_FRAME);
@@ -165,13 +166,16 @@ int main(int argc, char **argv) {
     move_group.setPlanningTime(PLANNING_TIME);
     move_group.setGoalTolerance(POSITION_TOLERANCE);
     move_group.setGoalOrientationTolerance(ORIENTATION_TOLERANCE);
+    RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
     auto poses = sampleIKValidPoses(move_group, NUM_VALID_POSES);
+    RCLCPP_INFO(node->get_logger(), "Sampled valid poses");
     std::ofstream csv(CSV_OUTPUT_PATH);
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
         << "planning_time,trajectory_point_count,joint_length,cartesian_length,max_joint_delta,"
         << "final_dx,final_dy,final_dz,final_drx,final_dry,final_drz,success\n";
 
+    RCLCPP_INFO(node->get_logger(), "Starting planning");
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
         move_group.setPoseTarget(pose);

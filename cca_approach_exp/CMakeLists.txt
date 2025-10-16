@@ -53,7 +53,7 @@ install(TARGETS ${PROJECT_NAME}_node
 )
 
 # Install other directories
-install(DIRECTORY tree
+install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
 )
 
