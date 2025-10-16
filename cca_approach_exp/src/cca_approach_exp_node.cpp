@@ -13,11 +13,22 @@
 #include <cmath>
 
 // ========== Parameters ==========
-const std::string PLANNING_GROUP = "arm";
-const std::string EE_LINK = "arm0_tool0";
-const std::string BASE_FRAME = "arm0_base_link";
+// const float REPLAN_ATTEMPTS = ;
+// const float REPLAN_DELAY = ;
 
+const float PLANNING_TIMEOUT = 5.0; // in secs
+const std::string GROUP_NAME = "arm";
+// const float MAX_ACCELERATION_SCALING_FACTOR = ;
+// const float MAX_VELOCITY_SCALING_FACTOR = ;
+// const float MAX_CARTESIAN_SPEED = ;
+const std::string LINK_NAME = "arm0_tool0";
+const int NUM_PLANNING_ATTEMPTS = 1;
+// motion_req.request.pipeline_id = PIPELINE_ID;
+// motion_req.request.planner_id = PLANNER_ID;
+const std::string BASE_FRAME = "arm0_base_link";
 const std::string PLANNER_ID = "RRTConnectkConfigDefault";
+const std::string PIPELINE_ID = "ompl";
+//
 
 const double IK_TIMEOUT = 0.2;             // seconds
 const unsigned int IK_ATTEMPTS = 5;
@@ -154,12 +165,40 @@ computeFinalPoseError(const geometry_msgs::msg::Pose &target, const geometry_msg
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
     auto node = rclcpp::Node::make_shared("moveit_planner_comparison");
+
+	//
+    // Create the action client
+    const std::string moveit_namespace = "/spot_moveit";
+    const std::string motion_action_name = moveit_namespace + "/move_action";
+    auto execution_action_client_ = rclcpp_action::create_client<moveit_msgs::action::MoveGroup>(node, motion_action_name);
+
+    // Retreive the goal info
+    geometry_msgs::msg::PoseStamped::SharedPtr target_pose = retrievePortValue(target_pose);
+    
+    // Create the motion request
+    moveit_msgs::action::MoveGroup::Goal motion_req;
+    motion_req.planning_options.replan_attempts = REPLAN_ATTEMPTS;
+    motion_req.planning_options.replan_delay = REPLAN_DELAY;
+    motion_req.planning_options.replan = motion_req.planning_options.replan_attempts > 0;
+    
+    motion_req.request.allowed_planning_time = PLANNING_TIMEOUT;
+    motion_req.request.group_name = GROUP_NAME;
+    motion_req.request.max_acceleration_scaling_factor = MAX_ACCELERATION_SCALING_FACTOR;
+    motion_req.request.max_velocity_scaling_factor = MAX_VELOCITY_SCALING_FACTOR;
+    motion_req.request.max_cartesian_speed = MAX_CARTESIAN_SPEED;
+    motion_req.request.cartesian_speed_end_effector_link = LINK_NAME;
+    motion_req.request.num_planning_attempts = NUM_PLANNING_ATTEMPTS;
+    motion_req.request.pipeline_id = PIPELINE_ID;
+    motion_req.request.planner_id = PLANNER_ID;
+
+	//
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
     std::thread([&executor]() { executor.spin(); }).detach();
 
     RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
     moveit::planning_interface::MoveGroupInterface move_group(node, PLANNING_GROUP);
+    RCLCPP_INFO(node->get_logger(), "Declared move group");
     move_group.setEndEffectorLink(EE_LINK);
     move_group.setPoseReferenceFrame(BASE_FRAME);
     move_group.setPlannerId(PLANNER_ID);
