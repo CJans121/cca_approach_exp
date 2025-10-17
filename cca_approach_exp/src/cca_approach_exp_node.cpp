@@ -17,10 +17,10 @@
 
 // ========== Parameters ==========
 const std::string PLANNING_GROUP = "arm";
-const std::string EE_LINK = "arm0_hand";
+const std::string EE_LINK = "arm0_tool0";
 const std::string BASE_FRAME = "arm0_base_link";
 
-const std::string PLANNER_ID = "RRTConnectkConfigDefault";
+const std::string PLANNER_ID = "RRTstar";
 
 const double IK_TIMEOUT = 0.2;             // seconds
 const unsigned int IK_ATTEMPTS = 5;
