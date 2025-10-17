@@ -29,9 +29,13 @@ find_package(robot_state_publisher REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
+find_package(ament_cmake_gtest REQUIRED)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
+
+# ament_add_gtest(test_metrics test/test_metrics.cpp)
+# target_link_libraries(test_metrics ${PROJECT_NAME})
 
 # Specify ROS dependencies for the executable
 ament_target_dependencies(${PROJECT_NAME}_node
