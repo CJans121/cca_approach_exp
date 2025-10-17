@@ -38,6 +38,7 @@ const bool EXECUTE_MOTION = false;
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "body"; // Base frame of the URDF
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
+const double EXEC_TO_VIZ_SCALE = 2.5;
 // =================================
 
 // Random pose generator
@@ -274,9 +275,15 @@ int main(int argc, char **argv) {
             // Publish pose
             // rviz_visual_tools_->deleteAllMarkers();
             publishPose(rviz_visual_tools_, T_rvt_base, pose);
-	    rclcpp::sleep_for(std::chrono::seconds(4)); // Let move_group finish visualizing the plan
 
             const auto &traj = plan.trajectory_.joint_trajectory;
+	    // Let move_group finish visualizing the plan
+	    double exec_time = traj.points.back().time_from_start.sec +
+            traj.points.back().time_from_start.nanosec * 1e-9;
+	    auto viz_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::duration<double>(exec_time/EXEC_TO_VIZ_SCALE));
+            rclcpp::sleep_for(viz_time);
+
             num_points = traj.points.size();
             joint_length = computeJointTrajectoryLength(traj);
             max_delta = computeMaxJointDelta(traj);
