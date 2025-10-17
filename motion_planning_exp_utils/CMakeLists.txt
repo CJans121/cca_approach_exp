@@ -12,6 +12,7 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(Eigen3 REQUIRED)
+find_package(ament_cmake_gtest REQUIRED)
 
 # Include headers
 include_directories(
@@ -54,6 +55,10 @@ ament_export_dependencies(
   tf2_eigen
   Eigen3
 )
+
+# Tests
+ament_add_gtest(${PROJECT_NAME}_test test/${PROJECT_NAME}/${PROJECT_NAME}_test.cpp)
+target_link_libraries(${PROJECT_NAME}_test ${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

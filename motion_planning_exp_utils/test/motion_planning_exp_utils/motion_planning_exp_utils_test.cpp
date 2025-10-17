@@ -1,15 +1,11 @@
 #include <gtest/gtest.h>
+#include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
 #include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <geometry_msgs/msg/pose.hpp>
 #include <Eigen/Geometry>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
-// Function declarations copied from your main code
-double computeJointTrajectoryLength(const trajectory_msgs::msg::JointTrajectory &trajectory);
-double computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory);
-double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt, const std::string &link_name);
-std::tuple<double,double,double,double,double,double>
-computeFinalPoseError(const geometry_msgs::msg::Pose &target, const geometry_msgs::msg::Pose &actual);
+using namespace motion_planning_exp_utils;
 
 // ---- Joint trajectory length ----
 TEST(MetricsTests, JointTrajectoryLength_Simple)
