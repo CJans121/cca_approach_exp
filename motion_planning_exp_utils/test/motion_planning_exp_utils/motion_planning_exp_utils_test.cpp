@@ -25,12 +25,14 @@ TEST(MetricsTests, JointTrajectoryLength_MultiJoint)
 {
   trajectory_msgs::msg::JointTrajectory traj;
   traj.joint_names = {"j1", "j2"};
-  trajectory_msgs::msg::JointTrajectoryPoint a, b;
+  trajectory_msgs::msg::JointTrajectoryPoint a, b, c;
   a.positions = {0.0, 0.0};
   b.positions = {1.0, 2.0};
-  traj.points = {a, b};
+  c.positions = {4.0, 2.0};
+  traj.points = {a, b, c};
 
-  EXPECT_NEAR(computeJointTrajectoryLength(traj), std::sqrt(5.0), 1e-6);
+  const auto expected = std::sqrt(5.0) + std::sqrt(9.0); // Dist from point 1 to 2 plus point 2 to 3
+  EXPECT_NEAR(computeJointTrajectoryLength(traj), expected, 1e-6);
 }
 
 // ---- Max joint delta ----
@@ -78,14 +80,4 @@ TEST(MetricsTests, FinalPoseError_RotationOnly)
   EXPECT_NEAR(std::fabs(drz), M_PI/2, 1e-6);
 }
 
-// ---- Cartesian path length ----
-// (If you want a pure math test, you can mock RobotTrajectory, but we just check 
-// consistency using Eigen directly here.)
-TEST(MetricsTests, CartesianPathLength_PureTranslation)
-{
-  Eigen::Isometry3d a = Eigen::Isometry3d::Identity();
-  Eigen::Isometry3d b = Eigen::Isometry3d::Identity();
-  b.translation() = Eigen::Vector3d(1, 0, 0);
-  Eigen::Vector3d dp = b.translation() - a.translation();
-  EXPECT_NEAR(dp.norm(), 1.0, 1e-6);
-}
+// Function not unit-tested here are verified using other approaches
