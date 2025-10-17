@@ -11,6 +11,9 @@
 #include <fstream>
 #include <chrono>
 #include <cmath>
+#include <moveit_visual_tools/moveit_visual_tools.h>
+#include <tf2_eigen/tf2_eigen.hpp>
+
 
 // ========== Parameters ==========
 const std::string PLANNING_GROUP = "arm";
@@ -32,6 +35,7 @@ const double BOX_Z_MIN = 0.2, BOX_Z_MAX = 0.6;
 
 const int NUM_VALID_POSES = 10;
 const bool EXECUTE_MOTION = false;
+const std::string RVIZ_VISUAL_TOOLS_FRAME = "body"; // Base frame of the URDF
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 // =================================
@@ -150,6 +154,23 @@ computeFinalPoseError(const geometry_msgs::msg::Pose &target, const geometry_msg
     return {dp.x(), dp.y(), dp.z(), rpy.x(), rpy.y(), rpy.z()};
 }
 
+Eigen::Isometry3d getRvtToBaseHtm(moveit::core::RobotStatePtr& state){
+
+    const Eigen::Isometry3d T_w_rvt = state->getGlobalLinkTransform(RVIZ_VISUAL_TOOLS_FRAME);
+    const Eigen::Isometry3d T_w_base = state->getGlobalLinkTransform(BASE_FRAME);
+    const Eigen::Isometry3d T_rvt_base = T_w_rvt.inverse() * T_w_base;
+    
+    return T_rvt_base;
+}
+
+geometry_msgs::msg::Pose getPoseInRvt(const Eigen::Isometry3d& T_rvt_base, const geometry_msgs::msg::Pose& pose){
+
+    Eigen::Isometry3d isometry3d;
+    tf2::fromMsg(pose, isometry3d); // Convert to Isometry3d
+    Eigen::Isometry3d pose_in_rvt = T_rvt_base *  isometry3d;
+    return tf2::toMsg(pose_in_rvt); // Return as pose
+}
+
 // Main
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
@@ -159,7 +180,11 @@ int main(int argc, char **argv) {
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
     std::thread([&executor]() { executor.spin(); }).detach();
-
+    rviz_visual_tools::RvizVisualToolsPtr rviz_visual_tools_;
+	rviz_visual_tools_.reset(
+            new rviz_visual_tools::RvizVisualTools(BASE_FRAME, "/cca_approach_exp", node));
+        rviz_visual_tools_->loadMarkerPub();
+        // rviz_visual_tools_->enableBatchPublishing();
     RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
     // moveit::planning_interface::MoveGroupInterface move_group(node, PLANNING_GROUP, "/spot_moveit");
 	moveit::planning_interface::MoveGroupInterface::Options move_group_options(
@@ -179,6 +204,8 @@ int main(int argc, char **argv) {
     RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
     auto poses = sampleIKValidPoses(move_group, NUM_VALID_POSES);
+
+
     RCLCPP_INFO(node->get_logger(), "Sampled valid poses");
     std::ofstream csv(CSV_OUTPUT_PATH);
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
@@ -186,6 +213,12 @@ int main(int argc, char **argv) {
         << "final_dx,final_dy,final_dz,final_drx,final_dry,final_drz,success\n";
 
     RCLCPP_INFO(node->get_logger(), "Starting planning");
+
+    // Capture the RVT to base frame transform to be able to publish poses correctly
+    auto state = move_group.getCurrentState();
+    state->updateLinkTransforms();
+    const Eigen::Isometry3d T_rvt_base = getRvtToBaseHtm(state);
+
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
         move_group.setPoseTarget(pose);
@@ -201,6 +234,12 @@ int main(int argc, char **argv) {
         auto final_error = std::make_tuple(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 
         if (success) {
+            // Publish pose
+	    const geometry_msgs::msg::Pose pose_in_rvt = getPoseInRvt(T_rvt_base, pose); // Convert to the frame that RVT expects
+            rviz_visual_tools_->deleteAllMarkers();
+	    rviz_visual_tools_->publishAxis(pose_in_rvt, rviz_visual_tools::Scales::LARGE);
+	    rviz_visual_tools_->trigger();
+
             const auto &traj = plan.trajectory_.joint_trajectory;
             num_points = traj.points.size();
             joint_length = computeJointTrajectoryLength(traj);
@@ -213,8 +252,10 @@ int main(int argc, char **argv) {
             geometry_msgs::msg::Pose actual = tf2::toMsg(rt.getLastWayPoint().getGlobalLinkTransform(EE_LINK));
             final_error = computeFinalPoseError(pose, actual);
 
-            if (EXECUTE_MOTION)
+            if (EXECUTE_MOTION){
                 move_group.execute(plan);
+	    }
+	    break;
         }
 
         auto [dx, dy, dz, drx, dry, drz] = final_error;

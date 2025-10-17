@@ -27,6 +27,8 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(robot_state_publisher REQUIRED)
 find_package(visualization_msgs REQUIRED)
+find_package(moveit_visual_tools REQUIRED)
+find_package(tf2_eigen REQUIRED)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
@@ -45,6 +47,8 @@ ament_target_dependencies(${PROJECT_NAME}_node
   moveit_core
   robot_state_publisher
   visualization_msgs
+  moveit_visual_tools
+  tf2_eigen
 )
 
 # Install the executables 
