@@ -37,6 +37,14 @@
 namespace motion_planning_exp_utils {
 
 /**
+* @brief Designed to hold position and orientation errors between two cartesian poses.
+*/
+struct CartesianPoseError{
+  double position; /**< Error in position */
+  double orientation; /**< Error in orientation */
+};
+
+/**
  * @brief Configuration data for Move Group setup.
  *
  * Contains basic parameters and tolerances required to initialize and configure
@@ -150,15 +158,13 @@ double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name);
 
 /**
- * @brief Computes the final 6D pose error between a target and actual pose.
+ * @brief Computes the pose error between a target and actual pose.
  *
  * @param target Target pose (goal).
  * @param actual Actual achieved pose.
- * @return Tuple (dx, dy, dz, dr, dp, dyaw) representing translational and
- * rotational errors.
+ * @return CartesianPoseError representing translational and rotational errors.
  */
-std::tuple<double, double, double, double, double, double>
-computeFinalPoseError(const geometry_msgs::msg::Pose &target,
+CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
                       const geometry_msgs::msg::Pose &actual);
 
 /**

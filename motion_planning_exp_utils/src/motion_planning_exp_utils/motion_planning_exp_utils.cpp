@@ -118,29 +118,28 @@ double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
   return total;
 }
 
-// Computes final pose error between target and actual pose (translation + rpy)
-std::tuple<double, double, double, double, double, double>
-computeFinalPoseError(const geometry_msgs::msg::Pose &target,
-                      const geometry_msgs::msg::Pose &actual) {
-  const Eigen::Isometry3d T_target =
-      tf2::transformToEigen(tf2::toMsg(tf2::Transform(
-          tf2::Quaternion(target.orientation.x, target.orientation.y,
-                          target.orientation.z, target.orientation.w),
-          tf2::Vector3(target.position.x, target.position.y,
-                       target.position.z))));
+// Computes pose error between target and actual pose 
+CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
+                                   const geometry_msgs::msg::Pose &actual) {
+  CartesianPoseError err;
 
-  const Eigen::Isometry3d T_actual =
-      tf2::transformToEigen(tf2::toMsg(tf2::Transform(
-          tf2::Quaternion(actual.orientation.x, actual.orientation.y,
-                          actual.orientation.z, actual.orientation.w),
-          tf2::Vector3(actual.position.x, actual.position.y,
-                       actual.position.z))));
+  // Convert to Eigen types
+  Eigen::Isometry3d T_target;
+  tf2::fromMsg(target, T_target);
+  Eigen::Isometry3d T_actual;
+  tf2::fromMsg(actual, T_actual);
 
-  const Eigen::Isometry3d T_error = T_target.inverse() * T_actual;
-  const Eigen::Vector3d dp = T_error.translation();
-  const Eigen::Vector3d rpy = T_error.rotation().eulerAngles(0, 1, 2);
+  // Compute error
+  Eigen::Isometry3d T_error = T_target.inverse() * T_actual;
 
-  return {dp.x(), dp.y(), dp.z(), rpy.x(), rpy.y(), rpy.z()};
+  // Extract position error
+  err.position = T_error.translation().norm();
+
+  // Extract orientation error
+  Eigen::AngleAxisd angle_axis(T_error.rotation());
+  err.orientation = std::abs(angle_axis.angle());
+
+  return err;
 }
 
 // Get transform from RViz Visual Tools frame to robot base frame
