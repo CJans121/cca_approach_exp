@@ -219,13 +219,13 @@ int main(int argc, char **argv) {
 	rviz_visual_tools_.reset(
             new rviz_visual_tools::RvizVisualTools(BASE_FRAME, "/cca_approach_exp", node));
         rviz_visual_tools_->loadMarkerPub();
-        // rviz_visual_tools_->enableBatchPublishing();
+    // rviz_visual_tools_->enableBatchPublishing();
     RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
-	moveit::planning_interface::MoveGroupInterface::Options move_group_options(
-    PLANNING_GROUP,                  // group name
-    "robot_description",             // robot description parameter name
-    "/spot_moveit"                   // move_group namespace
-);
+    moveit::planning_interface::MoveGroupInterface::Options move_group_options(
+        PLANNING_GROUP,                  // group name
+        "robot_description",             // robot description parameter name
+        "/spot_moveit"                   // move_group namespace
+    );
 	moveit::planning_interface::MoveGroupInterface move_group(node, move_group_options);
 
     RCLCPP_INFO(node->get_logger(), "Declared move group");
@@ -274,6 +274,7 @@ int main(int argc, char **argv) {
             // Publish pose
             // rviz_visual_tools_->deleteAllMarkers();
             publishPose(rviz_visual_tools_, T_rvt_base, pose);
+	    rclcpp::sleep_for(std::chrono::seconds(4)); // Let move_group finish visualizing the plan
 
             const auto &traj = plan.trajectory_.joint_trajectory;
             num_points = traj.points.size();
