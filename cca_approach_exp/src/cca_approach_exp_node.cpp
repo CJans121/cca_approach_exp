@@ -20,7 +20,7 @@ const std::string PLANNING_GROUP = "arm";
 const std::string EE_LINK = "arm0_tool0";
 const std::string BASE_FRAME = "arm0_base_link";
 
-const std::string PLANNER_ID = "RRTstar";
+const std::string PLANNER_ID = "RRTConnect";
 
 const double IK_TIMEOUT = 0.2;             // seconds
 const unsigned int IK_ATTEMPTS = 5;
@@ -29,9 +29,9 @@ const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
 
-const double BOX_X_MIN = 0.4, BOX_X_MAX = 0.8;
-const double BOX_Y_MIN = -0.2, BOX_Y_MAX = 0.2;
-const double BOX_Z_MIN = 0.2, BOX_Z_MAX = 0.6;
+const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7;
+const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
+const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6;
 
 const int NUM_VALID_POSES = 10;
 const bool EXECUTE_MOTION = false;
@@ -219,6 +219,34 @@ int main(int argc, char **argv) {
     state->updateLinkTransforms();
     const Eigen::Isometry3d T_rvt_base = getRvtToBaseHtm(state);
 
+
+    // Publish the sampling box
+    Eigen::Isometry3d box_pose = Eigen::Isometry3d::Identity();
+    box_pose.translation() = Eigen::Vector3d(
+        (BOX_X_MIN + BOX_X_MAX) / 2.0,
+        (BOX_Y_MIN + BOX_Y_MAX) / 2.0,
+        (BOX_Z_MIN + BOX_Z_MAX) / 2.0
+    );
+    
+    auto box_pose_in_rvt = T_rvt_base * box_pose;
+    
+    // Compute dimensions (extent)
+    double box_depth  = BOX_X_MAX - BOX_X_MIN;
+    double box_width  = BOX_Y_MAX - BOX_Y_MIN;
+    double box_height = BOX_Z_MAX - BOX_Z_MIN;
+    
+    // Publish in the correct frame (BASE_FRAME)
+    rviz_visual_tools_->publishWireframeCuboid(
+        box_pose_in_rvt,
+        box_depth,
+        box_width,
+        box_height,
+        rviz_visual_tools::GREEN, 
+        "sampling_box"                   
+    );
+
+    rviz_visual_tools_->trigger();
+
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
         move_group.setPoseTarget(pose);
@@ -236,7 +264,7 @@ int main(int argc, char **argv) {
         if (success) {
             // Publish pose
 	    const geometry_msgs::msg::Pose pose_in_rvt = getPoseInRvt(T_rvt_base, pose); // Convert to the frame that RVT expects
-            rviz_visual_tools_->deleteAllMarkers();
+            // rviz_visual_tools_->deleteAllMarkers();
 	    rviz_visual_tools_->publishAxis(pose_in_rvt, rviz_visual_tools::Scales::LARGE);
 	    rviz_visual_tools_->trigger();
 
@@ -255,7 +283,6 @@ int main(int argc, char **argv) {
             if (EXECUTE_MOTION){
                 move_group.execute(plan);
 	    }
-	    break;
         }
 
         auto [dx, dy, dz, drx, dry, drz] = final_error;
