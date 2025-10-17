@@ -6,6 +6,9 @@ Panels:
       Expanded:
         - /Global Options1
         - /Status1
+        - /MarkerArray1
+        - /TF1
+        - /TF1/Frames1
       Splitter Ratio: 0.5
     Tree Height: 363
   - Class: rviz_common/Selection
@@ -451,6 +454,147 @@ Visualization Manager:
         Show Robot Visual: true
       Value: true
       Velocity_Scaling_Factor: 0.1
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: MarkerArray
+      Namespaces:
+        Axis: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /cca_approach_exp
+      Value: true
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Frame Timeout: 15
+      Frames:
+        All Enabled: false
+        arm0.link_wr1:
+          Value: false
+        arm0_base_link:
+          Value: false
+        arm0_elbow_pitch:
+          Value: false
+        arm0_elbow_roll:
+          Value: false
+        arm0_fingers:
+          Value: false
+        arm0_hand:
+          Value: true
+        arm0_mounting_frame:
+          Value: false
+        arm0_shoulder_pitch:
+          Value: false
+        arm0_shoulder_roll:
+          Value: false
+        arm0_shoulder_yaw:
+          Value: false
+        arm0_tool0:
+          Value: false
+        arm0_wrist_pitch:
+          Value: false
+        arm0_wrist_roll:
+          Value: false
+        base_link:
+          Value: false
+        body:
+          Value: false
+        front_left_hip:
+          Value: false
+        front_left_lower_leg:
+          Value: false
+        front_left_upper_leg:
+          Value: false
+        front_rail:
+          Value: false
+        front_right_hip:
+          Value: false
+        front_right_lower_leg:
+          Value: false
+        front_right_upper_leg:
+          Value: false
+        payload_mount_reference_frame:
+          Value: false
+        rear_left_hip:
+          Value: false
+        rear_left_lower_leg:
+          Value: false
+        rear_left_upper_leg:
+          Value: false
+        rear_rail:
+          Value: false
+        rear_right_hip:
+          Value: false
+        rear_right_lower_leg:
+          Value: false
+        rear_right_upper_leg:
+          Value: false
+        rl_kit_gxp_interface:
+          Value: false
+        rl_kit_jetson_housing_box:
+          Value: false
+        rl_kit_reference_frame:
+          Value: false
+        rl_kit_wire_housing_box:
+          Value: false
+      Marker Scale: 1
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: false
+      Tree:
+        body:
+          base_link:
+            arm0_base_link:
+              arm0_shoulder_yaw:
+                arm0_shoulder_pitch:
+                  arm0_shoulder_roll:
+                    arm0_elbow_pitch:
+                      arm0_elbow_roll:
+                        arm0_wrist_pitch:
+                          arm0_wrist_roll:
+                            arm0.link_wr1:
+                              {}
+                            arm0_fingers:
+                              {}
+                            arm0_hand:
+                              {}
+                            arm0_mounting_frame:
+                              {}
+                            arm0_tool0:
+                              {}
+            payload_mount_reference_frame:
+              rl_kit_reference_frame:
+                rl_kit_gxp_interface:
+                  {}
+                rl_kit_jetson_housing_box:
+                  {}
+                rl_kit_wire_housing_box:
+                  {}
+          front_left_hip:
+            front_left_upper_leg:
+              front_left_lower_leg:
+                {}
+          front_rail:
+            {}
+          front_right_hip:
+            front_right_upper_leg:
+              front_right_lower_leg:
+                {}
+          rear_left_hip:
+            rear_left_upper_leg:
+              rear_left_lower_leg:
+                {}
+          rear_rail:
+            {}
+          rear_right_hip:
+            rear_right_upper_leg:
+              rear_right_lower_leg:
+                {}
+      Update Interval: 0
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -497,25 +641,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 2.418571710586548
+      Distance: 1.8135755062103271
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0.38427111506462097
-        Y: -0.15594887733459473
-        Z: -0.005999131593853235
+        X: 0.69245845079422
+        Y: -0.25721171498298645
+        Z: 0.20652349293231964
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.41039785742759705
+      Pitch: 0.27039745450019836
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 1.400394320487976
+      Yaw: 0.6103735566139221
     Saved: ~
 Window Geometry:
   Displays:
