@@ -163,12 +163,47 @@ Eigen::Isometry3d getRvtToBaseHtm(moveit::core::RobotStatePtr& state){
     return T_rvt_base;
 }
 
-geometry_msgs::msg::Pose getPoseInRvt(const Eigen::Isometry3d& T_rvt_base, const geometry_msgs::msg::Pose& pose){
+void publishPose(const rviz_visual_tools::RvizVisualToolsPtr& rviz_visual_tools, const Eigen::Isometry3d& T_rvt_base, const geometry_msgs::msg::Pose& pose){
 
     Eigen::Isometry3d isometry3d;
     tf2::fromMsg(pose, isometry3d); // Convert to Isometry3d
     Eigen::Isometry3d pose_in_rvt = T_rvt_base *  isometry3d;
-    return tf2::toMsg(pose_in_rvt); // Return as pose
+    geometry_msgs::msg::Pose pose_in_rvt_msg = tf2::toMsg(pose_in_rvt);
+    rviz_visual_tools->publishAxis(pose_in_rvt_msg, rviz_visual_tools::Scales::MEDIUM);
+    rviz_visual_tools->trigger();
+
+}
+
+void publishSamplingBox(const rviz_visual_tools::RvizVisualToolsPtr& rviz_visual_tools, const Eigen::Isometry3d& T_rvt_base){
+
+    // Compute the box pose
+    Eigen::Isometry3d box_pose = Eigen::Isometry3d::Identity();
+    box_pose.translation() = Eigen::Vector3d(
+        (BOX_X_MIN + BOX_X_MAX) / 2.0,
+        (BOX_Y_MIN + BOX_Y_MAX) / 2.0,
+        (BOX_Z_MIN + BOX_Z_MAX) / 2.0
+    );
+    
+    // Compute dimensions (extent)
+    double box_depth  = BOX_X_MAX - BOX_X_MIN;
+    double box_width  = BOX_Y_MAX - BOX_Y_MIN;
+    double box_height = BOX_Z_MAX - BOX_Z_MIN;
+
+    // Convert the box pose to RVT frame
+    const Eigen::Isometry3d box_pose_in_rvt = T_rvt_base * box_pose;
+    
+    // Publish the box
+    rviz_visual_tools->publishWireframeCuboid(
+        box_pose_in_rvt,
+        box_depth,
+        box_width,
+        box_height,
+        rviz_visual_tools::GREEN, 
+        "sampling_box"                   
+    );
+
+    rviz_visual_tools->trigger();
+
 }
 
 // Main
@@ -186,7 +221,6 @@ int main(int argc, char **argv) {
         rviz_visual_tools_->loadMarkerPub();
         // rviz_visual_tools_->enableBatchPublishing();
     RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
-    // moveit::planning_interface::MoveGroupInterface move_group(node, PLANNING_GROUP, "/spot_moveit");
 	moveit::planning_interface::MoveGroupInterface::Options move_group_options(
     PLANNING_GROUP,                  // group name
     "robot_description",             // robot description parameter name
@@ -219,33 +253,8 @@ int main(int argc, char **argv) {
     state->updateLinkTransforms();
     const Eigen::Isometry3d T_rvt_base = getRvtToBaseHtm(state);
 
-
     // Publish the sampling box
-    Eigen::Isometry3d box_pose = Eigen::Isometry3d::Identity();
-    box_pose.translation() = Eigen::Vector3d(
-        (BOX_X_MIN + BOX_X_MAX) / 2.0,
-        (BOX_Y_MIN + BOX_Y_MAX) / 2.0,
-        (BOX_Z_MIN + BOX_Z_MAX) / 2.0
-    );
-    
-    auto box_pose_in_rvt = T_rvt_base * box_pose;
-    
-    // Compute dimensions (extent)
-    double box_depth  = BOX_X_MAX - BOX_X_MIN;
-    double box_width  = BOX_Y_MAX - BOX_Y_MIN;
-    double box_height = BOX_Z_MAX - BOX_Z_MIN;
-    
-    // Publish in the correct frame (BASE_FRAME)
-    rviz_visual_tools_->publishWireframeCuboid(
-        box_pose_in_rvt,
-        box_depth,
-        box_width,
-        box_height,
-        rviz_visual_tools::GREEN, 
-        "sampling_box"                   
-    );
-
-    rviz_visual_tools_->trigger();
+    publishSamplingBox(rviz_visual_tools_, T_rvt_base);
 
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
@@ -263,10 +272,8 @@ int main(int argc, char **argv) {
 
         if (success) {
             // Publish pose
-	    const geometry_msgs::msg::Pose pose_in_rvt = getPoseInRvt(T_rvt_base, pose); // Convert to the frame that RVT expects
             // rviz_visual_tools_->deleteAllMarkers();
-	    rviz_visual_tools_->publishAxis(pose_in_rvt, rviz_visual_tools::Scales::LARGE);
-	    rviz_visual_tools_->trigger();
+            publishPose(rviz_visual_tools_, T_rvt_base, pose);
 
             const auto &traj = plan.trajectory_.joint_trajectory;
             num_points = traj.points.size();
