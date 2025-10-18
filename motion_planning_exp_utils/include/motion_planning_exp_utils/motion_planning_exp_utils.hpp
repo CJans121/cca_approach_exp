@@ -92,7 +92,7 @@ struct IKValidPoseSamplingInfo {
       move_group; /**< MoveGroup interface reference. */
   motion_planning_exp_utils::MoveGroupConfig
       config;            /**< Move group configuration parameters. */
-  Box &box;              /**< Spatial bounds for position sampling. */
+  Box box;              /**< Spatial bounds for position sampling. */
   RpyBounds &rpy_bounds; /**< Bounds for orientation sampling. */
   int num_valid_poses;   /**< Target number of valid poses. */
   int ik_attempt_scale =
