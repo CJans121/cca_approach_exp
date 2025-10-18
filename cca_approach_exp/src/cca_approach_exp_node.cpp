@@ -142,10 +142,11 @@ int main(int argc, char **argv) {
         move_group_ptr->setPoseTarget(pose);
         moveit::planning_interface::MoveGroupInterface::Plan plan;
 
-        auto t0 = std::chrono::steady_clock::now();
+        // auto t0 = std::chrono::steady_clock::now();
         bool success = (move_group_ptr->plan(plan) == moveit::core::MoveItErrorCode::SUCCESS);
-        auto t1 = std::chrono::steady_clock::now();
-        double plan_time = std::chrono::duration<double>(t1 - t0).count();
+        // auto t1 = std::chrono::steady_clock::now();
+        // double plan_time = std::chrono::duration<double>(t1 - t0).count();
+	double plan_time = plan.planning_time_;
 
         double joint_length = 0.0, cartesian_length = 0.0, max_delta = 0.0;
         size_t num_points = 0;
