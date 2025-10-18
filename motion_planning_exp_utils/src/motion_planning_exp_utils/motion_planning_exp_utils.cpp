@@ -34,7 +34,7 @@ sampleIKValidPoses(const IKValidPoseSamplingInfo &info) {
   const int max_attempts = info.num_valid_poses * info.ik_attempt_scale;
   int attempts = 0;
 
-  const auto robot_model = info.move_group.getRobotModel();
+  const auto robot_model = info.move_group_ptr->getRobotModel();
   const auto *joint_model_group =
       robot_model->getJointModelGroup(info.config.planning_group);
 
@@ -48,7 +48,7 @@ sampleIKValidPoses(const IKValidPoseSamplingInfo &info) {
   while (static_cast<int>(valid_poses.size()) < info.num_valid_poses &&
          attempts < max_attempts) {
     const auto pose = sampleRandomPose(info.box, info.rpy_bounds);
-    auto kinematic_state = info.move_group.getCurrentState();
+    auto kinematic_state = info.move_group_ptr->getCurrentState();
 
     // Check IK solution for pose
     const bool found_ik = kinematic_state->setFromIK(

@@ -88,12 +88,12 @@ struct RpyBounds {
  * IK-valid pose generation.
  */
 struct IKValidPoseSamplingInfo {
-  moveit::planning_interface::MoveGroupInterface
-      move_group; /**< MoveGroup interface reference. */
+  std::shared_ptr<moveit::planning_interface::MoveGroupInterface>
+      move_group_ptr; /**< MoveGroup interface reference. */
   motion_planning_exp_utils::MoveGroupConfig
       config;            /**< Move group configuration parameters. */
-  Box box;              /**< Spatial bounds for position sampling. */
-  RpyBounds &rpy_bounds; /**< Bounds for orientation sampling. */
+  motion_planning_exp_utils::Box box;              /**< Spatial bounds for position sampling. */
+  motion_planning_exp_utils::RpyBounds rpy_bounds; /**< Bounds for orientation sampling. */
   int num_valid_poses;   /**< Target number of valid poses. */
   int ik_attempt_scale =
       10; /**< Scale factor for maximum IK sampling attempts. */
@@ -175,7 +175,7 @@ CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
  * @return Transformation matrix from the RViz Visual Tools frame to the robot
  * base.
  */
-Eigen::Isometry3d getRvtToBaseHtm(moveit::core::RobotStatePtr &state);
+Eigen::Isometry3d getRvtToBaseHtm(const moveit::core::RobotStatePtr &state, const std::string& rviz_visual_tools_frame, const std::string& base_frame);
 
 /**
  * @brief Publishes a pose as an axis marker in RViz.
