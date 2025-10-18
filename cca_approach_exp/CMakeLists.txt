@@ -14,45 +14,33 @@ endif()
 # ROS packages
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(nrg_manipulation_behaviors REQUIRED)
 find_package(geometry_msgs REQUIRED)
-find_package(behaviortree_cpp REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
-find_package(tf2_eigen REQUIRED)
-find_package(Eigen3 REQUIRED)
-
 find_package(moveit_ros_planning_interface REQUIRED)
-find_package(moveit_core REQUIRED)
-find_package(robot_state_publisher REQUIRED)
-find_package(visualization_msgs REQUIRED)
 find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
-find_package(ament_cmake_gtest REQUIRED)
+find_package(motion_planning_exp_utils REQUIRED)
+
+# Non-ROS packages
+find_package(Eigen3 REQUIRED)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
 
-# ament_add_gtest(test_metrics test/test_metrics.cpp)
-# target_link_libraries(test_metrics ${PROJECT_NAME})
-
 # Specify ROS dependencies for the executable
 ament_target_dependencies(${PROJECT_NAME}_node
   rclcpp
+  geometry_msgs
   tf2
   tf2_ros
   tf2_geometry_msgs
-  tf2_eigen
-  geometry_msgs
-  std_msgs
-  Eigen3
   moveit_ros_planning_interface
-  moveit_core
-  robot_state_publisher
-  visualization_msgs
   moveit_visual_tools
   tf2_eigen
+  motion_planning_exp_utils
+  Eigen3
 )
 
 # Install the executables 

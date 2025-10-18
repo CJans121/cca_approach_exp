@@ -1,18 +1,13 @@
 #include <rclcpp/rclcpp.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
-// #include <moveit_msgs/msg/robot_trajectory.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
-#include <moveit/planning_scene_interface/planning_scene_interface.h>
-#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <Eigen/Geometry>
-#include <random>
 #include <fstream>
 #include <chrono>
 #include <cmath>
 #include <moveit_visual_tools/moveit_visual_tools.h>
-#include <tf2_eigen/tf2_eigen.hpp>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
 
 
