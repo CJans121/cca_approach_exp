@@ -174,7 +174,14 @@ int main(int argc, char **argv) {
             rt.setRobotTrajectoryMsg(*move_group_ptr->getCurrentState(), plan.trajectory_);
             cartesian_length = motion_planning_exp_utils::computeCartesianPathLength(rt, EE_LINK);
 
-            geometry_msgs::msg::Pose actual = tf2::toMsg(rt.getLastWayPoint().getGlobalLinkTransform(EE_LINK));
+	    // Compute actual pose
+            geometry_msgs::msg::Pose actual_in_rvt = tf2::toMsg(rt.getLastWayPoint().getGlobalLinkTransform(EE_LINK)); // This is in the URDF base frame, i.e. the same as RVT
+	    // Convert to base frame
+	    Eigen::Isometry3d T; 
+	    tf2::fromMsg(actual_in_rvt, T);
+	    auto T_actual_in_base = T_rvt_base.inverse()*T;
+	    geometry_msgs::msg::Pose actual = tf2::toMsg(T_actual_in_base);
+	    
             final_error = motion_planning_exp_utils::computePoseError(pose, actual);
 
             if (EXECUTE_MOTION){
