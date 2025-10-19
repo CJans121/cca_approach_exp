@@ -158,7 +158,7 @@ void publishPose(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
   tf2::fromMsg(pose, isometry3d);
   const Eigen::Isometry3d pose_in_rvt = T_rvt_base * isometry3d;
   const geometry_msgs::msg::Pose pose_msg = tf2::toMsg(pose_in_rvt);
-  rviz_visual_tools->publishAxis(pose_msg, rviz_visual_tools::Scales::MEDIUM);
+  rviz_visual_tools->publishAxis(pose_msg, rviz_visual_tools::Scales::LARGE);
   rviz_visual_tools->trigger();
 }
 
