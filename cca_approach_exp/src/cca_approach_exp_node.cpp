@@ -34,13 +34,13 @@ const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6;
 
-const double BOX_ROLL_MIN = -M_PI, BOX_ROLL_MAX = M_PI;  
-const double BOX_PITCH_MIN = -M_PI, BOX_PITCH_MAX = M_PI;  
-const double BOX_YAW_MIN = -M_PI, BOX_YAW_MAX = M_PI;  
+const double BOX_ROLL_MIN = -M_PI/2.0, BOX_ROLL_MAX = M_PI/2.0;  
+const double BOX_PITCH_MIN = -M_PI/2.0, BOX_PITCH_MAX = M_PI/2.0;  
+const double BOX_YAW_MIN = -M_PI/2.0, BOX_YAW_MAX = M_PI/2.0;  
 
 const int NUM_VALID_POSES = 10;
 const bool EXECUTE_MOTION = false;
-const std::string RVIZ_VISUAL_TOOLS_FRAME = "body"; // Base frame of the URDF
+const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link"; // Base frame of the URDF
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const double EXEC_TO_VIZ_SCALE = 2.5;
@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
     //
     rviz_visual_tools::RvizVisualToolsPtr rviz_visual_tools_;
 	rviz_visual_tools_.reset(
-            new rviz_visual_tools::RvizVisualTools(BASE_FRAME, "/cca_approach_exp", node));
+            new rviz_visual_tools::RvizVisualTools(BASE_FRAME, "/cca_ee_cartesian_trajectory", node));
         rviz_visual_tools_->loadMarkerPub();
     // rviz_visual_tools_->enableBatchPublishing();
     RCLCPP_INFO(node->get_logger(), "Before initializing move group interface");
@@ -196,6 +196,16 @@ int main(int argc, char **argv) {
     // Publish the sampling box
     publishBox(rviz_visual_tools_, T_rvt_base, sampling_box);
 
+    
+    // Declare CCA planning Req
+    cca_ros::PlanningRequest req;
+
+    // Specify planning type and planner config
+    req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+    req.planner_config.ik_max_itr=50000;
+    req.planner_config.accuracy=0.01;
+    req.task_description.trajectory_density = 100;
+
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
         move_group_ptr->setPoseTarget(pose);
@@ -212,11 +222,11 @@ int main(int argc, char **argv) {
 	motion_planning_exp_utils::CartesianPoseError final_error;
 	final_error.position = 10000;
 	final_error.orientation = 10000;
+        // Publish pose
+        // rviz_visual_tools_->deleteAllMarkers();
+        motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_base, pose);
 
         if (success) {
-            // Publish pose
-            // rviz_visual_tools_->deleteAllMarkers();
-            motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_base, pose);
 
             const auto &traj = plan.trajectory_.joint_trajectory;
 	    // Let move_group finish visualizing the plan
@@ -247,6 +257,21 @@ int main(int argc, char **argv) {
             if (EXECUTE_MOTION){
                 move_group_ptr->execute(plan);
 	    }
+        }
+	
+	// Plan with CCA -- by converting the pose to Eigen::Matrix4d type
+	Eigen::Isometry3d grasp_pose;
+	tf2::fromMsg(pose, grasp_pose);
+	req.task_description.goal.grasp_pose = grasp_pose.matrix();
+
+        if (node->run(req))
+        {
+            RCLCPP_INFO(node->get_logger(), "Successfully called CCA action for {}ith pose", i);
+            node->block_until_trajectory_execution(); // Optionally, block until execution
+        }
+        else
+        {
+            RCLCPP_ERROR(node->get_logger(), "CCA action failed for {}th pose", i);
         }
 
         csv << i << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
