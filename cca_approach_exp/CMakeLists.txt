@@ -22,12 +22,18 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(motion_planning_exp_utils REQUIRED)
+find_package(cca_ros REQUIRED)
 
 # Non-ROS packages
 find_package(Eigen3 REQUIRED)
+find_package(cc_affordance_planner REQUIRED)
+find_package(affordance_util REQUIRED)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
+
+# Link against Non-ROS libraries
+target_link_libraries(${PROJECT_NAME}_node affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen)
 
 # Specify ROS dependencies for the executable
 ament_target_dependencies(${PROJECT_NAME}_node
@@ -40,7 +46,8 @@ ament_target_dependencies(${PROJECT_NAME}_node
   moveit_visual_tools
   tf2_eigen
   motion_planning_exp_utils
-  Eigen3
+  cca_ros
+  # Eigen3
 )
 
 # Install the executables 

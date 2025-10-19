@@ -6,6 +6,8 @@ from launch.substitutions import LaunchConfiguration
 from moveit_configs_utils import MoveItConfigsBuilder
 from moveit_configs_utils.launches import generate_move_group_launch
 from spot_description.get_accessories import get_accessories_from_env    
+from ament_index_python.packages import get_package_share_directory
+import os
     
 def generate_launch_description():
 
@@ -23,6 +25,13 @@ def generate_launch_description():
     moveit_config_builder.robot_description(mappings=xacro_args)
     moveit_config_builder.robot_description_semantic(mappings=xacro_args)
     moveit_config = moveit_config_builder.to_moveit_configs()
+
+    # Extract the CCA ros setup parameters for the robot
+    cca_spot_ros_setup = os.path.join(
+        get_package_share_directory('cca_spot'),
+        'config',
+        'cca_spot_ros_setup.yaml'
+    )
 
     return LaunchDescription([
         *launch_args,
@@ -42,6 +51,7 @@ def generate_launch_description():
                         moveit_config.robot_description,
                         moveit_config.robot_description_semantic,
                         moveit_config.robot_description_kinematics,
+                        cca_spot_ros_setup,
                     ],
                 )
             ]

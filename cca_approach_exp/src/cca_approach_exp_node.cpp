@@ -9,6 +9,11 @@
 #include <cmath>
 #include <moveit_visual_tools/moveit_visual_tools.h>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
+#include <affordance_util/affordance_util.hpp>
+#include <cc_affordance_planner/cc_affordance_planner.hpp>
+#include <cc_affordance_planner/cc_affordance_planner_interface.hpp>
+#include <cca_ros/cca_ros.hpp>
+#include <thread>
 
 
 // ========== Parameters ==========
@@ -41,15 +46,74 @@ const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const double EXEC_TO_VIZ_SCALE = 2.5;
 // =================================
 
+class CcaSpot : public cca_ros::CcaRos
+{
+  public:
+    explicit CcaSpot(const std::string &node_name, const rclcpp::NodeOptions &node_options)
+        : cca_ros::CcaRos(node_name, node_options)
+    {
+    }
+
+    // Function to run the planner for a given task and/or execute that task on the robot
+    bool run(const cca_ros::PlanningRequest &planning_request)
+    {
+        motion_status_ = planning_request.status;
+
+        return this->plan_visualize_and_execute(planning_request);
+    }
+    // Function overload to plan multiple tasks at once
+    bool run(const cca_ros::PlanningRequests &planning_requests)
+    {
+        motion_status_ = planning_requests.status;
+
+        return this->plan_visualize_and_execute(planning_requests);
+    }
+
+    // Function to block until the robot completes the planned trajectory
+    void block_until_trajectory_execution()
+    {
+        rclcpp::Rate loop_rate(4);
+        auto start_time = std::chrono::steady_clock::now();
+
+        while (*motion_status_ != cca_ros::Status::SUCCEEDED)
+        {
+            if (*motion_status_ == cca_ros::Status::UNKNOWN)
+            {
+                RCLCPP_ERROR(this->get_logger(), "Motion was interrupted mid-execution.");
+                auto current_time = std::chrono::steady_clock::now();
+                if (std::chrono::duration_cast<std::chrono::seconds>(current_time - start_time).count() > 60)
+                {
+                    RCLCPP_ERROR(this->get_logger(), "Timeout waiting for motion to complete.");
+                    return;
+                }
+            }
+            if (!rclcpp::ok())
+            {
+                RCLCPP_ERROR(this->get_logger(), "Exiting due to ROS signal");
+                return;
+            }
+            loop_rate.sleep();
+        }
+    }
+
+  private:
+    std::shared_ptr<cca_ros::Status> motion_status_;
+    bool includes_gripper_goal_ = false;
+};
+
 // Main
 int main(int argc, char **argv) {
     rclcpp::init(argc, argv);
-    rclcpp::NodeOptions node_options;
-    node_options.automatically_declare_parameters_from_overrides(true);
-    auto node = rclcpp::Node::make_shared("moveit_planner_comparison", node_options);
-    rclcpp::executors::SingleThreadedExecutor executor;
-    executor.add_node(node);
-    std::thread([&executor]() { executor.spin(); }).detach();
+    auto node = std::make_shared<CcaSpot>("cca_approach_exp", rclcpp::NodeOptions());
+    RCLCPP_INFO(node->get_logger(), "cca_approach_exp node is active");
+
+    // Explicitly declare the expected MoveIt parameters
+    node->declare_parameter<std::string>("robot_description", "");
+    node->declare_parameter<std::string>("robot_description_semantic", "");
+    node->declare_parameter<std::string>("robot_description_kinematics", "");
+
+    // Spin the node so joint states can be read
+    std::jthread spinner_thread([node]() { rclcpp::spin(node); });
 
     // Initialize variables for usage from globals
     motion_planning_exp_utils::MoveGroupConfig move_group_config;
