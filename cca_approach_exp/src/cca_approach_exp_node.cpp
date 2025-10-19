@@ -203,10 +203,32 @@ int main(int argc, char **argv) {
     cca_ros::PlanningRequest req;
 
     // Specify planning type and planner config
-    req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
     req.planner_config.ik_max_itr=100000;
-    req.planner_config.accuracy=0.01;
-    req.task_description.trajectory_density = 20;
+    
+    // Default-type construct
+    // req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+
+    // Other constructs
+    req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH;
+    req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+
+    // Translation-type construct
+    // req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
+    // req.task_description.affordance_info.axis = Eigen::Vector3d(1.0,1.0,1.0).normalized();
+    // req.task_description.affordance_info.location = Eigen::Vector3d::Zero();
+
+    // Rotation-type construct
+    req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
+    req.task_description.affordance_info.axis = Eigen::Vector3d(1.0,1.0,1.0).normalized();
+    req.task_description.affordance_info.location = Eigen::Vector3d(1.0,1.0,1.0);
+
+    // Screw-type construct
+    // req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
+    // req.task_description.affordance_info.axis = Eigen::Vector3d(1.0,1.0,1.0).normalized();
+    // req.task_description.affordance_info.location = Eigen::Vector3d(1.0,1.0,1.0);
+    // req.task_description.affordance_info.pitch = 1e-5;
+
+    req.task_description.goal.affordance = 1e-5;
 
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
@@ -270,13 +292,13 @@ int main(int argc, char **argv) {
 
         if (node->run(req))
         {
-            RCLCPP_INFO(node->get_logger(), "Successfully called CCA action for {}ith pose", i);
+            RCLCPP_INFO(node->get_logger(), "Successfully called CCA action for %zu pose", i);
             node->block_until_trajectory_execution(); 
 	    rclcpp::sleep_for(std::chrono::seconds(4)); // Sleep for visualization since we are not executing
         }
         else
         {
-            RCLCPP_ERROR(node->get_logger(), "CCA action failed for {}th pose", i);
+            RCLCPP_ERROR(node->get_logger(), "CCA action failed for %zu pose", i);
         }
 
         csv << i << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
