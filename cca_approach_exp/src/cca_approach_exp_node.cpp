@@ -1,3 +1,4 @@
+#include <rclcpp/rate.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
@@ -34,13 +35,14 @@ const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6;
 
-const double BOX_ROLL_MIN = -M_PI/2.0, BOX_ROLL_MAX = M_PI/2.0;  
-const double BOX_PITCH_MIN = -M_PI/2.0, BOX_PITCH_MAX = M_PI/2.0;  
-const double BOX_YAW_MIN = -M_PI/2.0, BOX_YAW_MAX = M_PI/2.0;  
+const double BOX_ROLL_MIN = -M_PI/4.0, BOX_ROLL_MAX = M_PI/4.0;  
+const double BOX_PITCH_MIN = -M_PI/4.0, BOX_PITCH_MAX = M_PI/4.0;  
+const double BOX_YAW_MIN = -M_PI/4.0, BOX_YAW_MAX = M_PI/4.0;  
 
 const int NUM_VALID_POSES = 10;
 const bool EXECUTE_MOTION = false;
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link"; // Base frame of the URDF
+//TODO: See if this frame as any computational effects since I changed it from "body" to "arm0_base_link"
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const double EXEC_TO_VIZ_SCALE = 2.5;
@@ -202,9 +204,9 @@ int main(int argc, char **argv) {
 
     // Specify planning type and planner config
     req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
-    req.planner_config.ik_max_itr=50000;
+    req.planner_config.ik_max_itr=100000;
     req.planner_config.accuracy=0.01;
-    req.task_description.trajectory_density = 100;
+    req.task_description.trajectory_density = 20;
 
     for (size_t i = 0; i < poses.size(); ++i) {
         const auto &pose = poses[i];
@@ -222,8 +224,9 @@ int main(int argc, char **argv) {
 	motion_planning_exp_utils::CartesianPoseError final_error;
 	final_error.position = 10000;
 	final_error.orientation = 10000;
+
         // Publish pose
-        // rviz_visual_tools_->deleteAllMarkers();
+        rviz_visual_tools_->deleteAllMarkers();
         motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_base, pose);
 
         if (success) {
@@ -264,10 +267,12 @@ int main(int argc, char **argv) {
 	tf2::fromMsg(pose, grasp_pose);
 	req.task_description.goal.grasp_pose = grasp_pose.matrix();
 
+
         if (node->run(req))
         {
             RCLCPP_INFO(node->get_logger(), "Successfully called CCA action for {}ith pose", i);
-            node->block_until_trajectory_execution(); // Optionally, block until execution
+            node->block_until_trajectory_execution(); 
+	    rclcpp::sleep_for(std::chrono::seconds(4)); // Sleep for visualization since we are not executing
         }
         else
         {
