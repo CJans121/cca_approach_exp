@@ -14,6 +14,7 @@
 #include <cc_affordance_planner/cc_affordance_planner.hpp>
 #include <cc_affordance_planner/cc_affordance_planner_interface.hpp>
 #include <cca_ros/cca_ros.hpp>
+#include <cca_ros_util/cca_ros_util.hpp>
 #include <thread>
 
 
@@ -59,16 +60,19 @@ class CcaSpot : public cca_ros::CcaRos
     // Function to run the planner for a given task and/or execute that task on the robot
     bool run(const cca_ros::PlanningRequest &planning_request)
     {
-        motion_status_ = planning_request.status;
 
-        return this->plan_visualize_and_execute(planning_request);
+        auto response  = this->plan(planning_request);
+        motion_status_ = response.status;
+        RCLCPP_INFO(this->get_logger(), "%s", cca_ros_util::log_cca_planning_result(response.result).str().c_str());
+        return response.result.success;
     }
     // Function overload to plan multiple tasks at once
-    bool run(const cca_ros::PlanningRequests &planning_requests)
+    bool run(const std::vector<cca_ros::PlanningRequest> &planning_requests)
     {
-        motion_status_ = planning_requests.status;
 
-        return this->plan_visualize_and_execute(planning_requests);
+        auto response = this->plan(planning_requests);
+        motion_status_ = response.status;
+        return response.result.success;
     }
 
     // Function to block until the robot completes the planned trajectory
@@ -285,9 +289,9 @@ int main(int argc, char **argv) {
         }
 	
 	// Plan with CCA -- by converting the pose to Eigen::Matrix4d type
-	Eigen::Isometry3d grasp_pose;
-	tf2::fromMsg(pose, grasp_pose);
-	req.task_description.goal.grasp_pose = grasp_pose.matrix();
+	Eigen::Isometry3d canonical_pose;
+	tf2::fromMsg(pose, canonical_pose);
+	req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
 
         if (node->run(req))

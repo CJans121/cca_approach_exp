@@ -23,6 +23,7 @@ find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(motion_planning_exp_utils REQUIRED)
 find_package(cca_ros REQUIRED)
+find_package(cca_ros_util REQUIRED)
 
 # Non-ROS packages
 find_package(Eigen3 REQUIRED)
@@ -47,6 +48,7 @@ ament_target_dependencies(${PROJECT_NAME}_node
   tf2_eigen
   motion_planning_exp_utils
   cca_ros
+  cca_ros_util
   # Eigen3
 )
 
