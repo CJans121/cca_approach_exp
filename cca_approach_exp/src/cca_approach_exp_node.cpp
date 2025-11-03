@@ -191,8 +191,8 @@ int main(int argc, char **argv)
     RCLCPP_INFO(node->get_logger(), "Sampled valid poses");
     std::ofstream csv(CSV_OUTPUT_PATH);
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
-        << "success,planning_time,trajectory_point_count,joint_length,cartesian_length,max_joint_delta,final_position_error,final_orientation_error,"
-        << "cca_success,cca_planning_time,cca_trajectory_point_count,cca_joint_length,cca_cartesian_length,cca_max_joint_delta,cca_final_position_error,cca_final_orientation_error\n";
+        << "success,planning_time,trajectory_point_count,joint_length,cartesian_length_pos,cartesian_length_or,max_joint_delta,final_position_error,final_orientation_error,"
+        << "cca_success,cca_planning_time,cca_trajectory_point_count,cca_joint_length,cca_cartesian_length_pos,cca_cartesian_length_or,cca_max_joint_delta,cca_final_position_error,cca_final_orientation_error\n";
     
     RCLCPP_INFO(node->get_logger(), "Starting planning");
 
@@ -255,7 +255,8 @@ int main(int argc, char **argv)
         // double plan_time = std::chrono::duration<double>(t1 - t0).count();
         double plan_time = plan.planning_time_;
 
-        double joint_length = 0.0, cartesian_length = 0.0, max_delta = 0.0;
+        double joint_length = 0.0, max_delta = 0.0;
+        motion_planning_exp_utils::CartesianDistance cartesian_length{0.0, 0.0};
         size_t num_points = 0;
         motion_planning_exp_utils::CartesianPoseError final_error;
         final_error.position = 10000;
@@ -311,7 +312,7 @@ int main(int argc, char **argv)
         int cca_num_points = 10000;
         double cca_joint_length = 10000;
         double cca_max_delta = 10000;
-        double cca_cartesian_length = 10000;
+        motion_planning_exp_utils::CartesianDistance cca_cartesian_length{10000, 10000};
         motion_planning_exp_utils::CartesianPoseError cca_final_error;
         cca_final_error.position = 10000;
         cca_final_error.orientation = 10000;
@@ -354,9 +355,11 @@ int main(int argc, char **argv)
 
         csv << i << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
             << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w << "," 
-            << (success ? 1 : 0) << "," << plan_time << "," << num_points << "," << joint_length << "," << cartesian_length << ","
+            << (success ? 1 : 0) << "," << plan_time << "," << num_points << "," << joint_length << "," 
+	    << cartesian_length.position << "," << cartesian_length.orientation << ","
             << max_delta << "," << final_error.position << "," << final_error.orientation << ","
-            << (cca_success ? 1 : 0) << "," << cca_plan_time << "," << cca_num_points << "," << cca_joint_length << "," << cca_cartesian_length << "," 
+            << (cca_success ? 1 : 0) << "," << cca_plan_time << "," << cca_num_points << "," << cca_joint_length << "," 
+	    << cca_cartesian_length.position << "," << cca_cartesian_length.orientation << "," 
             << cca_max_delta << "," << cca_final_error.position << "," << cca_final_error.orientation << "\n";
     }
 
