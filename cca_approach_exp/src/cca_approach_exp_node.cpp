@@ -191,14 +191,9 @@ int main(int argc, char **argv)
     RCLCPP_INFO(node->get_logger(), "Sampled valid poses");
     std::ofstream csv(CSV_OUTPUT_PATH);
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
-        << "planning_time,trajectory_point_count,joint_length,cartesian_length,"
-           "max_joint_delta,"
-        << "final_position_error,final_orientation_error,success,";
-    csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
-        << "planning_time,trajectory_point_count,joint_length,cartesian_length,"
-           "max_joint_delta,"
-        << "final_position_error,final_orientation_error,success\n";
-
+        << "success,planning_time,trajectory_point_count,joint_length,cartesian_length,max_joint_delta,final_position_error,final_orientation_error,"
+        << "cca_success,cca_planning_time,cca_trajectory_point_count,cca_joint_length,cca_cartesian_length,cca_max_joint_delta,cca_final_position_error,cca_final_orientation_error\n";
+    
     RCLCPP_INFO(node->get_logger(), "Starting planning");
 
     // Capture the RVT to base frame transform to be able to publish poses
@@ -330,6 +325,21 @@ int main(int argc, char **argv)
                 motion_planning_exp_utils::computeJointTrajectoryLength(response.result.joint_trajectory.trajectory);
             cca_max_delta =
                 motion_planning_exp_utils::computeMaxJointDelta(response.result.joint_trajectory.trajectory);
+
+            robot_trajectory::RobotTrajectory rt(move_group_ptr->getRobotModel(), PLANNING_GROUP);
+            rt.setRobotTrajectoryMsg(*move_group_ptr->getCurrentState(), response.result.joint_trajectory.trajectory);
+            cca_cartesian_length = motion_planning_exp_utils::computeCartesianPathLength(rt, EE_LINK);
+
+            // Compute actual pose
+            geometry_msgs::msg::Pose actual_in_rvt = tf2::toMsg(rt.getLastWayPoint().getGlobalLinkTransform(
+                EE_LINK)); // This is in the URDF base frame, i.e. the same as RVT
+            // Convert to base frame
+            Eigen::Isometry3d T;
+            tf2::fromMsg(actual_in_rvt, T);
+            auto T_actual_in_base = T_rvt_base.inverse() * T;
+            geometry_msgs::msg::Pose actual = tf2::toMsg(T_actual_in_base);
+
+            cca_final_error = motion_planning_exp_utils::computePoseError(pose, actual);
         }
         // if (node->run(req))
         // {
@@ -343,18 +353,11 @@ int main(int argc, char **argv)
         // }
 
         csv << i << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
-            << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w
-            << "," << plan_time << "," << num_points << "," << joint_length << "," << cartesian_length << ","
-            << max_delta
-            << ","
-            // << final_error.position << "," << final_error.orientation << "," <<
-            // (success ? 1 : 0) << "\n";
-            << final_error.position << "," << final_error.orientation << "," << (success ? 1 : 0) << ",";
-        csv << i << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
-            << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w
-            << "," << cca_plan_time << "," << cca_num_points << "," << cca_joint_length << "," << cca_cartesian_length
-            << "," << cca_max_delta << "," << cca_final_error.position << "," << cca_final_error.orientation << ","
-            << (cca_success ? 1 : 0) << "\n";
+            << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w << "," 
+            << (success ? 1 : 0) << "," << plan_time << "," << num_points << "," << joint_length << "," << cartesian_length << ","
+            << max_delta << "," << final_error.position << "," << final_error.orientation << ","
+            << (cca_success ? 1 : 0) << "," << cca_plan_time << "," << cca_num_points << "," << cca_joint_length << "," << cca_cartesian_length << "," 
+            << cca_max_delta << "," << cca_final_error.position << "," << cca_final_error.orientation << "\n";
     }
 
     csv.close();
