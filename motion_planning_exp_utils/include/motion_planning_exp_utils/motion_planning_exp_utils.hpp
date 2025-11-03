@@ -37,6 +37,14 @@
 namespace motion_planning_exp_utils {
 
 /**
+* @brief Designed to hold position and orientation distance between two cartesian poses.
+*/
+struct CartesianDistance{
+  double position; /**< Translational distance */
+  double orientation; /**< Orientational distance */
+};
+
+/**
 * @brief Designed to hold position and orientation errors between two cartesian poses.
 */
 struct CartesianPoseError{
@@ -152,9 +160,9 @@ computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory);
  *
  * @param rt Robot trajectory.
  * @param link_name Link name whose motion is measured.
- * @return Total path length in Cartesian space.
+ * @return CartesianDistance object indicating total path length in Cartesian space in terms of position and orientation.
  */
-double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
+CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name);
 
 /**

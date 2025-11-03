@@ -100,9 +100,12 @@ computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory) {
 }
 
 // Computes path length in Cartesian space (position + orientation)
-double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
+CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name) {
-  double total = 0.0;
+  CartesianDistance total; // Initialize to zero
+  total.position = 0.0;
+  total.orientation = 0.0;
+
   for (size_t i = 1; i < rt.getWayPointCount(); ++i) {
     const Eigen::Isometry3d prev =
         rt.getWayPoint(i - 1).getGlobalLinkTransform(link_name);
@@ -113,7 +116,8 @@ double computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
     const Eigen::AngleAxisd dR(prev.linear().inverse() * curr.linear());
 
     // Sum linear and angular path lengths
-    total += dp.norm() + std::abs(dR.angle());
+    total.position += dp.norm();
+    total.orientation += std::abs(dR.angle());
   }
   return total;
 }
