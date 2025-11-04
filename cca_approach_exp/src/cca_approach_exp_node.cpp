@@ -18,12 +18,16 @@
 #include <thread>
 
 // ========== Parameters ==========
+// Robot-dependent parameters
 const std::string PLANNING_GROUP = "arm";
 const std::string EE_LINK = "arm0_tool0";
 const std::string BASE_FRAME = "arm0_base_link";
+const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
+const std::string MOVEIT_NAMESPACE = "/spot_moveit";
+const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 
-// Planners to compare - modify this list as needed
-// Include "CCA" in the list to test the CCA planner
+// Robot-agnostic parameters
+const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
 const std::vector<std::string> PLANNER_IDS = {"RRTConnect", "CCA"};
 
 const double IK_TIMEOUT = 0.2; // seconds
@@ -42,12 +46,11 @@ const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
 const int NUM_VALID_POSES = 30;
+const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
-const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
-const double EXEC_TO_VIZ_SCALE = 2.5;
 // =================================
 
 // Struct to hold metrics for a single planning attempt
@@ -353,13 +356,13 @@ int main(int argc, char **argv)
     // Initialize RViz visual tools
     rviz_visual_tools::RvizVisualToolsPtr rviz_visual_tools_;
     rviz_visual_tools_.reset(
-        new rviz_visual_tools::RvizVisualTools(BASE_FRAME, "/cca_ee_cartesian_trajectory", node));
+        new rviz_visual_tools::RvizVisualTools(BASE_FRAME, CCA_VIZ_MARKER_ARRAY_TOPIC, node));
     rviz_visual_tools_->loadMarkerPub();
 
     // Initialize MoveGroup
     RCLCPP_INFO(node->get_logger(), "Initializing move group interface");
-    moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, "robot_description",
-                                                                                "/spot_moveit");
+    moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, ROBOT_DESCRIPTION_TOPIC,
+                                                                                MOVEIT_NAMESPACE);
     auto move_group_ptr =
         std::make_shared<moveit::planning_interface::MoveGroupInterface>(node, move_group_options);
 
