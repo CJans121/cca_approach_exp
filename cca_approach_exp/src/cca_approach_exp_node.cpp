@@ -264,8 +264,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
 }
 
 // Function to write aggregate metrics to CSV
-void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
-                        const std::vector<std::string> &planner_names)
+void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list)
 {
     csv << "AVERAGES,,,,,,,";
     
@@ -516,7 +515,7 @@ int main(int argc, char **argv)
                     PLANNER_IDS[planner_idx].c_str(), agg.success_rate * 100.0, agg.avg_planning_time);
     }
 
-    writeCSVAggregates(csv, aggregate_metrics, PLANNER_IDS);
+    writeCSVAggregates(csv, aggregate_metrics);
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
 
