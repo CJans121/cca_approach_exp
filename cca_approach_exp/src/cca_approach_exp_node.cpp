@@ -360,7 +360,6 @@ int main(int argc, char **argv)
     rviz_visual_tools_->loadMarkerPub();
 
     // Initialize MoveGroup
-    RCLCPP_INFO(node->get_logger(), "Initializing move group interface");
     moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, ROBOT_DESCRIPTION_TOPIC,
                                                                                 MOVEIT_NAMESPACE);
     auto move_group_ptr =
@@ -371,7 +370,6 @@ int main(int argc, char **argv)
     move_group_ptr->setPlanningTime(move_group_config.planning_time);
     move_group_ptr->setGoalTolerance(move_group_config.position_tolerance);
     move_group_ptr->setGoalOrientationTolerance(move_group_config.orientation_tolerance);
-    RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
     // Sample valid poses
     motion_planning_exp_utils::IKValidPoseSamplingInfo sampling_info;
@@ -381,7 +379,6 @@ int main(int argc, char **argv)
     sampling_info.rpy_bounds = rpy_bounds;
     sampling_info.num_valid_poses = NUM_VALID_POSES;
     auto poses = motion_planning_exp_utils::sampleIKValidPoses(sampling_info);
-    RCLCPP_INFO(node->get_logger(), "Sampled %zu valid poses", poses.size());
 
     // Get transform for visualization
     auto state = move_group_ptr->getCurrentState();
@@ -417,7 +414,7 @@ int main(int argc, char **argv)
         metrics_vec.resize(poses.size());
     }
 
-    RCLCPP_INFO(node->get_logger(), "Starting planning for %zu poses with %zu planners", poses.size(),
+    RCLCPP_INFO(node->get_logger(), "Starting planning for %zu randomly-sampled poses with %zu planners", poses.size(),
                 PLANNER_IDS.size());
 
     // Main planning loop
