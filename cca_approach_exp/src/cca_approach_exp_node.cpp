@@ -28,7 +28,7 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 
 // Robot-agnostic parameters
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
-const std::vector<std::string> PLANNER_IDS = {"RRTConnect", "CCA"};
+const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA"};
 
 const double IK_TIMEOUT = 0.2; // seconds
 const unsigned int IK_ATTEMPTS = 5;
