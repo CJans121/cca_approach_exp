@@ -193,6 +193,16 @@ int main(int argc, char **argv)
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw,"
         << "success,planning_time,trajectory_point_count,joint_length,cartesian_length_pos,cartesian_length_or,max_joint_delta,final_position_error,final_orientation_error,"
         << "cca_success,cca_planning_time,cca_trajectory_point_count,cca_joint_length,cca_cartesian_length_pos,cca_cartesian_length_or,cca_max_joint_delta,cca_final_position_error,cca_final_orientation_error\n";
+
+    // Initialize overall metrics
+    double total_plan_time = 0.0, total_joint_length = 0.0, total_cartesian_length_pos = 0.0, total_cartesian_length_or = 0.0, total_max_joint_delta = 0.0, total_final_position_error = 0.0, total_final_orientation_error = 0.0;
+    int success_count = 0;
+    std::vector<size_t> traj_point_counts;
+    
+    double cca_total_plan_time = 0.0, cca_total_joint_length = 0.0, cca_total_cartesian_length_pos = 0.0, cca_total_cartesian_length_or = 0.0, cca_total_max_joint_delta = 0.0, cca_total_final_position_error = 0.0, cca_total_final_orientation_error = 0.0;
+    int cca_success_count = 0;
+    std::vector<size_t> cca_traj_point_counts;
+
     
     RCLCPP_INFO(node->get_logger(), "Starting planning");
 
@@ -300,6 +310,17 @@ int main(int argc, char **argv)
             {
                 move_group_ptr->execute(plan);
             }
+
+	    // Compute overall metrics
+            ++success_count;
+            total_plan_time += plan_time;
+	    total_joint_length += joint_length;
+	    total_cartesian_length_pos += cartesian_length.position;
+	    total_cartesian_length_or += cartesian_length.orientation;
+	    total_max_joint_delta += max_delta;
+	    total_final_position_error += final_error.position;
+	    total_final_orientation_error += final_error.orientation;
+	    traj_point_counts.push_back(num_points);
         }
 
         // Plan with CCA -- by converting the pose to Eigen::Matrix4d type
@@ -341,6 +362,17 @@ int main(int argc, char **argv)
             geometry_msgs::msg::Pose actual = tf2::toMsg(T_actual_in_base);
 
             cca_final_error = motion_planning_exp_utils::computePoseError(pose, actual);
+
+	    // Compute overall metrics
+	    ++cca_success_count;
+	    cca_total_plan_time += cca_plan_time;
+	    cca_total_joint_length += cca_joint_length;
+	    cca_total_cartesian_length_pos += cca_cartesian_length.position;
+	    cca_total_cartesian_length_or += cca_cartesian_length.orientation;
+	    cca_total_max_joint_delta += cca_max_delta;
+	    cca_total_final_position_error += cca_final_error.position;
+	    cca_total_final_orientation_error += cca_final_error.orientation;
+       	    cca_traj_point_counts.push_back(cca_num_points);
         }
         // if (node->run(req))
         // {
@@ -362,6 +394,72 @@ int main(int argc, char **argv)
 	    << cca_cartesian_length.position << "," << cca_cartesian_length.orientation << "," 
             << cca_max_delta << "," << cca_final_error.position << "," << cca_final_error.orientation << "\n";
     }
+ 
+    // Crunch overall metrics
+    const double nof_poses = static_cast<double>(poses.size());
+    if (success_count == 0) {
+        RCLCPP_ERROR(node->get_logger(), "No successful MoveIt plans. Exiting.");
+        csv.close();
+        rclcpp::shutdown();
+        return 1;
+    }
+    if (cca_success_count == 0) {
+        RCLCPP_ERROR(node->get_logger(), "No successful CCA plans. Exiting.");
+        csv.close();
+        rclcpp::shutdown();
+        return 1;
+    }
+    const double nof_success_count = static_cast<double>(success_count);
+    const double nof_cca_success_count = static_cast<double>(cca_success_count);
+
+    auto compute_median = [](std::vector<size_t>& v) -> double {
+        if (v.empty()) return 0.0;
+        std::sort(v.begin(), v.end());
+        size_t n = v.size();
+        if (n % 2 == 0)
+            return (v[n/2 - 1] + v[n/2]) / 2.0;
+        else
+            return v[n/2];
+    };
+
+    // Compute averages and medians
+    double success_rate = 0.0, avg_plan_time = 0.0, avg_joint_length = 0.0, avg_max_delta = 0.0;
+    motion_planning_exp_utils::CartesianDistance avg_cartesian_length{0.0, 0.0};
+    motion_planning_exp_utils::CartesianPoseError avg_final_error{0.0, 0.0};
+    double median_traj_point_count = 0.0;
+    success_rate = nof_success_count / nof_poses;
+    avg_plan_time = total_plan_time / nof_success_count;
+    avg_joint_length = total_joint_length / nof_success_count;
+    avg_cartesian_length.position = total_cartesian_length_pos / nof_success_count;
+    avg_cartesian_length.orientation = total_cartesian_length_or / nof_success_count;
+    avg_max_delta = total_max_joint_delta / nof_success_count;
+    avg_final_error.position = total_final_position_error / nof_success_count;
+    avg_final_error.orientation = total_final_orientation_error / nof_success_count;
+    median_traj_point_count = compute_median(traj_point_counts);
+
+    double cca_success_rate = 0.0, cca_avg_plan_time = 0.0, cca_avg_joint_length = 0.0, cca_avg_max_delta = 0.0;
+    motion_planning_exp_utils::CartesianDistance cca_avg_cartesian_length{0.0, 0.0};
+    motion_planning_exp_utils::CartesianPoseError cca_avg_final_error{0.0, 0.0};
+    double cca_median_traj_point_count = 0.0;
+    cca_success_rate = nof_cca_success_count / nof_poses;
+    cca_avg_plan_time = cca_total_plan_time / nof_cca_success_count;
+    cca_avg_joint_length = cca_total_joint_length / nof_cca_success_count;
+    cca_avg_cartesian_length.position = cca_total_cartesian_length_pos / nof_cca_success_count;
+    cca_avg_cartesian_length.orientation = cca_total_cartesian_length_or / nof_cca_success_count;
+    cca_avg_max_delta = cca_total_max_joint_delta / nof_cca_success_count;			
+    cca_avg_final_error.position = cca_total_final_position_error / nof_cca_success_count;
+    cca_avg_final_error.orientation = cca_total_final_orientation_error / nof_cca_success_count;
+    cca_median_traj_point_count = compute_median(cca_traj_point_counts);
+
+    // Write overall metrics to CSV
+    csv << "AVERAGES,"
+	<< ",,,,,,"
+	<< success_rate << "," << avg_plan_time << "," << median_traj_point_count << "," << avg_joint_length << ","
+	<< avg_cartesian_length.position << "," << avg_cartesian_length.orientation << ","
+	<< avg_max_delta << "," << avg_final_error.position << "," << avg_final_error.orientation << ","
+	<< cca_success_rate << "," << cca_avg_plan_time << "," << cca_median_traj_point_count << "," << cca_avg_joint_length << ","
+	<< cca_avg_cartesian_length.position << "," << cca_avg_cartesian_length.orientation << ","
+	<< cca_avg_max_delta << "," << cca_avg_final_error.position << "," << cca_avg_final_error.orientation << "\n";
 
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
