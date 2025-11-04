@@ -46,6 +46,7 @@ const bool EXECUTE_MOTION = false;
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
+const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
 const double EXEC_TO_VIZ_SCALE = 2.5;
 // =================================
 
@@ -284,6 +285,29 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
     csv << "\n";
 }
 
+void writeAggregateSummaryToFile(const std::string &filepath, const std::vector<AggregateMetrics> &agg_list,
+                             const std::vector<std::string> &planner_names)
+{
+    std::ofstream csv(filepath);
+    csv << "planner,success_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
+           "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
+    for (size_t i = 0; i < agg_list.size(); ++i)
+    {
+        const auto &agg = agg_list[i];
+        csv << planner_names[i] << ","
+            << agg.success_rate << ","
+            << agg.avg_planning_time << ","
+            << agg.median_num_points << ","
+            << agg.avg_joint_length << ","
+            << agg.avg_cartesian_length_pos << ","
+            << agg.avg_cartesian_length_or << ","
+            << agg.avg_max_joint_delta << ","
+            << agg.avg_final_position_error << ","
+            << agg.avg_final_orientation_error << "\n";
+    }
+    csv.close();
+}
+
 // Main
 int main(int argc, char **argv)
 {
@@ -493,9 +517,13 @@ int main(int argc, char **argv)
     }
 
     writeCSVAggregates(csv, aggregate_metrics, PLANNER_IDS);
-
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
+
+    // Write aggregate summary to separate file
+    writeAggregateSummaryToFile(SUMMARY_CSV_OUTPUT_PATH, aggregate_metrics, PLANNER_IDS);
+    RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
+
     rclcpp::shutdown();
     return 0;
 }
