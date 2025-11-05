@@ -45,7 +45,7 @@ const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
-const int NUM_VALID_POSES = 30;
+const int NUM_VALID_POSES = 1;
 const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
 
@@ -223,6 +223,27 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
     return agg;
 }
 
+// Function to write the start-state row to CSV
+void writeCSVStartStateRow(std::ofstream &csv,
+                           const moveit::core::RobotStatePtr &start_state,
+                           const std::string &planning_group)
+{
+    csv << "Start State";
+    const moveit::core::JointModelGroup *joint_group = start_state->getJointModelGroup(planning_group);
+    if (joint_group)
+    {
+        const std::vector<std::string> &joint_names = joint_group->getVariableNames();
+        std::vector<double> joint_values;
+        start_state->copyJointGroupPositions(joint_group, joint_values);
+
+        for (size_t i = 0; i < joint_names.size(); ++i)
+        {
+            csv << " | " <<joint_names[i] << ": " << joint_values[i];
+        }
+    }
+    csv << "\n";
+}
+
 // Function to write metrics header to CSV
 void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_names)
 {
@@ -287,10 +308,10 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
     csv << "\n";
 }
 
-void writeAggregateSummaryToFile(const std::string &filepath, const std::vector<AggregateMetrics> &agg_list,
+// Function to write aggregate summary to CSV
+void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
                              const std::vector<std::string> &planner_names)
 {
-    std::ofstream csv(filepath);
     csv << "planner,success_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
            "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
@@ -307,7 +328,6 @@ void writeAggregateSummaryToFile(const std::string &filepath, const std::vector<
             << agg.avg_final_position_error << ","
             << agg.avg_final_orientation_error << "\n";
     }
-    csv.close();
 }
 
 // Main
@@ -381,10 +401,10 @@ int main(int argc, char **argv)
     auto poses = motion_planning_exp_utils::sampleIKValidPoses(sampling_info);
 
     // Get transform for visualization
-    auto state = move_group_ptr->getCurrentState();
-    state->updateLinkTransforms();
+    const auto start_state = move_group_ptr->getCurrentState();
+    start_state->updateLinkTransforms();
     const Eigen::Isometry3d T_rvt_base =
-        motion_planning_exp_utils::getRvtToBaseHtm(state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME);
+        motion_planning_exp_utils::getRvtToBaseHtm(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); // Stays fixed
 
     publishBox(rviz_visual_tools_, T_rvt_base, sampling_box);
 
@@ -403,8 +423,9 @@ int main(int argc, char **argv)
         cca_req.task_description.goal.affordance = 1e-5;
     }
 
-    // Open CSV file and write header
+    // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
+    writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
     writeCSVHeader(csv, PLANNER_IDS);
 
     // Storage for all metrics
@@ -520,7 +541,10 @@ int main(int argc, char **argv)
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
 
     // Write aggregate summary to separate file
-    writeAggregateSummaryToFile(SUMMARY_CSV_OUTPUT_PATH, aggregate_metrics, PLANNER_IDS);
+    std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
+    writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
+    writeAggregateSummary(summary_csv, aggregate_metrics, PLANNER_IDS);
+    summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
 
     rclcpp::shutdown();
