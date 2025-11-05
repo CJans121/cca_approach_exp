@@ -213,11 +213,6 @@ AggregateRates computeAggregateRates(const std::vector<PlanningMetrics> &all_met
 
     }
 
-    if (success_count == 0)
-    {
-        return agg;
-    }
-
     const double nof_failure = static_cast<double>(total_poses) - static_cast<double>(success_count_inc_partial);
     agg.success_rate = static_cast<double>(success_count) / static_cast<double>(total_poses);
     agg.success_rate_inc_partial = static_cast<double>(success_count_inc_partial) / static_cast<double>(total_poses);
@@ -227,7 +222,7 @@ AggregateRates computeAggregateRates(const std::vector<PlanningMetrics> &all_met
 }
 
 // Function to compute aggregate central tendencies
-AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<PlanningMetrics> &all_metrics, size_t total_poses)
+AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<PlanningMetrics> &all_metrics)
 {
     AggregateCentralTendencies agg;
     
@@ -239,13 +234,15 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
     double total_max_delta = 0.0;
     double total_pos_error = 0.0;
     double total_or_error = 0.0;
+    int success_count = 0;
 
     for (const auto &m : all_metrics)
     {
         if (!m.success)
         {
-	    continue;
-	}
+            continue;
+        }
+        ++success_count;
         total_planning_time += m.planning_time;
         total_joint_length += m.joint_length;
         total_cartesian_pos += m.cartesian_length_pos;
@@ -254,28 +251,29 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
         total_pos_error += m.final_position_error;
         total_or_error += m.final_orientation_error;
         point_counts.push_back(m.num_points);
-
     }
 
-    const double total_poses_db = static_cast<double>(total_poses);
-    agg.avg_planning_time = total_planning_time / total_poses_db;
-    agg.avg_joint_length = total_joint_length / total_poses_db;
-    agg.avg_cartesian_length_pos = total_cartesian_pos / total_poses_db;
-    agg.avg_cartesian_length_or = total_cartesian_or / total_poses_db;
-    agg.avg_max_joint_delta = total_max_delta / total_poses_db;
-    agg.avg_final_position_error = total_pos_error / total_poses_db;
-    agg.avg_final_orientation_error = total_or_error / total_poses_db;
+    if (success_count == 0)
+    {
+        return agg; // Nothing to aggregate
+    }
+
+    const double success_count_db = static_cast<double>(success_count);
+    agg.avg_planning_time = total_planning_time / success_count_db;
+    agg.avg_joint_length = total_joint_length / success_count_db;
+    agg.avg_cartesian_length_pos = total_cartesian_pos / success_count_db;
+    agg.avg_cartesian_length_or = total_cartesian_or / success_count_db;
+    agg.avg_max_joint_delta = total_max_delta / success_count_db;
+    agg.avg_final_position_error = total_pos_error / success_count_db;
+    agg.avg_final_orientation_error = total_or_error / success_count_db;
 
     // Compute median
-    if (!point_counts.empty())
-    {
-        std::sort(point_counts.begin(), point_counts.end());
-        size_t n = point_counts.size();
-        if (n % 2 == 0)
-            agg.median_num_points = (point_counts[n / 2 - 1] + point_counts[n / 2]) / 2.0;
-        else
-            agg.median_num_points = point_counts[n / 2];
-    }
+    std::sort(point_counts.begin(), point_counts.end());
+    size_t n = point_counts.size();
+    if (n % 2 == 0)
+        agg.median_num_points = (point_counts[n / 2 - 1] + point_counts[n / 2]) / 2.0;
+    else
+        agg.median_num_points = point_counts[n / 2];
 
     return agg;
 }
@@ -665,7 +663,7 @@ int main(int argc, char **argv)
     for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
     {
         auto agg_rates = computeAggregateRates(all_planner_metrics[planner_idx], poses.size());
-        auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx], poses.size());
+        auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx]);
 
 	AggregateMetrics agg;
 	agg.success_rate = agg_rates.success_rate;
@@ -681,7 +679,7 @@ int main(int argc, char **argv)
 	agg.avg_final_orientation_error = agg_central_tendencies.avg_final_orientation_error;
         aggregate_metrics.push_back(agg);
 
-        auto common_success_agg_central_tendencies = computeAggregateCentralTendencies(common_success_planner_metrics[planner_idx], common_success_count);
+        auto common_success_agg_central_tendencies = computeAggregateCentralTendencies(common_success_planner_metrics[planner_idx]);
 
 	AggregateMetrics common_success_agg;
 	common_success_agg.success_rate = agg_rates.success_rate;
