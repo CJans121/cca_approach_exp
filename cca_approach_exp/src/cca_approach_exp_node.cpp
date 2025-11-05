@@ -69,6 +69,24 @@ struct PlanningMetrics
     double final_position_error = 10000.0;
     double final_orientation_error = 10000.0;
 };
+struct AggregateRates
+{
+    double success_rate = 0.0;
+    double success_rate_inc_partial = 0.0; // Specific to CCA, includes partial successes
+    double validation_failure_rate = 0.0; // Specific to CCA, of the fails, how many were due to validation failure
+};
+
+struct AggregateCentralTendencies
+{
+    double avg_planning_time = 0.0;
+    double median_num_points = 0.0;
+    double avg_joint_length = 0.0;
+    double avg_cartesian_length_pos = 0.0;
+    double avg_cartesian_length_or = 0.0;
+    double avg_max_joint_delta = 0.0;
+    double avg_final_position_error = 0.0;
+    double avg_final_orientation_error = 0.0;
+};
 
 // Struct to hold aggregate metrics across multiple poses
 struct AggregateMetrics
@@ -168,19 +186,11 @@ PlanningMetrics computeMetricsFromTrajectory(
     return metrics;
 }
 
-// Function to compute aggregate metrics
-AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all_metrics, size_t total_poses)
+// Function to compute aggregate rates from all planning attempts
+AggregateRates computeAggregateRates(const std::vector<PlanningMetrics> &all_metrics, size_t total_poses)
 {
-    AggregateMetrics agg;
+    AggregateRates agg;
     
-    std::vector<size_t> point_counts;
-    double total_planning_time = 0.0;
-    double total_joint_length = 0.0;
-    double total_cartesian_pos = 0.0;
-    double total_cartesian_or = 0.0;
-    double total_max_delta = 0.0;
-    double total_pos_error = 0.0;
-    double total_or_error = 0.0;
     int success_count = 0;
     int success_count_inc_partial = 0;
     int validation_failure_count = 0;
@@ -192,14 +202,6 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
             if (m.success)
             {
                 ++success_count;
-                total_planning_time += m.planning_time;
-                total_joint_length += m.joint_length;
-                total_cartesian_pos += m.cartesian_length_pos;
-                total_cartesian_or += m.cartesian_length_or;
-                total_max_delta += m.max_joint_delta;
-                total_pos_error += m.final_position_error;
-                total_or_error += m.final_orientation_error;
-                point_counts.push_back(m.num_points);
             }
 	} else if (m.validation_failure)
 	{
@@ -213,18 +215,53 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
         return agg;
     }
 
-    const double nof_success = static_cast<double>(success_count);
     const double nof_failure = static_cast<double>(total_poses) - static_cast<double>(success_count_inc_partial);
     agg.success_rate = static_cast<double>(success_count) / static_cast<double>(total_poses);
     agg.success_rate_inc_partial = static_cast<double>(success_count_inc_partial) / static_cast<double>(total_poses);
     agg.validation_failure_rate = nof_failure > 0 ? static_cast<double>(validation_failure_count) / nof_failure : 0.0;
-    agg.avg_planning_time = total_planning_time / nof_success;
-    agg.avg_joint_length = total_joint_length / nof_success;
-    agg.avg_cartesian_length_pos = total_cartesian_pos / nof_success;
-    agg.avg_cartesian_length_or = total_cartesian_or / nof_success;
-    agg.avg_max_joint_delta = total_max_delta / nof_success;
-    agg.avg_final_position_error = total_pos_error / nof_success;
-    agg.avg_final_orientation_error = total_or_error / nof_success;
+
+    return agg;
+}
+
+// Function to compute aggregate central tendencies
+AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<PlanningMetrics> &all_metrics, size_t total_poses)
+{
+    AggregateCentralTendencies agg;
+    
+    std::vector<size_t> point_counts;
+    double total_planning_time = 0.0;
+    double total_joint_length = 0.0;
+    double total_cartesian_pos = 0.0;
+    double total_cartesian_or = 0.0;
+    double total_max_delta = 0.0;
+    double total_pos_error = 0.0;
+    double total_or_error = 0.0;
+
+    for (const auto &m : all_metrics)
+    {
+        if (!m.success)
+        {
+	    continue;
+	}
+        total_planning_time += m.planning_time;
+        total_joint_length += m.joint_length;
+        total_cartesian_pos += m.cartesian_length_pos;
+        total_cartesian_or += m.cartesian_length_or;
+        total_max_delta += m.max_joint_delta;
+        total_pos_error += m.final_position_error;
+        total_or_error += m.final_orientation_error;
+        point_counts.push_back(m.num_points);
+
+    }
+
+    const double total_poses_db = static_cast<double>(total_poses);
+    agg.avg_planning_time = total_planning_time / total_poses_db;
+    agg.avg_joint_length = total_joint_length / total_poses_db;
+    agg.avg_cartesian_length_pos = total_cartesian_pos / total_poses_db;
+    agg.avg_cartesian_length_or = total_cartesian_or / total_poses_db;
+    agg.avg_max_joint_delta = total_max_delta / total_poses_db;
+    agg.avg_final_position_error = total_pos_error / total_poses_db;
+    agg.avg_final_orientation_error = total_or_error / total_poses_db;
 
     // Compute median
     if (!point_counts.empty())
@@ -515,8 +552,7 @@ int main(int argc, char **argv)
                 tf2::fromMsg(pose, canonical_pose);
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
-                auto req_log = cca_ros_util::log_cca_planning_request(cca_req);
-		RCLCPP_INFO(node->get_logger(), "CCA Planning Request: %s", req_log.str().c_str());
+		// Call CCA planner
                 auto cca_response = node->run(cca_req);
                 
                 success = cca_response.result.success && 
@@ -595,25 +631,82 @@ int main(int argc, char **argv)
         RCLCPP_INFO(node->get_logger(), "Completed pose %zu/%zu", pose_idx + 1, poses.size());
     }
 
-    // Compute and write aggregate metrics
-    std::vector<AggregateMetrics> aggregate_metrics;
-    for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
+    // Filter for common successful plans across all planners
+    std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(PLANNER_IDS.size());
+    size_t common_success_count = 0;
+    for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
     {
-        auto agg = computeAggregateMetrics(all_planner_metrics[planner_idx], poses.size());
-        aggregate_metrics.push_back(agg);
+        bool all_succeeded = true;
+        for (const auto &planner_metrics : all_planner_metrics)
+        {
+            if (!planner_metrics[pose_idx].success)
+            {
+                all_succeeded = false;
+                break;
+            }
+        }
+        if (all_succeeded)
+        {
+	    ++common_success_count;
 
-        RCLCPP_INFO(node->get_logger(), "%s - Success Rate: %.2f%%, Avg Planning Time: %.3fs",
-                    PLANNER_IDS[planner_idx].c_str(), agg.success_rate * 100.0, agg.avg_planning_time);
+    	    for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
+    	    {
+    	        common_success_planner_metrics[planner_idx].push_back(all_planner_metrics[planner_idx][pose_idx]);
+    	    }
+        }
     }
 
-    writeCSVAggregates(csv, aggregate_metrics);
+    // Compute and write aggregate metrics
+    std::vector<AggregateMetrics> aggregate_metrics; // Central tendencies across all successful plans for that planner
+    std::vector<AggregateMetrics> common_success_aggregate_metrics; // Central tendencies across common successful plans for that planner. Common success across all planners.
+    for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
+    {
+        auto agg_rates = computeAggregateRates(all_planner_metrics[planner_idx], poses.size());
+        auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx], poses.size());
+
+	AggregateMetrics agg;
+	agg.success_rate = agg_rates.success_rate;
+	agg.success_rate_inc_partial = agg_rates.success_rate_inc_partial;
+	agg.validation_failure_rate = agg_rates.validation_failure_rate;
+	agg.avg_planning_time = agg_central_tendencies.avg_planning_time;
+	agg.median_num_points = agg_central_tendencies.median_num_points;
+	agg.avg_joint_length = agg_central_tendencies.avg_joint_length;
+	agg.avg_cartesian_length_pos = agg_central_tendencies.avg_cartesian_length_pos;
+	agg.avg_cartesian_length_or = agg_central_tendencies.avg_cartesian_length_or;
+	agg.avg_max_joint_delta = agg_central_tendencies.avg_max_joint_delta;
+	agg.avg_final_position_error = agg_central_tendencies.avg_final_position_error;
+	agg.avg_final_orientation_error = agg_central_tendencies.avg_final_orientation_error;
+        aggregate_metrics.push_back(agg);
+
+        auto common_success_agg_central_tendencies = computeAggregateCentralTendencies(common_success_planner_metrics[planner_idx], common_success_count);
+
+	AggregateMetrics common_success_agg;
+	common_success_agg.success_rate = agg_rates.success_rate;
+	common_success_agg.success_rate_inc_partial = agg_rates.success_rate_inc_partial;
+	common_success_agg.validation_failure_rate = agg_rates.validation_failure_rate;
+	common_success_agg.avg_planning_time = common_success_agg_central_tendencies.avg_planning_time;
+	common_success_agg.median_num_points = common_success_agg_central_tendencies.median_num_points;
+	common_success_agg.avg_joint_length = common_success_agg_central_tendencies.avg_joint_length;
+	common_success_agg.avg_cartesian_length_pos = common_success_agg_central_tendencies.avg_cartesian_length_pos;
+	common_success_agg.avg_cartesian_length_or = common_success_agg_central_tendencies.avg_cartesian_length_or;
+	common_success_agg.avg_max_joint_delta = common_success_agg_central_tendencies.avg_max_joint_delta;
+	common_success_agg.avg_final_position_error = common_success_agg_central_tendencies.avg_final_position_error;
+	common_success_agg.avg_final_orientation_error = common_success_agg_central_tendencies.avg_final_orientation_error;
+
+	common_success_aggregate_metrics.push_back(common_success_agg);
+
+        RCLCPP_INFO(node->get_logger(), "%s - Success Rate: %.2f%%, Avg Planning Time: %.3fs",
+                    PLANNER_IDS[planner_idx].c_str(), agg.success_rate * 100.0, common_success_agg.avg_planning_time);
+    }
+
+    writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
 
     // Write aggregate summary to separate file
     std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
-    writeAggregateSummary(summary_csv, aggregate_metrics, PLANNER_IDS);
+    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, PLANNER_IDS); // Central tendencies across common successful plans for that planner. Common success across all planners.
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
 
