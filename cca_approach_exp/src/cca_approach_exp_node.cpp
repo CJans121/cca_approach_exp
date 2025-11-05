@@ -69,6 +69,8 @@ struct PlanningMetrics
     double final_position_error = 10000.0;
     double final_orientation_error = 10000.0;
 };
+
+// Struct to hold aggregate rates across multiple poses
 struct AggregateRates
 {
     double success_rate = 0.0;
@@ -76,6 +78,7 @@ struct AggregateRates
     double validation_failure_rate = 0.0; // Specific to CCA, of the fails, how many were due to validation failure
 };
 
+// Struct to hold aggregate central tendencies across multiple poses
 struct AggregateCentralTendencies
 {
     double avg_planning_time = 0.0;
