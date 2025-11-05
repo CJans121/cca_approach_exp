@@ -48,7 +48,7 @@ const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 const int NUM_VALID_POSES = 5;
 const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
-const size_t CCA_PARTIAL_SUCCESS_TOLERANCE = 3; // Max # of missing traj points for partial success
+const size_t CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
@@ -58,7 +58,8 @@ const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
 struct PlanningMetrics
 {
     bool success = false;
-    bool partial_success = false;
+    bool partial_success = false; // Specific to CCA, indicates traj was partially successful within CCA_PARTIAL_SUCCESS_TOLERANCE
+    bool validation_failure = false; // Specific to CCA, indicates traj failed joint limits or collision checking
     double planning_time = 10000.0;
     size_t num_points = 0;
     double joint_length = 10000.0;
@@ -73,7 +74,8 @@ struct PlanningMetrics
 struct AggregateMetrics
 {
     double success_rate = 0.0;
-    double success_rate_inc_partial = 0.0;
+    double success_rate_inc_partial = 0.0; // Specific to CCA, includes partial successes
+    double validation_failure_rate = 0.0; // Specific to CCA, of the fails, how many were due to validation failure
     double avg_planning_time = 0.0;
     double median_num_points = 0.0;
     double avg_joint_length = 0.0;
@@ -181,6 +183,7 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
     double total_or_error = 0.0;
     int success_count = 0;
     int success_count_inc_partial = 0;
+    int validation_failure_count = 0;
 
     for (const auto &m : all_metrics)
     {
@@ -201,6 +204,11 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
 	{
 	    ++success_count_inc_partial;
 	}
+        else if (m.validation_failure)
+	{
+	    ++validation_failure_count;
+	}
+
     }
 
     if (success_count == 0)
@@ -211,6 +219,7 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
     double nof_success = static_cast<double>(success_count);
     agg.success_rate = static_cast<double>(success_count) / static_cast<double>(total_poses);
     agg.success_rate_inc_partial = static_cast<double>(success_count_inc_partial) / static_cast<double>(total_poses);
+    agg.validation_failure_rate = static_cast<double>(validation_failure_count) / static_cast<double>(static_cast<int>(total_poses) - success_count_inc_partial);
     agg.avg_planning_time = total_planning_time / nof_success;
     agg.avg_joint_length = total_joint_length / nof_success;
     agg.avg_cartesian_length_pos = total_cartesian_pos / nof_success;
@@ -263,6 +272,7 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_
     {
         csv << "," << name << "_success"
             << "," << name << "_partial_success"
+            << "," << name << "_validation_failure"
             << "," << name << "_planning_time"
             << "," << name << "_trajectory_point_count"
             << "," << name << "_joint_length"
@@ -287,6 +297,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
     {
         csv << "," << (m.success ? 1 : 0) 
             << "," << (m.partial_success ? 1 : 0) 
+            << "," << (m.validation_failure ? 1 : 0) 
             << "," << m.planning_time 
             << "," << m.num_points 
             << "," << m.joint_length
@@ -309,6 +320,7 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
         const auto &agg = agg_list[i];
         csv << "," << agg.success_rate 
             << "," << agg.success_rate_inc_partial
+            << "," << agg.validation_failure_rate
             << "," << agg.avg_planning_time 
             << "," << agg.median_num_points
             << "," << agg.avg_joint_length 
@@ -325,7 +337,7 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
 void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
                              const std::vector<std::string> &planner_names)
 {
-    csv << "planner,success_rate,success_rate_inc_partial,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
+    csv << "planner,success_rate,success_rate_inc_partial,validation_failure_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
            "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
@@ -333,6 +345,7 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
         csv << planner_names[i] << ","
             << agg.success_rate << ","
             << agg.success_rate_inc_partial << ","
+            << agg.validation_failure_rate << ","
             << agg.avg_planning_time << ","
             << agg.median_num_points << ","
             << agg.avg_joint_length << ","
@@ -469,6 +482,7 @@ int main(int argc, char **argv)
             PlanningMetrics metrics;
             bool success = false;
             bool partial_success = false;
+            bool validation_failure = false;
             moveit_msgs::msg::RobotTrajectory robot_trajectory;
             double planning_time = 0.0;
 
@@ -488,7 +502,9 @@ int main(int argc, char **argv)
                 partial_success = cca_response.result.success && 
                           cca_response.result.cca_result.trajectory_description == 
                           cc_affordance_planner::TrajectoryDescription::PARTIAL && 
-	        	  (cca_req.task_description.trajectory_density - cca_response.result.cca_result.joint_trajectory.size()) < CCA_PARTIAL_SUCCESS_TOLERANCE;
+	        	  (static_cast<size_t>(cca_req.task_description.trajectory_density) - cca_response.result.cca_result.joint_trajectory.size()) <= CCA_PARTIAL_SUCCESS_TOLERANCE;
+
+		validation_failure = cca_response.result.cca_result.success && !cca_response.result.success;
                 
                 if (success)
                 {
@@ -537,6 +553,11 @@ int main(int argc, char **argv)
             else if (partial_success)
 	    {
 		metrics.partial_success = true;
+	    }
+	    // At the moment, validation failure is only relevant for CCA
+      	    else if (validation_failure)
+	    {
+		metrics.validation_failure = true;
 	    }
             
             all_planner_metrics[planner_idx][pose_idx] = metrics;
