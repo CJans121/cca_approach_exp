@@ -28,7 +28,7 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 
 // Robot-agnostic parameters
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
-const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA"};
+const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};
 
 const double IK_TIMEOUT = 0.2; // seconds
 const unsigned int IK_ATTEMPTS = 5;
@@ -435,17 +435,40 @@ int main(int argc, char **argv)
 
     // Prepare CCA planning request (only if CCA is in the planner list)
     cca_ros::PlanningRequest cca_req;
-    bool use_cca = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA") != PLANNER_IDS.end();
+    const bool use_cca_default = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_DEFAULT") != PLANNER_IDS.end();
+    const bool use_cca_rot = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_ROT") != PLANNER_IDS.end();
+    const bool use_cca_trans = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_TRANS") != PLANNER_IDS.end();
+    const bool use_cca_screw = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_SCREW") != PLANNER_IDS.end();
+    const bool use_cca = use_cca_default || use_cca_rot || use_cca_trans || use_cca_screw;
     
     if (use_cca)
     {
         cca_req.planner_config.ik_max_itr = 10000;
-        cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH;
-        cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-        cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
-        cca_req.task_description.affordance_info.axis = Eigen::Vector3d(1.0, 1.0, 1.0).normalized();
-        cca_req.task_description.affordance_info.location = Eigen::Vector3d(1.0, 1.0, 1.0);
-        cca_req.task_description.goal.affordance = 1e-5;
+
+        if (use_cca_default){
+	    cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+	}
+        else {
+            const double epsilon = 1e-5;
+            const Eigen::Vector3d rand_axis = Eigen::Vector3d(1.0, 1.0, 1.0).normalized(); // Arbitrary axis
+            const Eigen::Vector3d rand_location = Eigen::Vector3d(1.0, 1.0, 1.0); // Arbitrary location
+            cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH;
+            cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+            cca_req.task_description.affordance_info.axis = rand_axis;
+            cca_req.task_description.affordance_info.location = rand_location;
+            cca_req.task_description.goal.affordance = epsilon;
+
+	    if (use_cca_rot){
+                cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
+	    }
+    	    else if (use_cca_trans){
+	        cca_req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
+	    }
+	    else if (use_cca_screw){
+                cca_req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
+	        cca_req.task_description.affordance_info.pitch = epsilon;
+	    }
+	}
     }
 
     // Open CSV file and write start state and header
@@ -484,7 +507,7 @@ int main(int argc, char **argv)
             moveit_msgs::msg::RobotTrajectory robot_trajectory;
             double planning_time = 0.0;
 
-            if (planner_id == "CCA")
+            if (planner_id.starts_with("CCA"))
             {
                 // Do CCA stuff here
                 Eigen::Isometry3d canonical_pose;
