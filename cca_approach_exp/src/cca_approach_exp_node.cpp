@@ -355,6 +355,42 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
     }
 }
 
+cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id)
+{
+    cca_ros::PlanningRequest cca_req; // Function output
+    cca_req.planner_config.ik_max_itr = 10000; // Keeping it high for Cartesian-style planning
+    
+    if (planner_id == "CCA_DEFAULT"){
+        cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+    }
+    else {
+        const double epsilon = 1e-5;
+        const Eigen::Vector3d rand_axis = Eigen::Vector3d(1.0, 1.0, 1.0).normalized(); // Arbitrary axis
+        const Eigen::Vector3d rand_location = Eigen::Vector3d(1.0, 1.0, 1.0); // Arbitrary location
+        cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH; // Cartesian planning is a special case of approach
+        cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE; // No extra EE orientation freedom
+        cca_req.task_description.affordance_info.axis = rand_axis;
+        cca_req.task_description.affordance_info.location = rand_location;
+        cca_req.task_description.goal.affordance = epsilon;
+    
+        if (planner_id == "CCA_ROT"){
+            cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
+        }
+        else if (planner_id == "CCA_TRANS"){
+            cca_req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
+            cca_req.task_description.affordance_info.location = Eigen::Vector3d::Zero(); // Doesn't matter for pure translation
+        }
+        else if (planner_id == "CCA_SCREW"){
+            cca_req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
+            cca_req.task_description.affordance_info.pitch = epsilon;
+        }
+    	else {
+    	    throw std::runtime_error("Unknown CCA planner ID: " + planner_id);
+    	}
+    }
+    return cca_req;
+}
+
 // Main
 int main(int argc, char **argv)
 {
@@ -433,44 +469,6 @@ int main(int argc, char **argv)
 
     publishBox(rviz_visual_tools_, T_rvt_base, sampling_box);
 
-    // Prepare CCA planning request (only if CCA is in the planner list)
-    cca_ros::PlanningRequest cca_req;
-    const bool use_cca_default = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_DEFAULT") != PLANNER_IDS.end();
-    const bool use_cca_rot = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_ROT") != PLANNER_IDS.end();
-    const bool use_cca_trans = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_TRANS") != PLANNER_IDS.end();
-    const bool use_cca_screw = std::find(PLANNER_IDS.begin(), PLANNER_IDS.end(), "CCA_SCREW") != PLANNER_IDS.end();
-    const bool use_cca = use_cca_default || use_cca_rot || use_cca_trans || use_cca_screw;
-    
-    if (use_cca)
-    {
-        cca_req.planner_config.ik_max_itr = 10000;
-
-        if (use_cca_default){
-	    cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
-	}
-        else {
-            const double epsilon = 1e-5;
-            const Eigen::Vector3d rand_axis = Eigen::Vector3d(1.0, 1.0, 1.0).normalized(); // Arbitrary axis
-            const Eigen::Vector3d rand_location = Eigen::Vector3d(1.0, 1.0, 1.0); // Arbitrary location
-            cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH;
-            cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-            cca_req.task_description.affordance_info.axis = rand_axis;
-            cca_req.task_description.affordance_info.location = rand_location;
-            cca_req.task_description.goal.affordance = epsilon;
-
-	    if (use_cca_rot){
-                cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
-	    }
-    	    else if (use_cca_trans){
-	        cca_req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
-	    }
-	    else if (use_cca_screw){
-                cca_req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
-	        cca_req.task_description.affordance_info.pitch = epsilon;
-	    }
-	}
-    }
-
     // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
     writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
@@ -509,11 +507,16 @@ int main(int argc, char **argv)
 
             if (planner_id.starts_with("CCA"))
             {
-                // Do CCA stuff here
+		// Get CCA planning request depending on the CCA planner variant
+		cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+
+                // Specify the goal
                 Eigen::Isometry3d canonical_pose;
                 tf2::fromMsg(pose, canonical_pose);
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
+                auto req_log = cca_ros_util::log_cca_planning_request(cca_req);
+		RCLCPP_INFO(node->get_logger(), "CCA Planning Request: %s", req_log.str().c_str());
                 auto cca_response = node->run(cca_req);
                 
                 success = cca_response.result.success && 
