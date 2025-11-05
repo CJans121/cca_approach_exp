@@ -13,6 +13,7 @@
 #include <moveit_visual_tools/moveit_visual_tools.h>
 #include <rclcpp/rate.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <stdexcept>
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <thread>
@@ -157,8 +158,7 @@ PlanningMetrics computeMetricsFromTrajectory(
     const moveit_msgs::msg::RobotTrajectory &robot_traj,
     double planning_time,
     const std::shared_ptr<moveit::planning_interface::MoveGroupInterface> &move_group_ptr,
-    const geometry_msgs::msg::Pose &target_pose,
-    const Eigen::Isometry3d &T_rvt_base)
+    const geometry_msgs::msg::Pose &target_pose)
 {
     PlanningMetrics metrics;
     metrics.success = true;
@@ -176,11 +176,10 @@ PlanningMetrics computeMetricsFromTrajectory(
     metrics.cartesian_length_or = cartesian_length.orientation;
 
     // Compute actual pose
-    geometry_msgs::msg::Pose actual_in_rvt = tf2::toMsg(rt.getLastWayPoint().getGlobalLinkTransform(EE_LINK));
-    Eigen::Isometry3d T;
-    tf2::fromMsg(actual_in_rvt, T);
-    auto T_actual_in_base = T_rvt_base.inverse() * T;
-    geometry_msgs::msg::Pose actual = tf2::toMsg(T_actual_in_base);
+    const Eigen::Isometry3d T_w_base = rt.getLastWayPoint().getGlobalLinkTransform(BASE_FRAME);
+    const Eigen::Isometry3d T_w_ee = rt.getLastWayPoint().getGlobalLinkTransform(EE_LINK);
+    const Eigen::Isometry3d T_base_ee = T_w_base.inverse() * T_w_ee;
+    const geometry_msgs::msg::Pose actual = tf2::toMsg(T_base_ee);
 
     auto final_error = motion_planning_exp_utils::computePoseError(target_pose, actual);
     metrics.final_position_error = final_error.position;
@@ -608,7 +607,7 @@ int main(int argc, char **argv)
             {
                 metrics = computeMetricsFromTrajectory(robot_trajectory,
                                                        planning_time,
-                                                       move_group_ptr, pose, T_rvt_base);
+                                                       move_group_ptr, pose);
             }
 	    // At the moment, partial success is only relevant for CCA
             else if (partial_success)
