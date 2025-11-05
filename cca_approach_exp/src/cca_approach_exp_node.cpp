@@ -187,24 +187,21 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
 
     for (const auto &m : all_metrics)
     {
-        if (m.success)
-        {
-            ++success_count;
-            total_planning_time += m.planning_time;
-            total_joint_length += m.joint_length;
-            total_cartesian_pos += m.cartesian_length_pos;
-            total_cartesian_or += m.cartesian_length_or;
-            total_max_delta += m.max_joint_delta;
-            total_pos_error += m.final_position_error;
-            total_or_error += m.final_orientation_error;
-            point_counts.push_back(m.num_points);
-        }
-
-	if (m.success || m.partial_success)
-	{
+	if (m.success || m.partial_success){
 	    ++success_count_inc_partial;
-	}
-        else if (m.validation_failure)
+            if (m.success)
+            {
+                ++success_count;
+                total_planning_time += m.planning_time;
+                total_joint_length += m.joint_length;
+                total_cartesian_pos += m.cartesian_length_pos;
+                total_cartesian_or += m.cartesian_length_or;
+                total_max_delta += m.max_joint_delta;
+                total_pos_error += m.final_position_error;
+                total_or_error += m.final_orientation_error;
+                point_counts.push_back(m.num_points);
+            }
+	} else if (m.validation_failure)
 	{
 	    ++validation_failure_count;
 	}
@@ -216,10 +213,11 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
         return agg;
     }
 
-    double nof_success = static_cast<double>(success_count);
+    const double nof_success = static_cast<double>(success_count);
+    const double nof_failure = static_cast<double>(total_poses) - static_cast<double>(success_count_inc_partial);
     agg.success_rate = static_cast<double>(success_count) / static_cast<double>(total_poses);
     agg.success_rate_inc_partial = static_cast<double>(success_count_inc_partial) / static_cast<double>(total_poses);
-    agg.validation_failure_rate = static_cast<double>(validation_failure_count) / static_cast<double>(static_cast<int>(total_poses) - success_count_inc_partial);
+    agg.validation_failure_rate = nof_failure > 0 ? static_cast<double>(validation_failure_count) / nof_failure : 0.0;
     agg.avg_planning_time = total_planning_time / nof_success;
     agg.avg_joint_length = total_joint_length / nof_success;
     agg.avg_cartesian_length_pos = total_cartesian_pos / nof_success;
@@ -313,7 +311,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
 // Function to write aggregate metrics to CSV
 void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list)
 {
-    csv << "AVERAGES,,,,,,,";
+    csv << "AGGREGATES,,,,,,,";
     
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
