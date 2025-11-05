@@ -45,9 +45,10 @@ const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
-const int NUM_VALID_POSES = 1;
+const int NUM_VALID_POSES = 5;
 const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
+const size_t CCA_PARTIAL_SUCCESS_TOLERANCE = 3; // Max # of missing traj points for partial success
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
 const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
@@ -57,6 +58,7 @@ const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
 struct PlanningMetrics
 {
     bool success = false;
+    bool partial_success = false;
     double planning_time = 10000.0;
     size_t num_points = 0;
     double joint_length = 10000.0;
@@ -71,6 +73,7 @@ struct PlanningMetrics
 struct AggregateMetrics
 {
     double success_rate = 0.0;
+    double success_rate_inc_partial = 0.0;
     double avg_planning_time = 0.0;
     double median_num_points = 0.0;
     double avg_joint_length = 0.0;
@@ -177,6 +180,7 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
     double total_pos_error = 0.0;
     double total_or_error = 0.0;
     int success_count = 0;
+    int success_count_inc_partial = 0;
 
     for (const auto &m : all_metrics)
     {
@@ -192,6 +196,11 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
             total_or_error += m.final_orientation_error;
             point_counts.push_back(m.num_points);
         }
+
+	if (m.success || m.partial_success)
+	{
+	    ++success_count_inc_partial;
+	}
     }
 
     if (success_count == 0)
@@ -201,6 +210,7 @@ AggregateMetrics computeAggregateMetrics(const std::vector<PlanningMetrics> &all
 
     double nof_success = static_cast<double>(success_count);
     agg.success_rate = static_cast<double>(success_count) / static_cast<double>(total_poses);
+    agg.success_rate_inc_partial = static_cast<double>(success_count_inc_partial) / static_cast<double>(total_poses);
     agg.avg_planning_time = total_planning_time / nof_success;
     agg.avg_joint_length = total_joint_length / nof_success;
     agg.avg_cartesian_length_pos = total_cartesian_pos / nof_success;
@@ -252,6 +262,7 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_
     for (const auto &name : planner_names)
     {
         csv << "," << name << "_success"
+            << "," << name << "_partial_success"
             << "," << name << "_planning_time"
             << "," << name << "_trajectory_point_count"
             << "," << name << "_joint_length"
@@ -275,6 +286,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
     for (const auto &m : metrics_list)
     {
         csv << "," << (m.success ? 1 : 0) 
+            << "," << (m.partial_success ? 1 : 0) 
             << "," << m.planning_time 
             << "," << m.num_points 
             << "," << m.joint_length
@@ -296,6 +308,7 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
     {
         const auto &agg = agg_list[i];
         csv << "," << agg.success_rate 
+            << "," << agg.success_rate_inc_partial
             << "," << agg.avg_planning_time 
             << "," << agg.median_num_points
             << "," << agg.avg_joint_length 
@@ -312,13 +325,14 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
 void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
                              const std::vector<std::string> &planner_names)
 {
-    csv << "planner,success_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
+    csv << "planner,success_rate,success_rate_inc_partial,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
            "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
         const auto &agg = agg_list[i];
         csv << planner_names[i] << ","
             << agg.success_rate << ","
+            << agg.success_rate_inc_partial << ","
             << agg.avg_planning_time << ","
             << agg.median_num_points << ","
             << agg.avg_joint_length << ","
@@ -414,7 +428,7 @@ int main(int argc, char **argv)
     
     if (use_cca)
     {
-        cca_req.planner_config.ik_max_itr = 100000;
+        cca_req.planner_config.ik_max_itr = 10000;
         cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH;
         cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
         cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
@@ -454,6 +468,7 @@ int main(int argc, char **argv)
         {
             PlanningMetrics metrics;
             bool success = false;
+            bool partial_success = false;
             moveit_msgs::msg::RobotTrajectory robot_trajectory;
             double planning_time = 0.0;
 
@@ -466,9 +481,14 @@ int main(int argc, char **argv)
 
                 auto cca_response = node->run(cca_req);
                 
-                success = cca_response.result.cca_result.success && 
+                success = cca_response.result.success && 
                           cca_response.result.cca_result.trajectory_description == 
                           cc_affordance_planner::TrajectoryDescription::FULL;
+
+                partial_success = cca_response.result.success && 
+                          cca_response.result.cca_result.trajectory_description == 
+                          cc_affordance_planner::TrajectoryDescription::PARTIAL && 
+	        	  (cca_req.task_description.trajectory_density - cca_response.result.cca_result.joint_trajectory.size()) < CCA_PARTIAL_SUCCESS_TOLERANCE;
                 
                 if (success)
                 {
@@ -513,6 +533,11 @@ int main(int argc, char **argv)
                                                        planning_time,
                                                        move_group_ptr, pose, T_rvt_base);
             }
+	    // At the moment, partial success is only relevant for CCA
+            else if (partial_success)
+	    {
+		metrics.partial_success = true;
+	    }
             
             all_planner_metrics[planner_idx][pose_idx] = metrics;
             current_pose_metrics.push_back(metrics);
