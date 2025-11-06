@@ -109,15 +109,17 @@ struct IKValidPoseSamplingInfo {
 
 /**
  * @brief Uniformly samples a random pose within given spatial and orientation
- * bounds.
+ * bounds defined in the EE frame.
  *
  * @param box Spatial bounding region for position sampling.
  * @param rpy_bounds Roll, pitch, and yaw angle limits.
+ * @param ee_transform Transform from the reference frame to the EE frame.
  * @return Randomly sampled pose in geometry_msgs format.
  */
 geometry_msgs::msg::Pose
 sampleRandomPose(const motion_planning_exp_utils::Box &box,
-                 const motion_planning_exp_utils::RpyBounds &rpy_bounds);
+                 const motion_planning_exp_utils::RpyBounds &rpy_bounds,
+                 const Eigen::Isometry3d &ee_transform);
 
 /**
  * @brief Samples a given number of IK-valid end-effector poses.
@@ -176,24 +178,25 @@ CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
                       const geometry_msgs::msg::Pose &actual);
 
 /**
- * @brief Computes the homogeneous transformation from RViz Visual Tools to the
- * robot base frame.
+ * @brief Given a robot state pointer, computes the homogeneous transformation from a reference to target frame.
  *
  * @param state Current robot state pointer.
- * @return Transformation matrix from the RViz Visual Tools frame to the robot
+ * @param ref_frame Name of the reference frame
+ * @param target_frame Name of the target frame
+ * @return Transformation matrix from the reference frame to target frame
  * base.
  */
-Eigen::Isometry3d getRvtToBaseHtm(const moveit::core::RobotStatePtr &state, const std::string& rviz_visual_tools_frame, const std::string& base_frame);
+Eigen::Isometry3d getTransform(const moveit::core::RobotStatePtr &state, const std::string& ref_frame, const std::string& target_frame);
 
 /**
  * @brief Publishes a pose as an axis marker in RViz.
  *
  * @param rviz_visual_tools Pointer to RVizVisualTools instance.
- * @param T_rvt_base Transform from RViz Visual Tools frame to base frame.
+ * @param T_rvt_pose_ref Transform from RViz Visual Tools frame to the pose reference frame.
  * @param pose Pose to visualize.
  */
 void publishPose(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
-                 const Eigen::Isometry3d &T_rvt_base,
+                 const Eigen::Isometry3d &T_rvt_pose_ref,
                  const geometry_msgs::msg::Pose &pose);
 
 /**
@@ -201,11 +204,11 @@ void publishPose(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
  * RViz.
  *
  * @param rviz_visual_tools Pointer to RVizVisualTools instance.
- * @param T_rvt_base Transform from RViz Visual Tools frame to base frame.
+ * @param T_rvt_box_ref Transform from RViz Visual Tools frame to box reference frame.
  * @param box Spatial bounds of the sampled region.
  */
 void publishBox(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
-                const Eigen::Isometry3d &T_rvt_base,
+                const Eigen::Isometry3d &T_rvt_box_ref,
                 const motion_planning_exp_utils::Box &box);
 
 } // namespace motion_planning_exp_utils

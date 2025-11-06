@@ -1,30 +1,37 @@
 #include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
+#include <tf2_eigen/tf2_eigen.hpp>
 
 namespace motion_planning_exp_utils {
 
 // Random pose generator
 geometry_msgs::msg::Pose sampleRandomPose(const Box &box,
-                                          const RpyBounds &rpy_bounds) {
+                                          const RpyBounds &rpy_bounds,
+                                          const Eigen::Isometry3d &ee_transform) {
   // Use thread-local generator for thread safety and performance
   static thread_local std::mt19937 gen(std::random_device{}());
-  // Distributions recreated on each call to respect current bounds
+  
+  // Distributions for local offsets relative to EE_LINK
   std::uniform_real_distribution<> dist_x(box.x_min, box.x_max);
   std::uniform_real_distribution<> dist_y(box.y_min, box.y_max);
   std::uniform_real_distribution<> dist_z(box.z_min, box.z_max);
   std::uniform_real_distribution<> dist_r(rpy_bounds.r_min, rpy_bounds.r_max);
   std::uniform_real_distribution<> dist_p(rpy_bounds.p_min, rpy_bounds.p_max);
   std::uniform_real_distribution<> dist_yaw(rpy_bounds.y_min, rpy_bounds.y_max);
-
-  geometry_msgs::msg::Pose pose;
-  pose.position.x = dist_x(gen);
-  pose.position.y = dist_y(gen);
-  pose.position.z = dist_z(gen);
-
-  tf2::Quaternion q;
-  q.setRPY(dist_r(gen), dist_p(gen), dist_yaw(gen));
-  pose.orientation = tf2::toMsg(q);
-
-  return pose;
+  
+  // Create local transform in EE frame
+  Eigen::Isometry3d local_transform = Eigen::Isometry3d::Identity();
+  local_transform.translation() = Eigen::Vector3d(dist_x(gen), dist_y(gen), dist_z(gen));
+  local_transform.rotate(
+      Eigen::AngleAxisd(dist_yaw(gen), Eigen::Vector3d::UnitZ()) *
+      Eigen::AngleAxisd(dist_p(gen), Eigen::Vector3d::UnitY()) *
+      Eigen::AngleAxisd(dist_r(gen), Eigen::Vector3d::UnitX())
+  );
+  
+  // Transform to reference frame
+  Eigen::Isometry3d global_transform = ee_transform * local_transform;
+  
+  // Convert to ROS message
+  return tf2::toMsg(global_transform);
 }
 
 // Sample IK-valid poses, ensuring they can be reached by the robot
@@ -45,9 +52,13 @@ sampleIKValidPoses(const IKValidPoseSamplingInfo &info) {
     return valid_poses;
   }
 
+  // Get current EE pose in base frame, we'll sample within a box defined wrt to the EE frame
+  auto current_state = info.move_group_ptr->getCurrentState();
+  const Eigen::Isometry3d ee_transform = motion_planning_exp_utils::getTransform(current_state, info.config.base_frame, info.config.ee_link);
+
   while (static_cast<int>(valid_poses.size()) < info.num_valid_poses &&
          attempts < max_attempts) {
-    const auto pose = sampleRandomPose(info.box, info.rpy_bounds);
+    const auto pose = sampleRandomPose(info.box, info.rpy_bounds, ee_transform);
     auto kinematic_state = info.move_group_ptr->getCurrentState();
 
     // Check IK solution for pose
@@ -147,20 +158,20 @@ CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
 }
 
 // Get transform from RViz Visual Tools frame to robot base frame
-Eigen::Isometry3d getRvtToBaseHtm(const moveit::core::RobotStatePtr &state, const std::string& rviz_visual_tools_frame, const std::string& base_frame) {
-  const Eigen::Isometry3d T_w_rvt =
-      state->getGlobalLinkTransform(rviz_visual_tools_frame);
-  const Eigen::Isometry3d T_w_base = state->getGlobalLinkTransform(base_frame);
-  return T_w_rvt.inverse() * T_w_base;
+Eigen::Isometry3d getTransform(const moveit::core::RobotStatePtr &state, const std::string& ref_frame, const std::string& target_frame) {
+  const Eigen::Isometry3d T_w_ref =
+      state->getGlobalLinkTransform(ref_frame);
+  const Eigen::Isometry3d T_w_target = state->getGlobalLinkTransform(target_frame);
+  return T_w_ref.inverse() * T_w_target;
 }
 
 // Visualize pose as axis marker in RViz
 void publishPose(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
-                 const Eigen::Isometry3d &T_rvt_base,
+                 const Eigen::Isometry3d &T_rvt_pose_ref,
                  const geometry_msgs::msg::Pose &pose) {
   Eigen::Isometry3d isometry3d;
   tf2::fromMsg(pose, isometry3d);
-  const Eigen::Isometry3d pose_in_rvt = T_rvt_base * isometry3d;
+  const Eigen::Isometry3d pose_in_rvt = T_rvt_pose_ref * isometry3d;
   const geometry_msgs::msg::Pose pose_msg = tf2::toMsg(pose_in_rvt);
   rviz_visual_tools->publishAxis(pose_msg, rviz_visual_tools::Scales::LARGE);
   rviz_visual_tools->trigger();
@@ -168,7 +179,7 @@ void publishPose(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
 
 // Visualize sampling box as wireframe cuboid in RViz
 void publishBox(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
-                const Eigen::Isometry3d &T_rvt_base, const Box &box) {
+                const Eigen::Isometry3d &T_rvt_box_ref, const Box &box) {
   Eigen::Isometry3d box_pose = Eigen::Isometry3d::Identity();
   box_pose.translation() = Eigen::Vector3d((box.x_min + box.x_max) / 2.0,
                                            (box.y_min + box.y_max) / 2.0,
@@ -178,7 +189,7 @@ void publishBox(const rviz_visual_tools::RvizVisualToolsPtr &rviz_visual_tools,
   const double box_width = box.y_max - box.y_min;
   const double box_height = box.z_max - box.z_min;
 
-  const Eigen::Isometry3d box_pose_in_rvt = T_rvt_base * box_pose;
+  const Eigen::Isometry3d box_pose_in_rvt = T_rvt_box_ref * box_pose;
 
   rviz_visual_tools->publishWireframeCuboid(
       box_pose_in_rvt, box_depth, box_width, box_height,
