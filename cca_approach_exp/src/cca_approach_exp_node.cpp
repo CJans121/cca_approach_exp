@@ -29,6 +29,9 @@
 // const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 // const std::string MOVEIT_NAMESPACE = "/spot_moveit";
 // const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
+// const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7; // Stale: Were used when the box was sampled in ref frame, not in ee frame as now
+// const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;// Stale: Were used when the box was sampled in ref frame
+// const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6; // Stale: Were used when the box was sampled in ref frame
 
 // Kinova Gen3 7Dof
 const std::string PLANNING_GROUP = "manipulator";
@@ -37,6 +40,9 @@ const std::string BASE_FRAME = "base_link";
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
 const std::string MOVEIT_NAMESPACE = "";
 const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
+const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
+const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
+const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
 
 // Robot-agnostic parameters
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
@@ -49,15 +55,11 @@ const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
 
-const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7;
-const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
-const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6;
-
 const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
-const int NUM_VALID_POSES = 2;
+const int NUM_VALID_POSES = 30;
 const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
@@ -510,13 +512,17 @@ int main(int argc, char **argv)
     sampling_info.num_valid_poses = NUM_VALID_POSES;
     auto poses = motion_planning_exp_utils::sampleIKValidPoses(sampling_info);
 
-    // Get transform for visualization
+    // Get transforms for visualization
     const auto start_state = move_group_ptr->getCurrentState();
     start_state->updateLinkTransforms();
-    const Eigen::Isometry3d T_rvt_base =
-        motion_planning_exp_utils::getRvtToBaseHtm(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); // Stays fixed
+    const Eigen::Isometry3d T_rvt_box_frame =
+        motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
+    const Eigen::Isometry3d T_rvt_pose_ref =
+        motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); 
 
-    publishBox(rviz_visual_tools_, T_rvt_base, sampling_box);
+    publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
+    using namespace std::chrono_literals;
+    rclcpp::sleep_for(std::chrono::seconds(5));
 
     // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
@@ -544,7 +550,7 @@ int main(int argc, char **argv)
 
         // Visualize current pose
         rviz_visual_tools_->deleteAllMarkers();
-        motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_base, pose);
+        motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
 
         // Test each planner
         size_t planner_idx = 0;
