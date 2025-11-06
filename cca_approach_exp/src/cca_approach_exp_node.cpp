@@ -22,11 +22,20 @@
 
 // ========== Parameters ==========
 // Robot-dependent parameters
-const std::string PLANNING_GROUP = "arm";
-const std::string EE_LINK = "arm0_tool0";
-const std::string BASE_FRAME = "arm0_base_link";
-const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
-const std::string MOVEIT_NAMESPACE = "/spot_moveit";
+// Spot
+// const std::string PLANNING_GROUP = "arm";
+// const std::string EE_LINK = "arm0_tool0";
+// const std::string BASE_FRAME = "arm0_base_link";
+// const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
+// const std::string MOVEIT_NAMESPACE = "/spot_moveit";
+// const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
+
+// Kinova Gen3 7Dof
+const std::string PLANNING_GROUP = "manipulator";
+const std::string EE_LINK = "end_effector_link";
+const std::string BASE_FRAME = "base_link";
+const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
+const std::string MOVEIT_NAMESPACE = "";
 const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 
 // Robot-agnostic parameters
@@ -48,7 +57,7 @@ const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
-const int NUM_VALID_POSES = 30;
+const int NUM_VALID_POSES = 2;
 const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
@@ -434,7 +443,10 @@ int main(int argc, char **argv)
     RCLCPP_INFO(node->get_logger(), "cca_approach_exp node is active");
 
     // Declare MoveIt parameters
-    node->declare_parameter<std::string>("robot_description", "");
+    if (!node->has_parameter("robot_description"))
+    {
+        node->declare_parameter<std::string>("robot_description", "");
+    }
     node->declare_parameter<std::string>("robot_description_semantic", "");
     node->declare_parameter<std::string>("robot_description_kinematics", "");
 
@@ -480,12 +492,14 @@ int main(int argc, char **argv)
                                                                                 MOVEIT_NAMESPACE);
     auto move_group_ptr =
         std::make_shared<moveit::planning_interface::MoveGroupInterface>(node, move_group_options);
+    RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
     move_group_ptr->setEndEffectorLink(move_group_config.ee_link);
     move_group_ptr->setPoseReferenceFrame(move_group_config.base_frame);
     move_group_ptr->setPlanningTime(move_group_config.planning_time);
     move_group_ptr->setGoalTolerance(move_group_config.position_tolerance);
     move_group_ptr->setGoalOrientationTolerance(move_group_config.orientation_tolerance);
+    RCLCPP_INFO(node->get_logger(), "Set move group params");
 
     // Sample valid poses
     motion_planning_exp_utils::IKValidPoseSamplingInfo sampling_info;
