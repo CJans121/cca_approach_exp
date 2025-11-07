@@ -32,6 +32,8 @@
 // const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7; // Stale: Were used when the box was sampled in ref frame, not in ee frame as now
 // const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;// Stale: Were used when the box was sampled in ref frame
 // const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6; // Stale: Were used when the box was sampled in ref frame
+// const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
+
 
 // Kinova Gen3 7Dof
 const std::string PLANNING_GROUP = "manipulator";
@@ -43,6 +45,7 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
+const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
 
 // Robot-agnostic parameters
 // Visualization
@@ -52,7 +55,6 @@ const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
 const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
 
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
-const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};
 
 const double IK_TIMEOUT = 0.2; // seconds
 const unsigned int IK_ATTEMPTS = 5;
@@ -67,6 +69,7 @@ const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
 const int NUM_VALID_POSES = 30;
 const bool EXECUTE_MOTION = false;
+const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
@@ -413,6 +416,7 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
     
     if (planner_id == "CCA_DEFAULT"){
         cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+        cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     }
     else {
         const double epsilon = 1e-5;
@@ -423,6 +427,7 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
         cca_req.task_description.affordance_info.axis = rand_axis;
         cca_req.task_description.affordance_info.location = rand_location;
         cca_req.task_description.goal.affordance = epsilon;
+        cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     
         if (planner_id == "CCA_ROT"){
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
