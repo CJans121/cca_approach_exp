@@ -45,6 +45,12 @@ const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
 
 // Robot-agnostic parameters
+// Visualization
+const bool VISUALIZE = true;
+const double EXEC_TO_VIZ_SCALE = 2.5; // For move_group-generated trajectories
+const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
+const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
+
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
 const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};
 
@@ -60,7 +66,6 @@ const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
 const int NUM_VALID_POSES = 30;
-const double EXEC_TO_VIZ_SCALE = 2.5;
 const bool EXECUTE_MOTION = false;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
@@ -485,9 +490,11 @@ int main(int argc, char **argv)
 
     // Initialize RViz visual tools
     rviz_visual_tools::RvizVisualToolsPtr rviz_visual_tools_;
-    rviz_visual_tools_.reset(
-        new rviz_visual_tools::RvizVisualTools(BASE_FRAME, CCA_VIZ_MARKER_ARRAY_TOPIC, node));
-    rviz_visual_tools_->loadMarkerPub();
+    if (VISUALIZE) {
+        rviz_visual_tools_.reset(
+            new rviz_visual_tools::RvizVisualTools(BASE_FRAME, CCA_VIZ_MARKER_ARRAY_TOPIC, node));
+        rviz_visual_tools_->loadMarkerPub();
+    }
 
     // Initialize MoveGroup
     moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, ROBOT_DESCRIPTION_TOPIC,
@@ -512,17 +519,19 @@ int main(int argc, char **argv)
     sampling_info.num_valid_poses = NUM_VALID_POSES;
     auto poses = motion_planning_exp_utils::sampleIKValidPoses(sampling_info);
 
-    // Get transforms for visualization
     const auto start_state = move_group_ptr->getCurrentState();
     start_state->updateLinkTransforms();
-    const Eigen::Isometry3d T_rvt_box_frame =
-        motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
-    const Eigen::Isometry3d T_rvt_pose_ref =
-        motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); 
+    Eigen::Isometry3d T_rvt_pose_ref;
 
-    publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
-    using namespace std::chrono_literals;
-    rclcpp::sleep_for(std::chrono::seconds(5));
+    if (VISUALIZE) {
+        // Get transforms for visualization
+        const Eigen::Isometry3d T_rvt_box_frame =
+            motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
+        T_rvt_pose_ref =
+            motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); 
+        publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
+        rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(BOX_VISUALIZATION_TIME_SECS)));// sleep for to show the box for a little bit
+    }
 
     // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
@@ -549,8 +558,10 @@ int main(int argc, char **argv)
         current_pose_metrics.reserve(PLANNER_IDS.size());
 
         // Visualize current pose
-        rviz_visual_tools_->deleteAllMarkers();
-        motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
+        if (VISUALIZE) {
+            rviz_visual_tools_->deleteAllMarkers();
+            motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
+        }
 
         // Test each planner
         size_t planner_idx = 0;
@@ -594,7 +605,9 @@ int main(int argc, char **argv)
                 
                 if (metrics.success_info.success)
                 {
-                    rclcpp::sleep_for(std::chrono::seconds(4)); // Sleep for visualization when debugging
+	  	    if (VISUALIZE) {
+                        rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(CCA_VISUALIZATION_TIME_SECS)));// sleep for trajectory visualization
+                    }
                     metrics.planning_time = cca_response.result.cca_result.planning_time.count() / 1e6;
                     robot_trajectory.joint_trajectory = cca_response.result.joint_trajectory.trajectory;
                 }
@@ -614,12 +627,14 @@ int main(int argc, char **argv)
                 if (metrics.success_info.success)
                 {
                     // Sleep for visualization when debugging
-                    const auto &traj = plan.trajectory_.joint_trajectory;
-                    double exec_time =
-                        traj.points.back().time_from_start.sec + traj.points.back().time_from_start.nanosec * 1e-9;
-                    auto viz_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        std::chrono::duration<double>(exec_time / EXEC_TO_VIZ_SCALE));
-                    rclcpp::sleep_for(viz_time);
+	  	    if (VISUALIZE) {
+                        const auto &traj = plan.trajectory_.joint_trajectory;
+                        double exec_time =
+                            traj.points.back().time_from_start.sec + traj.points.back().time_from_start.nanosec * 1e-9;
+                        auto viz_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::duration<double>(exec_time / EXEC_TO_VIZ_SCALE));
+                        rclcpp::sleep_for(viz_time);
+		    }
                     
                     metrics.planning_time = plan.planning_time_;
                     robot_trajectory = plan.trajectory_;
