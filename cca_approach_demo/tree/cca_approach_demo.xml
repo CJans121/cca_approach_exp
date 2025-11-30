@@ -6,10 +6,8 @@
 			<Script code="service_timeout:=15"/>
 			<Script code="claim_service:='/spot_driver/claim'"/>
 			<Script code="power_on_service:='/spot_driver/power_on'"/>
-			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
 			<Script code="stand_service:='/spot_driver/stand'"/>
 			<Script code="sit_service:='/spot_driver/sit'"/>
-			<Script code="open_gripper_service:= '/spot_manipulation_driver/open_gripper'"/>
 			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
 			<Script code="trans_err_threshold:=0.10"/>
 			<Script code="rot_err_threshold:=0.10"/>
@@ -26,7 +24,7 @@
 			<!-- Record Start Pose -->
 			<GetCurrentPose reference_frame="odom" target_frame="base_link" pose="{robot_start_pose}"/>
 
-			<!-- Retract the arm to begin, i.e. ensure arm is stowed and gripper is closed -->
+			<!-- Retract the arm to begin, i.e. ensure arm is stowed and gripper is open -->
 			<SubTree ID="RetractArm"/>
 
                         <!-- Try to grab the door -->
@@ -54,6 +52,9 @@
 
 			<!-- Retract the arm -->
 			<SubTree ID="RetractArm"/>
+
+                        <!-- Close the gripper -->
+			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
 
 			<!-- Walk back to Start Pose -->
 			<WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
@@ -96,7 +97,7 @@
 		<Sequence>
 			<!-- Port variables -->
 			<Script code="service_timeout:=15"/>
-			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
+			<Script code="open_gripper_service:= '/spot_manipulation_driver/open_gripper'"/>
 			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
 
 			<!-- Open the gripper -->
@@ -107,8 +108,6 @@
 			<GetStowState is_stowed="{is_stowed}" timeout_secs='3.0'/>
 			<BooleanCondition value="{is_stowed}"/>
 
-			<!-- Close the gripper -->
-			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
 		</Sequence>
 	</BehaviorTree>
 </root>
