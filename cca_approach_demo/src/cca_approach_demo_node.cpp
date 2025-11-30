@@ -1,5 +1,6 @@
 #include "cca_approach_demo/demo_task_to_req.hpp"
 #include <behaviortree_cpp/bt_factory.h>
+#include <behaviortree_cpp/tree_node.h>
 #include <cca_ros_behavior/cca_ros_behavior.hpp>
 #include <filesystem>
 #include <rclcpp/rclcpp.hpp>
@@ -30,7 +31,6 @@ int main(int argc, char **argv)
     // Nodes producing task descriptions for CCA
     factory.registerNodeType<cca_approach_demo::DemoTaskToReq>("DemoTaskToReq");
     factory.registerNodeType<spot_behaviors::WalkToPose>("WalkToPose", tf_buffer);
-    factory.registerNodeType<spot_behaviors::CheckBattery>("CheckBattery", nullptr);
     factory.registerNodeType<spot_behaviors::CheckArmStowed>("CheckArmStowed", nullptr);
     factory.registerNodeType<spot_behaviors::GetGripperHoldingState>("GetGripperHoldingState");
     factory.registerNodeType<spot_behaviors::GetStowState>("GetStowState");
@@ -38,6 +38,21 @@ int main(int argc, char **argv)
     factory.registerNodeType<nrg_utility_behaviors::GetCurrentPose>("GetCurrentPose");
     // Execution nodes
     factory.registerNodeType<cca_ros_behavior::CcaRosAction>("CcaRosAction", node_options); // CCA
+
+    // Register conditions
+    factory.registerSimpleCondition(
+        "BooleanCondition",
+        [](BT::TreeNode &node) -> BT::NodeStatus {
+            bool value = false;
+            if (!node.getInput("value", value)) {
+                throw BT::RuntimeError("Missing required input [value]");
+            }
+            return value ? BT::NodeStatus::SUCCESS : BT::NodeStatus::FAILURE;
+        },
+        BT::PortsList{
+            BT::InputPort<bool>("value")
+        }
+    );
 
     // Path to xml
     std::filesystem::path source_directory = std::filesystem::path(__FILE__).parent_path();
