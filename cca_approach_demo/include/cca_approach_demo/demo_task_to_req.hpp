@@ -27,7 +27,7 @@ enum class DemoTask
 {
 APPROACH_WITH_WHOLE_BODY,
 APPROACH_WITH_ARM,
-TURN_DOOR
+CLOSE_DOOR
 };
 
 /**
@@ -49,10 +49,9 @@ class DemoTaskToReq : public cca_ros_behavior::EnumToReq<DemoTask>
     /**
      * @brief Converts a DemoTask enum value to a CCA planning request.
      * @param demo_task_name The DemoTask enum value to convert.
-     * @return Shared pointer to a vector of corresponding
-     * cca_ros::PlanningRequest objects.
+     * @return Shared pointer to a cca_ros::PlanningRequest object.
      */
-    std::shared_ptr<std::vector<cca_ros::PlanningRequest>> toOutput(const DemoTask &demo_task_name) override;
+    std::shared_ptr<cca_ros::PlanningRequest> toOutput(const DemoTask &demo_task_name) override;
 
 };
 
