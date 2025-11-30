@@ -14,7 +14,7 @@
 
 #include <affordance_util/affordance_util.hpp>
 #include <cca_ros/cca_ros.hpp>
-#include <cca_ros_behavior/cca_ros_behavior_util.hpp>
+#include <cca_ros_behavior_util/cca_ros_behavior_util.hpp>
 #include <behaviortree_cpp/action_node.h>
 
 namespace cca_approach_demo
@@ -37,7 +37,7 @@ CLOSE_DOOR
  * @details Specializes EnumToReq for DemoTask, providing logic to map
  *          each task to a vector of CCA planning request for execution.
  */
-class DemoTaskToReq : public cca_ros_behavior::EnumToReq<DemoTask>
+class DemoTaskToReq : public cca_ros_behavior_util::EnumToReq<DemoTask>
 {
   public:
     /**

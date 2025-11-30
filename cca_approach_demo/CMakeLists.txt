@@ -14,6 +14,7 @@ find_package(rclcpp REQUIRED)
 find_package(behaviortree_cpp REQUIRED)
 find_package(cca_ros REQUIRED)
 find_package(cca_ros_behavior REQUIRED)
+find_package(cca_ros_behavior_util REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(nrg_utility_behaviors REQUIRED)
 find_package(spot_behaviors REQUIRED)
@@ -35,13 +36,13 @@ add_library(${PROJECT_NAME}
 target_link_libraries(${PROJECT_NAME} affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen)
 
 # Specify ROS dependencies for the library
-ament_target_dependencies(${PROJECT_NAME} rclcpp behaviortree_cpp cca_ros cca_ros_behavior tf2_ros)
+ament_target_dependencies(${PROJECT_NAME} rclcpp behaviortree_cpp cca_ros cca_ros_behavior_util tf2_ros)
 
 # Specify the executable
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
 
 # Specify ROS dependencies for the executable
-ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp cca_ros_behavior nrg_utility_behaviors spot_behaviors)
+ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp cca_ros_behavior cca_ros_behavior_util nrg_utility_behaviors spot_behaviors)
 
 # Link the executable against this project's library
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME})

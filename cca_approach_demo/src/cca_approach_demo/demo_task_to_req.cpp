@@ -28,7 +28,7 @@ const Eigen::Isometry3d DemoTaskToReq::CAN_POST_TRANSFORM_ = [](){
 
 DemoTaskToReq::DemoTaskToReq(const std::string &name,
                                      const BT::NodeConfig &config)
-    : cca_ros_behavior::EnumToReq<DemoTask>(name, config){
+    : cca_ros_behavior_util::EnumToReq<DemoTask>(name, config){
 
   // Namespaces
   using namespace affordance_util;

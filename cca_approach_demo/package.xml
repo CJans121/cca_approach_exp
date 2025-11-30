@@ -13,6 +13,7 @@
   <depend>behaviortree_cpp</depend>
   <depend>cca_ros</depend>
   <depend>cca_ros_behavior</depend>
+  <depend>cca_ros_behavior_util</depend>
   <depend>cc_affordance_planner</depend>
   <depend>affordance_util</depend>
   <depend>nrg_utility_behaviors</depend>
