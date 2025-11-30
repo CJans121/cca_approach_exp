@@ -1,34 +1,34 @@
-#include "cca_approach_demo/get_demo_tasks.hpp"
+#include "cca_approach_demo/demo_task_to_req.hpp"
 
 namespace cca_approach_demo {
 
-GetDemoTasks::GetDemoTasks(const std::string &name,
+DemoTaskToReq::DemoTaskToReq(const std::string &name,
                                      const BT::NodeConfig &config)
-    : cca_ros_behavior::EnumToReqs<DemoTasks>(name, config),
+    : cca_ros_behavior::EnumToReq<DemoTask>(name, config),
       bottle_task_to_req_(std::make_shared<BottleTaskToReq>(name, config)) {}
 
 std::shared_ptr<std::vector<cca_ros::PlanningRequest>>
-GetDemoTasks::toOutput(const DemoTasks &demo_task_name) {
+DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto reqs = std::make_shared<std::vector<cca_ros::PlanningRequest>>();
 
   switch (bottle_task_name) {
-  case DemoTasks::GET_TO:
+  case DemoTask::GET_TO:
     break;
 
-  case DemoTasks::PICKUP_AND_CARRY_TO_DRINKSTATION:
+  case DemoTask::PICKUP_AND_CARRY_TO_DRINKSTATION:
     break;
 
-  case DemoTasks::POUR_AND_UPRIGHT:
+  case DemoTask::POUR_AND_UPRIGHT:
     break;
 
-  case DemoTasks::RETURN_BOTTLE:
+  case DemoTask::RETURN_BOTTLE:
     break;
 
-  case DemoTasks::RETURN_ROBOT:
+  case DemoTask::RETURN_ROBOT:
     break;
 
   default:
-    throw std::invalid_argument("Unknown DemoTasks value");
+    throw std::invalid_argument("Unknown DemoTask value");
   }
   return reqs;
 }

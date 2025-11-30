@@ -27,7 +27,7 @@ include_directories(
 
 # Add library
 add_library(${PROJECT_NAME} 
-	src/${PROJECT_NAME}/get_demo_tasks.cpp)
+	src/${PROJECT_NAME}/demo_task_to_req.cpp)
 
 # Link the library against external libraries
 target_link_libraries(${PROJECT_NAME} affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen)
