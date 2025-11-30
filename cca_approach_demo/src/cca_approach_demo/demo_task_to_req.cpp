@@ -30,19 +30,23 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
                                      const BT::NodeConfig &config)
     : cca_ros_behavior::EnumToReq<DemoTask>(name, config){
 
+  // Namespaces
+  using namespace affordance_util;
+
+  // Base request
   base_req_ = std::make_shared<cca_ros::PlanningRequest>();
   base_req_->planner_config.ik_max_itr = IK_MAX_ITR_;
   base_req_->execute_trajectory = true;
-  base_req_->task_description.gripper_goal_type = affordance_util::GripperGoalType::CONTINUOUS;
+  base_req_->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
 
   // Affordance info
-  affordance_info_from_.method = affordance_util::PoseSpecificationMethod::FROM_FRAME_NAME;
+  affordance_info_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   affordance_info_from_.frame_name = std::string(AFF_FRAME_NAME_);
   affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
-  affordance_info_from_.axis_in_final_pose = affordance_util::axis_to_vec(affordance_util::Axis::Y_MINUS);
+  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS);
 
   // Canonical pose info
-  canonical_pose_from_.method = affordance_util::PoseSpecificationMethod::FROM_FRAME_NAME;
+  canonical_pose_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   canonical_pose_from_.frame_name = std::string(CAN_FRAME_NAME_);
   canonical_pose_from_.post_transform = CAN_POST_TRANSFORM_.matrix();
 
@@ -50,16 +54,19 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
 
 std::shared_ptr<cca_ros::PlanningRequest>
 DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
+
+  // Namespaces
+  using namespace cc_affordance_planner;
+  using namespace affordance_util;
+
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
-
-  // Affordance info
 
   switch (demo_task_name) {
   case DemoTask::APPROACH_WITH_WHOLE_BODY:
     // Housekeeping
     req->planning_group = "mobile_body_and_arm";
-    req->task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::APPROACH);
+    req->task_description = TaskDescription(PlanningType::APPROACH);
     req->time_step.robot_and_gripper = WHOLE_BODY_TRAJ_TIME_DELTA_;
   
     // Affordance info
@@ -78,7 +85,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   case DemoTask::APPROACH_WITH_ARM:
     // Housekeeping
     req->planning_group = "arm";
-    req->task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::APPROACH);
+    req->task_description = TaskDescription(PlanningType::APPROACH);
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
 
     // Affordance info
@@ -97,8 +104,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   case DemoTask::CLOSE_DOOR:
     // Housekeeping
     req->planning_group = "arm";
-    req->task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::AFFORDANCE);
-    req->task_description.gripper_goal_type = affordance_util::GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+    req->task_description = TaskDescription(PlanningType::AFFORDANCE);
+    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
 
     // Affordance info
