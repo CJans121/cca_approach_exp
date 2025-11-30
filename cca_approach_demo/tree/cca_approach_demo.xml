@@ -1,8 +1,114 @@
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
 	<BehaviorTree ID="MainTree">
 		<Sequence>
-		<CcaRosAction cca_planning_request="{cca_planning_request}"/>
+			<!-- Port variables -->
+			<Script code="regrasp_attempts:=3"/>
+			<Script code="service_timeout:=15"/>
+			<Script code="claim_service:='/spot_driver/claim'"/>
+			<Script code="power_on_service:='/spot_driver/power_on'"/>
+			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
+			<Script code="stand_service:='/spot_driver/stand'"/>
+			<Script code="sit_service:='/spot_driver/sit'"/>
+			<Script code="open_gripper_service:= '/spot_manipulation_driver/open_gripper'"/>
+			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
+			<Script code="trans_err_threshold:=0.10"/>
+			<Script code="rot_err_threshold:=0.10"/>
+		        <Script code="close_door:=CLOSE_DOOR"/>
+			<!-- Claim lease -->
+			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
 
+			<!-- Power on the robot -->
+			<TriggerService service_name="{power_on_service}" timeout="{service_timeout}"/>
+
+			<!-- Stand -->
+			<TriggerService service_name="{stand_service}" timeout="{service_timeout}"/>
+
+			<!-- Record Start Pose -->
+			<GetCurrentPose reference_frame="odom" target_frame="base_link" pose="{robot_start_pose}"/>
+
+			<!-- Retract the arm to begin, i.e. ensure arm is stowed and gripper is closed -->
+			<SubTree ID="RetractArm"/>
+
+                        <!-- Try to grab the door -->
+			<RetryUntilSuccessful num_attempts="{regrasp_attempts}">
+			    <Fallback>
+
+			        <!-- Grab the door -->
+			        <SubTree ID="GrabDoor"/>
+
+				<!-- If grabbing fails, walk back to the start pose and try again -->
+			        <ForceFailure>
+				    <Sequence>
+				        <!-- Retract arm -->
+			                <SubTree ID="RetractArm"/>
+			                <!-- Walk back to Start Pose -->
+			                <WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
+				    </Sequence>
+				</ForceFailure>
+			    </Fallback>
+			</RetryUntilSuccessful>
+
+                        <!-- Close the door -->
+		        <DemoTaskToReq enum_name="{close_door}" value="{close_door_req}"/>
+		        <CcaRosAction cca_planning_request="{close_door_req}"/>
+
+			<!-- Retract the arm -->
+			<SubTree ID="RetractArm"/>
+
+			<!-- Walk back to Start Pose -->
+			<WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
+
+			<!-- Sit -->
+			<TriggerService service_name="{sit_service}" timeout="{service_timeout}"/>
+
+		</Sequence>
+	</BehaviorTree>
+
+	<!-- Subtree to grab door, assume RetractArm has been called immediately before this -->
+	<BehaviorTree ID="GrabDoor">
+		<Sequence>
+			<!-- Port variables -->
+			<Script code="service_timeout:=15"/>
+			<Script code="mini_unstow_service:='/spot_manipulation_driver/mini_unstow_arm'"/>
+			<Script code="approach_with_whole_body:=APPROACH_WITH_WHOLE_BODY"/>
+			<Script code="approach_with_arm:=APPROACH_WITH_ARM"/>
+
+			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
+			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
+
+                        <!-- Now, approach using whole body, requires tag reading -->
+		        <DemoTaskToReq enum_name="{approach_with_whole_body}" value="{approach_with_whole_body_req}"/>
+		        <CcaRosAction cca_planning_request="{approach_with_whole_body_req}"/>
+
+			<!-- Now, approach using just the arm for fine positioning -->
+		        <DemoTaskToReq enum_name="{approach_with_arm}" value="{approach_with_arm_req}"/>
+		        <CcaRosAction cca_planning_request="{approach_with_arm_req}"/>
+
+			<!-- Ensure gripper is holding the door -->
+			<GetGripperHoldingState is_holding="{is_holding}" timeout_secs='3.0'/>
+			<BooleanCondition value="{is_holding}"/>
+
+		</Sequence>
+	</BehaviorTree>
+
+	<!-- Subtree to retract arm -->
+	<BehaviorTree ID="RetractArm">
+		<Sequence>
+			<!-- Port variables -->
+			<Script code="service_timeout:=15"/>
+			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
+			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
+
+			<!-- Open the gripper -->
+			<TriggerService service_name="{open_gripper_service}"  timeout="{service_timeout}"/>
+
+			<!-- Stow arm and ensure it is stowed before proceeding -->
+			<TriggerService service_name="{stow_service}" timeout="{service_timeout}"/>
+			<GetStowState is_stowed="{is_stowed}" timeout_secs='3.0'/>
+			<BooleanCondition value="{is_stowed}"/>
+
+			<!-- Close the gripper -->
+			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
 		</Sequence>
 	</BehaviorTree>
 </root>
