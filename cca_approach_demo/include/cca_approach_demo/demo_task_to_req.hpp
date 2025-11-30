@@ -12,6 +12,7 @@
 #ifndef DEMO_TASK_TO_REQ_HPP
 #define DEMO_TASK_TO_REQ_HPP
 
+#include <affordance_util/affordance_util.hpp>
 #include <cca_ros/cca_ros.hpp>
 #include <cca_ros_behavior/cca_ros_behavior_util.hpp>
 #include <behaviortree_cpp/action_node.h>
@@ -52,6 +53,29 @@ class DemoTaskToReq : public cca_ros_behavior::EnumToReq<DemoTask>
      * @return Shared pointer to a cca_ros::PlanningRequest object.
      */
     std::shared_ptr<cca_ros::PlanningRequest> toOutput(const DemoTask &demo_task_name) override;
+
+private:
+    std::shared_ptr<cca_ros::PlanningRequest> base_req_{nullptr}; ///< Base planning request template for all tasks.
+    affordance_util::ScrewInfoFrom affordance_info_from_; ///< Affordance info from for closing door.
+    affordance_util::PoseFrom canonical_pose_from_; ///< Canonical pose info encoding door grasp info.
+    static constexpr int IK_MAX_ITR_ = 50000; ///< Maximum IK iterations for all tasks.
+    static constexpr double GRIPPER_OPEN_ = -M_PI/2.0;  /// radians, fully open
+    static constexpr double GRIPPER_HALFWAY_OPEN_ = GRIPPER_OPEN_/2.0; /// radians, halfway open
+    static constexpr double GRIPPER_CLOSE_ = 0.0; /// radians, fully closed
+    static constexpr double INCHES_TO_METERS_ = 0.0254; ///< Conversion factor from inches to meters.
+    static constexpr std::string_view AFF_FRAME_NAME_ = "affordance_frame"; ///< Affordance tag frame name.
+    static const Eigen::Vector3d AFF_TRANS_OFFSET_INCHES_; ///< Tag to affordance translation offset in inches.
+    static const Eigen::Isometry3d AFF_POST_TRANSFORM_; ///< Affordance post transform for all tasks.
+    static constexpr std::string_view CAN_FRAME_NAME_ = "trashcan_frame"; ///< Canonical pose tag frame name.
+    static const Eigen::Vector3d CAN_TRANS_OFFSET_INCHES_; ///< Tag to canonical pose translation offset in inches.
+    static const Eigen::Matrix3d CAN_ROT_OFFSET_; ///< Tag to canonical pose rotational offset.
+    static const Eigen::Isometry3d CAN_POST_TRANSFORM_; ///< Canonical pose post transform for all tasks.
+    static constexpr double FROM_DOOR_CLOSE_ = M_PI/4.0; ///< How many radians from the door-close position.
+    static constexpr double TO_DOOR_CLOSE_ = -1.0 * FROM_DOOR_CLOSE_; ///< How many radians to the door-close position.
+    static constexpr double WHOLE_BODY_TRAJ_TIME_DELTA_ = 0.3; ///< Time delta for trajectory waypoints for whole-body tasks.
+    static constexpr double ARM_TRAJ_TIME_DELTA_ = 0.2; ///< Time delta for trajectory waypoints for whole-body tasks.
+    static constexpr affordance_util::ScrewType DOOR_AFFORDANCE_TYPE_ = affordance_util::ScrewType::ROTATION; ///< Affordance type for all tasks.
+
 
 };
 
