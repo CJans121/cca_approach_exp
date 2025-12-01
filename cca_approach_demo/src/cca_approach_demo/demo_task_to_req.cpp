@@ -106,7 +106,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_;
-    req->task_description.goal.gripper = GRIPPER_OPEN_ * 0.2; // Almost closed
+    req->task_description.goal.gripper = GRIPPER_OPEN_ * 0.15; // Almost closed
     
     break;
 

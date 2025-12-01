@@ -12,7 +12,7 @@
 			<Script code="trans_err_threshold:=0.05"/>
 			<Script code="rot_err_threshold:=0.05"/>
 		        <Script code="close_door:=CLOSE_DOOR"/>
-			<Script code="close_door_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/close_door_req.txt'"/>
+			<Script code="close_door_req_output_path:='/home/cjans/ws_spot/src/cca_approach_exp/cca_approach_demo/data/close_door_req.txt'"/>
 			<!-- Claim lease -->
 			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
 
@@ -75,8 +75,8 @@
 			<Script code="mini_unstow_service:='/spot_manipulation_driver/mini_unstow_arm'"/>
 			<Script code="approach_with_whole_body:=APPROACH_WITH_WHOLE_BODY"/>
 			<Script code="approach_with_arm:=APPROACH_WITH_ARM"/>
-			<Script code="wb_approach_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/wb_approach_req.txt'"/>
-			<Script code="arm_approach_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_approach_req.txt'"/>
+			<Script code="wb_approach_req_output_path:='/home/cjans/ws_spot/src/cca_approach_exp/cca_approach_demo/data/wb_approach_req.txt'"/>
+			<Script code="arm_approach_req_output_path:='/home/cjans/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_approach_req.txt'"/>
 			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
 
 			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
