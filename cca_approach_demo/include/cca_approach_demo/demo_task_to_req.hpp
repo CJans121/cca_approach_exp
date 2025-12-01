@@ -66,14 +66,16 @@ private:
     static constexpr std::string_view AFF_FRAME_NAME_ = "affordance_frame"; ///< Affordance tag frame name.
     static const Eigen::Vector3d AFF_TRANS_OFFSET_INCHES_; ///< Tag to affordance translation offset in inches.
     static const Eigen::Isometry3d AFF_POST_TRANSFORM_; ///< Affordance post transform for all tasks.
-    static constexpr std::string_view CAN_FRAME_NAME_ = "trashcan_frame"; ///< Canonical pose tag frame name.
+    static constexpr std::string_view CAN_FRAME_NAME_ = "affordance_frame"; ///< Canonical pose tag frame name.
     static const Eigen::Vector3d CAN_TRANS_OFFSET_INCHES_; ///< Tag to canonical pose translation offset in inches.
     static const Eigen::Matrix3d CAN_ROT_OFFSET_; ///< Tag to canonical pose rotational offset.
     static const Eigen::Isometry3d CAN_POST_TRANSFORM_; ///< Canonical pose post transform for all tasks.
-    static constexpr double FROM_DOOR_CLOSE_ = M_PI/4.0; ///< How many radians from the door-close position.
+    static constexpr double FROM_DOOR_CLOSE_ = M_PI/6.0; ///< How many radians from the door-close position.
     static constexpr double TO_DOOR_CLOSE_ = -1.0 * FROM_DOOR_CLOSE_; ///< How many radians to the door-close position.
     static constexpr double WHOLE_BODY_TRAJ_TIME_DELTA_ = 0.3; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr double ARM_TRAJ_TIME_DELTA_ = 0.2; ///< Time delta for trajectory waypoints for whole-body tasks.
+    static constexpr int WHOLE_BODY_TRAJ_DENSITY_ = 20; ///< Number of points in the whole-body joint trajectory.
+    static constexpr int ARM_TRAJ_DENSITY_ = 20; ///< Number of points in the arm joint trajectory.
     static constexpr affordance_util::ScrewType DOOR_AFFORDANCE_TYPE_ = affordance_util::ScrewType::ROTATION; ///< Affordance type for all tasks.
 
 

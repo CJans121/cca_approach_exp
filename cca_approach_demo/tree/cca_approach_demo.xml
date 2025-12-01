@@ -2,15 +2,15 @@
 	<BehaviorTree ID="MainTree">
 		<Sequence>
 			<!-- Port variables -->
-			<Script code="regrasp_attempts:=3"/>
+			<Script code="regrasp_attempts:=5"/>
 			<Script code="service_timeout:=15"/>
 			<Script code="claim_service:='/spot_driver/claim'"/>
 			<Script code="power_on_service:='/spot_driver/power_on'"/>
 			<Script code="stand_service:='/spot_driver/stand'"/>
 			<Script code="sit_service:='/spot_driver/sit'"/>
 			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
-			<Script code="trans_err_threshold:=0.10"/>
-			<Script code="rot_err_threshold:=0.10"/>
+			<Script code="trans_err_threshold:=0.05"/>
+			<Script code="rot_err_threshold:=0.05"/>
 		        <Script code="close_door:=CLOSE_DOOR"/>
 			<Script code="close_door_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/close_door_req.txt'"/>
 			<!-- Claim lease -->
@@ -49,7 +49,7 @@
 
                         <!-- Close the door -->
 		        <DemoTaskToReq enum_name="{close_door}" value="{close_door_req}"/>
-			<LogReqToFile cca_planning_request="{approach_with_whole_body_req}" output_path="{close_door_req_output_path}"/>
+			<LogReqToFile cca_planning_request="{close_door_req}" output_path="{close_door_req_output_path}"/>
 		        <CcaRosAction cca_planning_request="{close_door_req}"/>
 
 			<!-- Retract the arm -->
@@ -62,7 +62,7 @@
 			<WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
 
 			<!-- Sit -->
-			<TriggerService service_name="{sit_service}" timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{sit_service}" timeout="{service_timeout}"/> -->
 
 		</Sequence>
 	</BehaviorTree>
@@ -77,19 +77,23 @@
 			<Script code="approach_with_arm:=APPROACH_WITH_ARM"/>
 			<Script code="wb_approach_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/wb_approach_req.txt'"/>
 			<Script code="arm_approach_req_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_approach_req.txt'"/>
+			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
 
 			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
 			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
 
                         <!-- Now, approach using whole body, requires tag reading -->
-		        <DemoTaskToReq enum_name="{approach_with_whole_body}" value="{approach_with_whole_body_req}"/>
+			<DemoTaskToReq enum_name="{approach_with_whole_body}" value="{approach_with_whole_body_req}"/>
 			<LogReqToFile cca_planning_request="{approach_with_whole_body_req}" output_path="{wb_approach_req_output_path}"/>
-		        <CcaRosAction cca_planning_request="{approach_with_whole_body_req}"/>
+			<CcaRosAction cca_planning_request="{approach_with_whole_body_req}"/>
 
 			<!-- Now, approach using just the arm for fine positioning -->
 		        <DemoTaskToReq enum_name="{approach_with_arm}" value="{approach_with_arm_req}"/>
-			<LogReqToFile cca_planning_request="{approach_with_whole_body_req}" output_path="{arm_approach_req_output_path}"/>
+			<LogReqToFile cca_planning_request="{approach_with_arm_req}" output_path="{arm_approach_req_output_path}"/>
 		        <CcaRosAction cca_planning_request="{approach_with_arm_req}"/>
+
+			<!-- Close the gripper -->
+			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
 
 			<!-- Ensure gripper is holding the door -->
 			<GetGripperHoldingState is_holding="{is_holding}" timeout_secs='3.0'/>

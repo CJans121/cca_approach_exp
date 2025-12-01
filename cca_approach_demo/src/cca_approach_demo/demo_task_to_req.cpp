@@ -1,16 +1,18 @@
 #include "cca_approach_demo/demo_task_to_req.hpp"
 #include <Eigen/src/Core/Matrix.h>
+#include <affordance_util/affordance_util.hpp>
 #include <string>
 
 namespace cca_approach_demo {
 
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 0.0, -6.0);
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5);
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(6.0, 23.5, -3.0);
+// const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(6.5, 20.0, -2.0);
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-34.25, 17.0, -4.0);
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -37,7 +39,6 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
   base_req_ = std::make_shared<cca_ros::PlanningRequest>();
   base_req_->planner_config.ik_max_itr = IK_MAX_ITR_;
   base_req_->execute_trajectory = true;
-  base_req_->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
 
   // Affordance info
   affordance_info_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
@@ -62,12 +63,17 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
+  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.0); // Move left slightly
+
   switch (demo_task_name) {
   case DemoTask::APPROACH_WITH_WHOLE_BODY:
     // Housekeeping
     req->planning_group = "mobile_body_and_arm";
     req->task_description = TaskDescription(PlanningType::APPROACH);
     req->time_step.robot_and_gripper = WHOLE_BODY_TRAJ_TIME_DELTA_;
+    req->task_description.trajectory_density = WHOLE_BODY_TRAJ_DENSITY_;
+    req->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
   
     // Affordance info
     req->task_description.affordance_info.type = DOOR_AFFORDANCE_TYPE_;
@@ -75,9 +81,10 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Canonical (affordative) pose info
     req->task_description.canonical_pose_from = canonical_pose_from_;
+    req->task_description.canonical_pose_from.post_transform = wbc_can_post_transform.matrix();
 
     // Goals
-    req->task_description.goal.affordance = FROM_DOOR_CLOSE_;
+    req->task_description.goal.affordance = FROM_DOOR_CLOSE_/2.0;
     req->task_description.goal.gripper = GRIPPER_HALFWAY_OPEN_;
 
     break;
@@ -87,6 +94,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->planning_group = "arm";
     req->task_description = TaskDescription(PlanningType::APPROACH);
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+    req->task_description.trajectory_density = ARM_TRAJ_DENSITY_;
+    req->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
 
     // Affordance info
     req->task_description.affordance_info.type = DOOR_AFFORDANCE_TYPE_;
@@ -97,7 +106,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_;
-    req->task_description.goal.gripper = GRIPPER_CLOSE_;
+    req->task_description.goal.gripper = GRIPPER_OPEN_ * 0.2; // Almost closed
     
     break;
 
