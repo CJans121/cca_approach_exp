@@ -75,7 +75,7 @@ private:
     static constexpr double WHOLE_BODY_TRAJ_TIME_DELTA_ = 0.3; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr double ARM_TRAJ_TIME_DELTA_ = 0.2; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr int WHOLE_BODY_TRAJ_DENSITY_ = 10; ///< Number of points in the whole-body joint trajectory.
-    static constexpr int ARM_TRAJ_DENSITY_ = 10; ///< Number of points in the arm joint trajectory.
+    static constexpr int ARM_TRAJ_DENSITY_ = 20; ///< Number of points in the arm joint trajectory.
     static constexpr affordance_util::ScrewType DOOR_AFFORDANCE_TYPE_ = affordance_util::ScrewType::ROTATION; ///< Affordance type for all tasks.
 
 

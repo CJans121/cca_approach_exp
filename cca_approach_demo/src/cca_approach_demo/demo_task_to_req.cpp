@@ -46,10 +46,23 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
   affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
   affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS);
 
+const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
+// Apply 10 degree rotation about the LOCAL z-axis
+    const double angle_deg = 25.0;
+    const double angle_rad = angle_deg * M_PI / 180.0;
+    Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ());
+    Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
+    T.linear() = rotation.toRotationMatrix();
+    return T;
+}();
+
+auto CAN_POST_TRANSFORM_FINAL = CAN_POST_TRANSFORM_* CAN_POST_TRANSFORM2_;
+
   // Canonical pose info
   canonical_pose_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   canonical_pose_from_.frame_name = std::string(CAN_FRAME_NAME_);
   canonical_pose_from_.post_transform = CAN_POST_TRANSFORM_.matrix();
+  canonical_pose_from_.post_transform = CAN_POST_TRANSFORM_FINAL.matrix();
 
 }
 
@@ -65,6 +78,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
   auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
   wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.0); // Move left slightly
+
 
   switch (demo_task_name) {
   case DemoTask::APPROACH_WITH_WHOLE_BODY:
