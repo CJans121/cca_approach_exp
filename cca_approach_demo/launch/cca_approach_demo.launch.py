@@ -70,13 +70,6 @@ def generate_launch_description():
     cca_robot_description_params = settings["cca_robot_description_path"]
     robot_name = settings["cca_robot_package"].removeprefix("cca_")
 
-    # Declare output directory argument for the recorder node
-    DeclareLaunchArgument(
-    'output_dir',
-    default_value='',
-    description='Required: directory where recorder output will be written.',
-    )
-
     # Declare debug mode argument
     debug_arg = DeclareLaunchArgument(
         'debug',
@@ -93,7 +86,6 @@ def generate_launch_description():
     # Node parameters
     params = [
         {"robot_description": robot_description},
-        {'output_dir': LaunchConfiguration('output_dir')},
         cca_robot_description_params,
     ]
 
