@@ -77,7 +77,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   *req = *base_req_;
 
   auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.0); // Move left slightly
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.2, 0.0, 0.2); // Move left slightly
 
 
   switch (demo_task_name) {
