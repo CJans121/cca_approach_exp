@@ -147,4 +147,32 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   return req;
 }
 
+DemoTasksToReqs::DemoTasksToReqs(const std::string &name,
+                                     const BT::NodeConfig &config)
+    : cca_ros_behavior_util::EnumToReqs<DemoTasks>(name, config),
+      demo_task_to_req_(std::make_shared<DemoTaskToReq>(name, config)) {}
+
+std::shared_ptr<std::vector<cca_ros::PlanningRequest>>
+DemoTasksToReqs::toOutput(const DemoTasks &demo_tasks_name) {
+  auto reqs = std::make_shared<std::vector<cca_ros::PlanningRequest>>();
+
+  switch (demo_tasks_name) {
+  case DemoTasks::WHOLE_BODY:
+    reqs->emplace_back(
+        *demo_task_to_req_->toOutput(DemoTask::APPROACH_WITH_WHOLE_BODY));
+    break;
+
+  case DemoTasks::ARM:
+    reqs->emplace_back(
+        *demo_task_to_req_->toOutput(DemoTask::APPROACH_WITH_ARM));
+    reqs->emplace_back(*demo_task_to_req_->toOutput(
+        DemoTask::CLOSE_DOOR));
+    break;
+
+  default:
+    throw std::invalid_argument("Unknown DemoTasks value");
+  }
+  return reqs;
+}
+
 } // namespace cca_approach_demo

@@ -31,6 +31,12 @@ APPROACH_WITH_ARM,
 CLOSE_DOOR
 };
 
+enum class DemoTasks
+{
+WHOLE_BODY,
+ARM
+};
+
 /**
  * @class DemoTaskToReq
  * @brief Converts DemoTask enum value to CCA planning request.
@@ -79,6 +85,27 @@ private:
     static constexpr affordance_util::ScrewType DOOR_AFFORDANCE_TYPE_ = affordance_util::ScrewType::ROTATION; ///< Affordance type for all tasks.
 
 
+};
+
+class DemoTasksToReqs : public cca_ros_behavior_util::EnumToReqs<DemoTasks>
+{
+  public:
+    /**
+     * @brief Constructor.
+     * @param name   Name of the behavior tree node.
+     * @param config Behavior tree node configuration.
+     */
+    explicit DemoTasksToReqs(const std::string &name, const BT::NodeConfig &config);
+
+    /**
+     * @brief Converts a DemoTasks enum value to a vector of CCA planning request.
+     * @param demo_tasks_name The DemoTasks enum value to convert.
+     * @return Shared pointer to a std::vector<cca_ros::PlanningRequest> object.
+     */
+    std::shared_ptr<std::vector<cca_ros::PlanningRequest>> toOutput(const DemoTasks &demo_tasks_name) override;
+  private:
+
+  std::shared_ptr<cca_approach_demo::DemoTaskToReq> demo_task_to_req_; ///< Instance of DemoTaskToReq for individual task conversions
 };
 
 } // namespace cca_approach_demo
