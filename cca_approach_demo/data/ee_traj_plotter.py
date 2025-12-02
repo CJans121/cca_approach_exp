@@ -4,8 +4,8 @@ from mpl_toolkits.mplot3d import Axes3D
 import numpy as np
 
 # Read the CSV files
-df_act = pd.read_csv('act_tf_and_joint_states_data_arm_robot_and_gripper_1764652507883486737.csv')
-df_pred = pd.read_csv('pred_tf_and_joint_states_data_arm_robot_and_gripper_1764652599275137953.csv')
+df_act = pd.read_csv('act_tf_and_joint_states_data_arm_robot_and_gripper_1764714432495949998.csv')
+df_pred = pd.read_csv('pred_tf_and_joint_states_data_arm_robot_and_gripper_1764714460115413655.csv')
 
 # Extract Actual EE position coordinates and convert to numpy arrays
 x_act = df_act['Act EE x'].values

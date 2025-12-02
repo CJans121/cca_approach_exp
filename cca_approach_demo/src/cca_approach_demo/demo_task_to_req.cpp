@@ -136,6 +136,9 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->task_description.affordance_info.type = DOOR_AFFORDANCE_TYPE_;
     req->task_description.affordance_info_from = affordance_info_from_;
 
+    // Canonical (affordative) pose info -- Just for logging purposes (from planner result since for a vec of tasks it will put out the last task description)
+    req->task_description.canonical_pose_from = canonical_pose_from_;
+
     // Goals
     req->task_description.goal.affordance = TO_DOOR_CLOSE_;
     req->task_description.goal.gripper = GRIPPER_CLOSE_;
