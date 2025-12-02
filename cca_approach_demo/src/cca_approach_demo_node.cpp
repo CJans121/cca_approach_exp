@@ -27,10 +27,12 @@ int main(int argc, char **argv)
 
     // Register enums defining demo tasks
     factory.registerScriptingEnums<cca_approach_demo::DemoTask>();
+    factory.registerScriptingEnums<cca_approach_demo::DemoTasks>();
 
     // Register nodes
     // Nodes producing task descriptions for CCA
     factory.registerNodeType<cca_approach_demo::DemoTaskToReq>("DemoTaskToReq");
+    factory.registerNodeType<cca_approach_demo::DemoTasksToReqs>("DemoTaskToReq");
     factory.registerNodeType<spot_behaviors::WalkToPose>("WalkToPose", tf_buffer);
     factory.registerNodeType<spot_behaviors::CheckArmStowed>("CheckArmStowed", nullptr);
     factory.registerNodeType<spot_behaviors::GetGripperHoldingState>("GetGripperHoldingState");
@@ -38,6 +40,7 @@ int main(int argc, char **argv)
     factory.registerNodeType<nrg_utility_behaviors::TriggerService>("TriggerService");
     factory.registerNodeType<nrg_utility_behaviors::GetCurrentPose>("GetCurrentPose");
     factory.registerNodeType<cca_ros_behavior_util::LogReqToFile>("LogReqToFile");
+    factory.registerNodeType<cca_ros_behavior_util::LogReqsToFile>("LogReqsToFile");
     // Execution nodes
     factory.registerNodeType<cca_ros_behavior::CcaRosAction>("CcaRosAction", node_options); // CCA
 
@@ -58,7 +61,8 @@ int main(int argc, char **argv)
 
     // Path to xml
     std::filesystem::path source_directory = std::filesystem::path(__FILE__).parent_path();
-    std::filesystem::path xml_path = source_directory / "../tree/cca_approach_demo.xml";
+    // std::filesystem::path xml_path = source_directory / "../tree/cca_approach_demo.xml";
+    std::filesystem::path xml_path = source_directory / "../tree/cca_approach_demo_exp.xml";
 
     // Create and tick the tree
     auto tree = factory.createTreeFromFile(xml_path.string());
