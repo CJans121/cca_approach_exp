@@ -8,14 +8,9 @@
 			<Script code="power_on_service:='/spot_driver/power_on'"/>
 			<Script code="stand_service:='/spot_driver/stand'"/>
 			<Script code="sit_service:='/spot_driver/sit'"/>
-			<Script code="mini_unstow_service:='/spot_manipulation_driver/mini_unstow_arm'"/>
 			<Script code="close_gripper_service:= '/spot_manipulation_driver/close_gripper'"/>
 			<Script code="trans_err_threshold:=0.05"/>
 			<Script code="rot_err_threshold:=0.05"/>
-		        <Script code="arm:=ARM"/>
-		        <Script code="whole_body:=WHOLE_BODY"/>
-			<Script code="arm_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_reqs.txt'"/>
-			<Script code="whole_body_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_reqs.txt'"/>
 
 			<!-- Claim lease -->
 			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
@@ -32,18 +27,24 @@
 			<!-- Retract the arm to begin, i.e. ensure arm is stowed and gripper is open -->
 			<SubTree ID="RetractArm"/>
 
-			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
-			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
+                        <!-- Try to grab and clsoe the door -->
+			<RetryUntilSuccessful num_attempts="{regrasp_attempts}">
+			    <Fallback>
 
-			<!-- Approach the door with whole body -->
-		        <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/>
-			<LogReqsToFile cca_planning_requests="{whole_body_reqs}" output_path="{whole_body_reqs_output_path}"/>
-		        <CcaRosAction cca_planning_requests="{whole_body_reqs}"/>
+			        <!-- Grab the door -->
+			        <SubTree ID="GrabAndCloseDoor"/>
 
-                        <!-- Approach the door with arm and close it -->
-		        <DemoTasksToReqs enum_name="{arm}" value="{arm_reqs}"/>
-			<LogReqsToFile cca_planning_requests="{arm_reqs}" output_path="{arm_reqs_output_path}"/>
-		        <CcaRosAction cca_planning_requests="{arm_reqs}"/>
+				<!-- If grabbing fails, walk back to the start pose and try again -->
+			        <ForceFailure>
+				    <Sequence>
+				        <!-- Retract arm -->
+			                <SubTree ID="RetractArm"/>
+			                <!-- Walk back to Start Pose -->
+			                <WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
+				    </Sequence>
+				</ForceFailure>
+			    </Fallback>
+			</RetryUntilSuccessful>
 
 			<!-- Retract the arm -->
 			<SubTree ID="RetractArm"/>
@@ -56,6 +57,33 @@
 
 			<!-- Sit -->
 			<!-- <TriggerService service_name="{sit_service}" timeout="{service_timeout}"/> -->
+
+		</Sequence>
+	</BehaviorTree>
+
+	<!-- Subtree to grab door, assume RetractArm has been called immediately before this -->
+	<BehaviorTree ID="GrabAndCloseDoor">
+		<Sequence>
+			<!-- Port variables -->
+			<Script code="mini_unstow_service:='/spot_manipulation_driver/mini_unstow_arm'"/>
+			<Script code="service_timeout:=15"/>
+		        <Script code="arm:=ARM"/>
+		        <Script code="whole_body:=WHOLE_BODY"/>
+			<Script code="arm_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_reqs.txt'"/>
+			<Script code="whole_body_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_reqs.txt'"/>
+
+			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
+			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
+
+			<!-- Approach the door with whole body -->
+		        <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/>
+			<LogReqsToFile cca_planning_requests="{whole_body_reqs}" output_path="{whole_body_reqs_output_path}"/>
+		        <CcaRosAction cca_planning_requests="{whole_body_reqs}"/>
+
+                        <!-- Approach the door with arm and close it -->
+		        <DemoTasksToReqs enum_name="{arm}" value="{arm_reqs}"/>
+			<LogReqsToFile cca_planning_requests="{arm_reqs}" output_path="{arm_reqs_output_path}"/>
+		        <CcaRosAction cca_planning_requests="{arm_reqs}"/>
 
 		</Sequence>
 	</BehaviorTree>
