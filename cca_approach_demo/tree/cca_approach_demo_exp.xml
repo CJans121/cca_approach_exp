@@ -69,21 +69,21 @@
 			<Script code="service_timeout:=15"/>
 		        <Script code="arm:=ARM"/>
 		        <Script code="whole_body:=WHOLE_BODY"/>
-			<Script code="arm_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_reqs.txt'"/>
-			<Script code="whole_body_reqs_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_reqs.txt'"/>
+			<Script code="arm_res_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_res.txt'"/>
+			<Script code="whole_body_res_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_res.txt'"/>
 
 			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
 			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
 
 			<!-- Approach the door with whole body -->
 		        <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/>
-			<LogReqsToFile cca_planning_requests="{whole_body_reqs}" output_path="{whole_body_reqs_output_path}"/>
-		        <CcaRosAction cca_planning_requests="{whole_body_reqs}"/>
+			<CcaRosAction cca_planning_requests="{whole_body_reqs}" cca_planning_response="{whole_body_res}"/>
+			<LogResToFile cca_planning_response="{whole_body_res}" output_path="{whole_body_res_output_path}"/>
 
                         <!-- Approach the door with arm and close it -->
 		        <DemoTasksToReqs enum_name="{arm}" value="{arm_reqs}"/>
-			<LogReqsToFile cca_planning_requests="{arm_reqs}" output_path="{arm_reqs_output_path}"/>
-		        <CcaRosAction cca_planning_requests="{arm_reqs}"/>
+			<CcaRosAction cca_planning_requests="{arm_reqs}" cca_planning_response="{arm_res}"/>
+			<LogResToFile cca_planning_response="{arm_res}" output_path="{arm_res_output_path}"/>
 
 		</Sequence>
 	</BehaviorTree>

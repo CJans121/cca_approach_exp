@@ -13,7 +13,7 @@
 #include <spot_behaviors/get_stow_state.hpp>
 #include "tf2_ros/transform_listener.h"
 #include <tf2_ros/buffer.h>
-#include <cca_ros_behavior_util/log_req_to_file.hpp>
+#include <cca_ros_behavior_util/log_res_to_file.hpp>
 
 int main(int argc, char **argv)
 {
@@ -39,8 +39,7 @@ int main(int argc, char **argv)
     factory.registerNodeType<spot_behaviors::GetStowState>("GetStowState");
     factory.registerNodeType<nrg_utility_behaviors::TriggerService>("TriggerService");
     factory.registerNodeType<nrg_utility_behaviors::GetCurrentPose>("GetCurrentPose");
-    factory.registerNodeType<cca_ros_behavior_util::LogReqToFile>("LogReqToFile");
-    factory.registerNodeType<cca_ros_behavior_util::LogReqsToFile>("LogReqsToFile");
+    factory.registerNodeType<cca_ros_behavior_util::LogResToFile>("LogResToFile");
     // Execution nodes
     factory.registerNodeType<cca_ros_behavior::CcaRosAction>("CcaRosAction", node_options); // CCA
 
