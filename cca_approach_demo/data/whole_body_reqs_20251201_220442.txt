@@ -1,0 +1,53 @@
+--- Request 0 ---
+CcaRos Planning Request:
+-------------------------
+Planning Group: mobile_body_and_arm
+Planner Config:
+  Accuracy: 0.1
+  Closure error threshold (angular): 0.0001
+  Closure error threshold (linear): 1e-05
+  IK max iterations: 50000
+  Update method: BEST
+Task Description - Affordance Info:
+  Type: ROTATION
+  Axis: nan nan nan
+  Location: nan nan nan
+  Screw: nan nan nan nan nan nan
+  Pitch: nan
+  From Method: FROM_FRAME_NAME
+  From Frame Name: affordance_frame
+  From Post Transform:
+      1.0000    0.0000    0.0000   -0.0318
+      0.0000    1.0000    0.0000    0.0000
+      0.0000    0.0000    1.0000   -0.1651
+      0.0000    0.0000    0.0000    1.0000
+  Axis in Final Pose: -0 -1 -0
+Canonical Pose From:
+  Method: FROM_FRAME_NAME
+  Frame Name: affordance_frame
+  Post Transform:
+     -0.0000   -1.0000    0.0000   -0.6700
+     -0.0000   -0.0000    1.0000    0.4318
+     -1.0000   -0.0000    0.0000    0.0984
+      0.0000    0.0000    0.0000    1.0000
+Task Description - Goal:
+  Affordance: 0.261799
+  EE Orientation: 
+  Canonical Pose:
+      0.0000    0.0000    0.0000    0.0000
+      0.0000    0.0000    0.0000    0.0000
+      0.0000    0.000073518940755275054691478206711312104168103724809197755230554312088087208020294574006504536521044227645820046685664188925894508591980339532574032340944739887978705465310168713045803601037093363275661760884569158546907172175872.0000133647625158751939675480065892507354252800141110700847802851420443998534080792451988559857894688167546254070204580870590916821270415700209536641038993867831295169284450823784135091290112.0000
+      0.0000      -nan      -nan    0.0000
+  Gripper: -0.785398
+  Trajectory Density: 10
+  Motion Type: APPROACH
+  Virtual Screw Order: NONE
+  Gripper Goal Type: CONTINUOUS
+  Ee Orientation Constraint: DEFAULT
+Start State:
+  Robot: 
+  Gripper: nan
+Execution Options:
+  Execute Trajectory: true
+-------------------------
+

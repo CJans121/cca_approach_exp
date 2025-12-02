@@ -32,7 +32,7 @@ int main(int argc, char **argv)
     // Register nodes
     // Nodes producing task descriptions for CCA
     factory.registerNodeType<cca_approach_demo::DemoTaskToReq>("DemoTaskToReq");
-    factory.registerNodeType<cca_approach_demo::DemoTasksToReqs>("DemoTaskToReq");
+    factory.registerNodeType<cca_approach_demo::DemoTasksToReqs>("DemoTasksToReqs");
     factory.registerNodeType<spot_behaviors::WalkToPose>("WalkToPose", tf_buffer);
     factory.registerNodeType<spot_behaviors::CheckArmStowed>("CheckArmStowed", nullptr);
     factory.registerNodeType<spot_behaviors::GetGripperHoldingState>("GetGripperHoldingState");

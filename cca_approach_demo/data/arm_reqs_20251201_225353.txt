@@ -1,0 +1,106 @@
+--- Request 0 ---
+CcaRos Planning Request:
+-------------------------
+Planning Group: arm
+Planner Config:
+  Accuracy: 0.1
+  Closure error threshold (angular): 0.0001
+  Closure error threshold (linear): 1e-05
+  IK max iterations: 50000
+  Update method: BEST
+Task Description - Affordance Info:
+  Type: ROTATION
+  Axis: nan nan nan
+  Location: nan nan nan
+  Screw: nan nan nan nan nan nan
+  Pitch: nan
+  From Method: FROM_FRAME_NAME
+  From Frame Name: affordance_frame
+  From Post Transform:
+      1.0000    0.0000    0.0000   -0.0318
+      0.0000    1.0000    0.0000    0.0000
+      0.0000    0.0000    1.0000   -0.1651
+      0.0000    0.0000    0.0000    1.0000
+  Axis in Final Pose: -0 -1 -0
+Canonical Pose From:
+  Method: FROM_FRAME_NAME
+  Frame Name: affordance_frame
+  Post Transform:
+     -0.4226   -0.9063    0.0000   -0.8953
+      0.0000    0.0000    1.0000    0.4318
+     -0.9063    0.4226    0.0000   -0.1016
+      0.0000    0.0000    0.0000    1.0000
+Task Description - Goal:
+  Affordance: 0.523599
+  EE Orientation: 
+  Canonical Pose:
+     -0.0000    0.0000    0.0000   -1.0000
+     -1.0000    0.0000    0.0000    0.0000
+     -0.0000    0.0000   -0.0000    0.0000
+      0.0000    0.0000   -0.0000   -0.0000
+  Gripper: -0.235619
+  Trajectory Density: 20
+  Motion Type: APPROACH
+  Virtual Screw Order: NONE
+  Gripper Goal Type: CONTINUOUS
+  Ee Orientation Constraint: DEFAULT
+Start State:
+  Robot: 
+  Gripper: nan
+Execution Options:
+  Execute Trajectory: true
+-------------------------
+
+--- Request 1 ---
+CcaRos Planning Request:
+-------------------------
+Planning Group: arm
+Planner Config:
+  Accuracy: 0.1
+  Closure error threshold (angular): 0.0001
+  Closure error threshold (linear): 1e-05
+  IK max iterations: 50000
+  Update method: BEST
+Task Description - Affordance Info:
+  Type: ROTATION
+  Axis: nan nan nan
+  Location: nan nan nan
+  Screw: nan nan nan nan nan nan
+  Pitch: nan
+  From Method: FROM_FRAME_NAME
+  From Frame Name: affordance_frame
+  From Post Transform:
+      1.0000    0.0000    0.0000   -0.0318
+      0.0000    1.0000    0.0000    0.0000
+      0.0000    0.0000    1.0000   -0.1651
+      0.0000    0.0000    0.0000    1.0000
+  Axis in Final Pose: -0 -1 -0
+Canonical Pose From:
+  Method: PROVIDED
+  Frame Name: 
+  Post Transform:
+      1.0000    0.0000    0.0000    0.0000
+      0.0000    1.0000    0.0000    0.0000
+      0.0000    0.0000    1.0000    0.0000
+      0.0000    0.0000    0.0000    1.0000
+Task Description - Goal:
+  Affordance: -0.523599
+  EE Orientation: 
+  Canonical Pose:
+      0.0000    0.0000    0.0000    0.0000
+      0.0000    0.0000    0.0000    0.0000
+      0.0000    0.0000    0.0000    0.0000
+      0.000097647013273295693718888076886025238320699562290728456488456833340220143409015002639511298085062641793671529399160946815139342121702717689666415205599190608453879269354609662296161287997004957374977335516107312801513472.0000    0.0000    0.0000
+  Gripper: 0
+  Trajectory Density: 10
+  Motion Type: AFFORDANCE
+  Virtual Screw Order: NONE
+  Gripper Goal Type: CONSTANT
+  Ee Orientation Constraint: DEFAULT
+Start State:
+  Robot: 
+  Gripper: nan
+Execution Options:
+  Execute Trajectory: true
+-------------------------
+

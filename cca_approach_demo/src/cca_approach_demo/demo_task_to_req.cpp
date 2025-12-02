@@ -12,7 +12,7 @@ const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     return T;
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(6.5, 20.0, -2.0);
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-34.25, 17.0, -4.0);
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0);
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -77,7 +77,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   *req = *base_req_;
 
   auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.2, 0.0, 0.2); // Move left slightly
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.2); // Move left slightly
 
 
   switch (demo_task_name) {
@@ -129,6 +129,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->planning_group = "arm";
     req->task_description = TaskDescription(PlanningType::AFFORDANCE);
     req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
 
     // Affordance info
@@ -163,6 +164,8 @@ DemoTasksToReqs::toOutput(const DemoTasks &demo_tasks_name) {
     break;
 
   case DemoTasks::ARM:
+    // Sleep to allow user to reposition robot if needed
+    std::this_thread::sleep_for(std::chrono::seconds(2));
     reqs->emplace_back(
         *demo_task_to_req_->toOutput(DemoTask::APPROACH_WITH_ARM));
     reqs->emplace_back(*demo_task_to_req_->toOutput(
