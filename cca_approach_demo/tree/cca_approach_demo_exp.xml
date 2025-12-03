@@ -47,10 +47,10 @@
 			</RetryUntilSuccessful>
 
 			<!-- Retract the arm -->
-			<SubTree ID="RetractArm"/>
+			<!-- <SubTree ID="RetractArm"/> -->
 
                         <!-- Close the gripper -->
-			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/> -->
 
 			<!-- Walk back to Start Pose -->
 			<WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
@@ -67,18 +67,21 @@
 			<!-- Port variables -->
 			<Script code="mini_unstow_service:='/spot_manipulation_driver/mini_unstow_arm'"/>
 			<Script code="service_timeout:=15"/>
+		        <Script code="start_pose:=START_POSE"/>
 		        <Script code="arm:=ARM"/>
 		        <Script code="whole_body:=WHOLE_BODY"/>
 			<Script code="arm_res_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/arm_res.txt'"/>
 			<Script code="whole_body_res_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_res.txt'"/>
 
-			<!-- Mini-unstow the arm for a good start config for approach_with_whole_body -->
+			<!-- Mini-mini_unstow the arm for a good start config for approach_with_whole_body -->
 			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
 
+		        <DemoTasksToReqs enum_name="{start_pose}" value="{start_pose_req}"/>
+			<CcaRosAction cca_planning_requests="{start_pose_req}" cca_planning_response="{start_pose_res}"/>
 			<!-- Approach the door with whole body -->
-		        <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/>
-			<CcaRosAction cca_planning_requests="{whole_body_reqs}" cca_planning_response="{whole_body_res}"/>
-			<LogResToFile cca_planning_response="{whole_body_res}" output_path="{whole_body_res_output_path}"/>
+			<!--        <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/> -->
+			<!-- <CcaRosAction cca_planning_requests="{whole_body_reqs}" cca_planning_response="{whole_body_res}"/> -->
+			<!-- <LogResToFile cca_planning_response="{whole_body_res}" output_path="{whole_body_res_output_path}"/> -->
 
                         <!-- Approach the door with arm and close it -->
 		        <DemoTasksToReqs enum_name="{arm}" value="{arm_reqs}"/>

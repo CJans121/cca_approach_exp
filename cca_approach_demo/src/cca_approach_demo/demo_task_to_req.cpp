@@ -5,14 +5,15 @@
 
 namespace cca_approach_demo {
 
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5);
+// const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5); // door_closing_4
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
-// const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(6.5, 20.0, -2.0);
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0);
+// const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-11.0, 0.0, 2.0); // cabinet opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -48,9 +49,11 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
 
 const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 // Apply 10 degree rotation about the LOCAL z-axis
-    const double angle_deg = 25.0;
+    // const double angle_deg = 25.0; // door-closing demo
+    const double angle_deg = -90.0; // cabinet-opening demo
     const double angle_rad = angle_deg * M_PI / 180.0;
-    Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ());
+    // Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
+    Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitX()); // cabinet-opening demo
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.linear() = rotation.toRotationMatrix();
     return T;
@@ -76,11 +79,51 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
-  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.2); // Move left slightly
+  // auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
+  // wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.2); // Move left slightly -- used only for door-closing demo
 
 
   switch (demo_task_name) {
+  case DemoTask::UP:
+    // Housekeeping
+    req->planning_group = "arm";
+    req->task_description = TaskDescription(PlanningType::AFFORDANCE);
+    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+    req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+
+    // Affordance info
+    req->task_description.affordance_info.type = ScrewType::TRANSLATION;
+    req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
+    req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Z);
+
+    // Goals
+    req->task_description.goal.affordance = 0.1;
+    req->task_description.goal.gripper = GRIPPER_OPEN_;
+    
+    break;
+
+  case DemoTask::TURN:
+    // Housekeeping
+    req->planning_group = "arm";
+    req->task_description = TaskDescription(PlanningType::AFFORDANCE);
+    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+    req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+
+    // Affordance info
+    req->task_description.affordance_info.type = ScrewType::ROTATION;
+    req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
+    req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y);
+
+    // Goals
+    req->task_description.goal.affordance = M_PI/4.0;
+    req->task_description.goal.gripper = GRIPPER_OPEN_;
+    
+    break;
+
   case DemoTask::APPROACH_WITH_WHOLE_BODY:
     // Housekeeping
     req->planning_group = "mobile_body_and_arm";
@@ -95,7 +138,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Canonical (affordative) pose info
     req->task_description.canonical_pose_from = canonical_pose_from_;
-    req->task_description.canonical_pose_from.post_transform = wbc_can_post_transform.matrix();
+    // req->task_description.canonical_pose_from.post_transform = wbc_can_post_transform.matrix();
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_/2.0;
@@ -129,7 +172,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->planning_group = "arm";
     req->task_description = TaskDescription(PlanningType::AFFORDANCE);
     req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+    req->task_description.trajectory_density = ARM_TRAJ_DENSITY_;
+    req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
 
     // Affordance info
@@ -161,6 +205,12 @@ DemoTasksToReqs::toOutput(const DemoTasks &demo_tasks_name) {
   auto reqs = std::make_shared<std::vector<cca_ros::PlanningRequest>>();
 
   switch (demo_tasks_name) {
+  case DemoTasks::START_POSE:
+    reqs->emplace_back(
+        *demo_task_to_req_->toOutput(DemoTask::UP));
+    reqs->emplace_back(*demo_task_to_req_->toOutput(
+        DemoTask::TURN));
+    break;
   case DemoTasks::WHOLE_BODY:
     reqs->emplace_back(
         *demo_task_to_req_->toOutput(DemoTask::APPROACH_WITH_WHOLE_BODY));
@@ -168,7 +218,7 @@ DemoTasksToReqs::toOutput(const DemoTasks &demo_tasks_name) {
 
   case DemoTasks::ARM:
     // Sleep to allow user to reposition robot if needed
-    std::this_thread::sleep_for(std::chrono::seconds(2));
+    // std::this_thread::sleep_for(std::chrono::seconds(1));
     reqs->emplace_back(
         *demo_task_to_req_->toOutput(DemoTask::APPROACH_WITH_ARM));
     reqs->emplace_back(*demo_task_to_req_->toOutput(
