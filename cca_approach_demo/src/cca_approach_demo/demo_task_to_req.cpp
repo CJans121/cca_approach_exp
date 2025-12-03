@@ -2,6 +2,7 @@
 #include <Eigen/src/Core/Matrix.h>
 #include <affordance_util/affordance_util.hpp>
 #include <string>
+#include <random>
 
 namespace cca_approach_demo {
 
@@ -84,45 +85,83 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
 
   switch (demo_task_name) {
-  case DemoTask::UP:
-    // Housekeeping
-    req->planning_group = "arm";
-    req->task_description = TaskDescription(PlanningType::AFFORDANCE);
-    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-    req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
-    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+  case DemoTask::UP:{
+      // Housekeeping
+      req->planning_group = "arm";
+      req->task_description = TaskDescription(PlanningType::AFFORDANCE);
+      req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+      req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+      req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      
+      // Affordance info
+      req->task_description.affordance_info.type = ScrewType::TRANSLATION;
+      req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
+      
+      // Choose a random axis from x, y, z
+      std::random_device rd;
+      std::mt19937 gen(rd());
+      std::uniform_int_distribution<> dis(0, 2);
+      int random_axis = dis(gen);
+      
+      affordance_util::Axis selected_axis;
+      switch(random_axis) {
+          case 0: selected_axis = affordance_util::Axis::X; break;
+          case 1: selected_axis = affordance_util::Axis::Y; break;
+          case 2: selected_axis = affordance_util::Axis::Z; break;
+      }
+      
+      req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
+      
+      // Random goal from 0 to 0.1
+      std::uniform_real_distribution<> goal_dis(0.0, 0.1);
+      double random_goal = goal_dis(gen);
+      
+      // Goals
+      req->task_description.goal.affordance = random_goal;
+      req->task_description.goal.gripper = GRIPPER_OPEN_;
+      
+      break;
+  }
 
-    // Affordance info
-    req->task_description.affordance_info.type = ScrewType::TRANSLATION;
-    req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
-    req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Z);
-
-    // Goals
-    req->task_description.goal.affordance = 0.1;
-    req->task_description.goal.gripper = GRIPPER_OPEN_;
-    
-    break;
-
-  case DemoTask::TURN:
-    // Housekeeping
-    req->planning_group = "arm";
-    req->task_description = TaskDescription(PlanningType::AFFORDANCE);
-    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-    req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
-    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-
-    // Affordance info
-    req->task_description.affordance_info.type = ScrewType::ROTATION;
-    req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
-    req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y);
-
-    // Goals
-    req->task_description.goal.affordance = M_PI/4.0;
-    req->task_description.goal.gripper = GRIPPER_OPEN_;
-    
-    break;
+  case DemoTask::TURN:{
+      // Housekeeping
+      req->planning_group = "arm";
+      req->task_description = TaskDescription(PlanningType::AFFORDANCE);
+      req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+      req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+      req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      
+      // Affordance info
+      req->task_description.affordance_info.type = ScrewType::ROTATION;
+      req->task_description.affordance_info_from.method = PoseSpecificationMethod::FROM_FK;
+      
+      // Choose a random axis from x, y, z
+      std::random_device rd;
+      std::mt19937 gen(rd());
+      std::uniform_int_distribution<> dis(0, 2);
+      int random_axis = dis(gen);
+      
+      affordance_util::Axis selected_axis;
+      switch(random_axis) {
+          case 0: selected_axis = affordance_util::Axis::X; break;
+          case 1: selected_axis = affordance_util::Axis::Y; break;
+          case 2: selected_axis = affordance_util::Axis::Z; break;
+      }
+      
+      req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
+      
+      // Random goal from 0 to π/4 radians (~45 degrees)
+      std::uniform_real_distribution<> goal_dis(0.0, M_PI/4.0);
+      double random_goal = goal_dis(gen);
+      
+      // Goals
+      req->task_description.goal.affordance = random_goal;
+      req->task_description.goal.gripper = GRIPPER_OPEN_;
+      
+      break;
+  }
 
   case DemoTask::APPROACH_WITH_WHOLE_BODY:
     // Housekeeping
