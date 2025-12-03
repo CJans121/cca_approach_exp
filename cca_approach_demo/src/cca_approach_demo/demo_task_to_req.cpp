@@ -14,7 +14,7 @@ const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     return T;
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-11.0, 0.0, 2.0); // cabinet opening
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, 0.0, 1.0); // cabinet opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -91,8 +91,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description = TaskDescription(PlanningType::AFFORDANCE);
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
       // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-      req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      req->task_description.trajectory_density = 5;
       
       // Affordance info
       req->task_description.affordance_info.type = ScrewType::TRANSLATION;
@@ -130,8 +130,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description = TaskDescription(PlanningType::AFFORDANCE);
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
       // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
-      req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+      req->task_description.trajectory_density = 5;
       
       // Affordance info
       req->task_description.affordance_info.type = ScrewType::ROTATION;
@@ -153,7 +153,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to π/4 radians (~45 degrees)
-      std::uniform_real_distribution<> goal_dis(0.0, M_PI/4.0);
+      std::uniform_real_distribution<> goal_dis(0.0, M_PI/3.0);
       double random_goal = goal_dis(gen);
       
       // Goals
