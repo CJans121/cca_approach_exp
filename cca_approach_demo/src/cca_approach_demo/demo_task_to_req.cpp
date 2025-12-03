@@ -126,7 +126,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       
       // Goals
       req->task_description.goal.affordance = random_goal;
-      req->task_description.goal.gripper = GRIPPER_OPEN_;
+      // req->task_description.goal.gripper = GRIPPER_OPEN_;
+      req->task_description.goal.gripper = GRIPPER_CLOSE_;
       
       break;
   }
@@ -165,7 +166,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       
       // Goals
       req->task_description.goal.affordance = random_goal;
-      req->task_description.goal.gripper = GRIPPER_OPEN_;
+      // req->task_description.goal.gripper = GRIPPER_OPEN_;
+      req->task_description.goal.gripper = GRIPPER_CLOSE_;
       
       break;
   }

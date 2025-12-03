@@ -100,7 +100,7 @@
 			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
 
 			<!-- Open the gripper -->
-			<TriggerService service_name="{open_gripper_service}"  timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{open_gripper_service}"  timeout="{service_timeout}"/> -->
 
 			<!-- Stow arm and ensure it is stowed before proceeding -->
 			<TriggerService service_name="{stow_service}" timeout="{service_timeout}"/>
