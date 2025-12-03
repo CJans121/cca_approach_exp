@@ -114,7 +114,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to 0.1
-      std::uniform_real_distribution<> goal_dis(0.0, 0.1);
+      std::uniform_real_distribution<> goal_dis(0.0, 0.2);
       double random_goal = goal_dis(gen);
       
       // Goals
