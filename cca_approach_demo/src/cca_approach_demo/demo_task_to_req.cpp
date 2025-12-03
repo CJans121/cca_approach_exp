@@ -48,7 +48,8 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
   affordance_info_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   affordance_info_from_.frame_name = std::string(AFF_FRAME_NAME_);
   affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
-  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS);
+  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS); // Cabinet and door opening
+  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Z_MINUS); // Drawer opening
 
 const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 // Apply 10 degree rotation about the LOCAL z-axis
