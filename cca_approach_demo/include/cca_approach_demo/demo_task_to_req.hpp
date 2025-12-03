@@ -82,7 +82,7 @@ private:
     // static constexpr double FROM_DOOR_CLOSE_ = 0.0 * M_PI/180; ///< Cabinet opening
     // static constexpr double TO_DOOR_CLOSE_ = -1.0 * 60 * M_PI/180; ///< Cabinet opening
     static constexpr double FROM_DOOR_CLOSE_ = 0.0 * M_PI/180; ///< Drawer opening
-    static constexpr double TO_DOOR_CLOSE_ = -0.4; ///< Drawer opening
+    static constexpr double TO_DOOR_CLOSE_ = -0.45; ///< Drawer opening
     static constexpr double WHOLE_BODY_TRAJ_TIME_DELTA_ = 0.3; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr double ARM_TRAJ_TIME_DELTA_ = 0.2; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr int WHOLE_BODY_TRAJ_DENSITY_ = 10; ///< Number of points in the whole-body joint trajectory.
