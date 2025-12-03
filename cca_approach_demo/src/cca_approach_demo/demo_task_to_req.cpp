@@ -7,14 +7,16 @@
 namespace cca_approach_demo {
 
 // const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5); // door_closing_4
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
+// const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // drawer opening
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
+// const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-7.5, 6.0, 1.0); // drawer opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -51,7 +53,8 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
 const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 // Apply 10 degree rotation about the LOCAL z-axis
     // const double angle_deg = 25.0; // door-closing demo
-    const double angle_deg = -90.0; // cabinet-opening demo
+    // const double angle_deg = -90.0; // cabinet-opening demo
+    const double angle_deg = 0; // cabinet-opening demo
     const double angle_rad = angle_deg * M_PI / 180.0;
     // Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
     Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitX()); // cabinet-opening demo
@@ -114,7 +117,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to 0.1
-      std::uniform_real_distribution<> goal_dis(0.0, 0.2);
+      std::uniform_real_distribution<> goal_dis(0.0, 0.3);
       double random_goal = goal_dis(gen);
       
       // Goals
@@ -153,7 +156,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to π/4 radians (~45 degrees)
-      std::uniform_real_distribution<> goal_dis(0.0, M_PI/3.0);
+      std::uniform_real_distribution<> goal_dis(0.0, M_PI/2.0);
       double random_goal = goal_dis(gen);
       
       // Goals
