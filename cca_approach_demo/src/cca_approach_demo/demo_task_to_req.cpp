@@ -87,8 +87,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
-  // auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
-  // wbc_can_post_transform.translation() += Eigen::Vector3d(0.3, 0.0, 0.2); // Move left slightly -- used only for door-closing demo
+  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.0, 0.2); // Move left slightly -- used only for door-closing demo
 
 
   switch (demo_task_name) {
@@ -186,11 +186,12 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Canonical (affordative) pose info
     req->task_description.canonical_pose_from = canonical_pose_from_;
-    // req->task_description.canonical_pose_from.post_transform = wbc_can_post_transform.matrix();
+    req->task_description.canonical_pose_from.post_transform = wbc_can_post_transform.matrix();
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_/2.0;
-    req->task_description.goal.gripper = GRIPPER_HALFWAY_OPEN_;
+    // req->task_description.goal.gripper = GRIPPER_HALFWAY_OPEN_;
+    req->task_description.goal.gripper = GRIPPER_CLOSE_;
 
     break;
 
