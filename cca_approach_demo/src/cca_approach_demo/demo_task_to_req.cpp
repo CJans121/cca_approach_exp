@@ -6,14 +6,14 @@
 
 namespace cca_approach_demo {
 
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 14.0, 11.5); // valve turning
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 14.0, 12.0); // valve turning
 const Eigen::Vector3d DemoTaskToReq::VALVE_REF_FRAME_AFF_AXIS_ = affordance_util::axis_to_vec(affordance_util::Axis::X);
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
-const Eigen::Vector3d DemoTaskToReq::VALVE_CENTER_TO_AFF_POSE_TRANS_ = Eigen::Vector3d(4.5, 0.0, 0.0); // inches
+const Eigen::Vector3d DemoTaskToReq::VALVE_CENTER_TO_AFF_POSE_TRANS_ = Eigen::Vector3d(6.0, 0.0, 0.0); // inches
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(5.5, 13.5, 12.0); // valve turning
 const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = AFF_TRANS_OFFSET_INCHES_ + VALVE_CENTER_TO_AFF_POSE_TRANS_; // valve turning
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
