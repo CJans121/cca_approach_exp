@@ -8,7 +8,7 @@ namespace cca_approach_demo {
 
 // const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5); // door_closing_4
 // const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(3.0, 0.0, -1.0); // drawer opening
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // drawer opening
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
@@ -16,15 +16,12 @@ const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-4.5, 6.0, 1.0); // drawer opening
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-7.5, 6.0, 1.0); // drawer opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
-    // R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
-    // R.col(1) = affordance_util::axis_to_vec(affordance_util::Axis::X_MINUS);
-    // R.col(2) = affordance_util::axis_to_vec(affordance_util::Axis::Y);
-    R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Y_MINUS);
+    R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
     R.col(1) = affordance_util::axis_to_vec(affordance_util::Axis::X_MINUS);
-    R.col(2) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
+    R.col(2) = affordance_util::axis_to_vec(affordance_util::Axis::Y);
     return R;
 }();
 const Eigen::Isometry3d DemoTaskToReq::CAN_POST_TRANSFORM_ = [](){
@@ -58,7 +55,7 @@ const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 // Apply 10 degree rotation about the LOCAL z-axis
     // const double angle_deg = 25.0; // door-closing demo
     // const double angle_deg = -90.0; // cabinet-opening demo
-    const double angle_deg = 45; // cabinet-opening demo
+    const double angle_deg = 0; // cabinet-opening demo
     const double angle_rad = angle_deg * M_PI / 180.0;
     // Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
     Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitX()); // cabinet-opening demo
@@ -87,8 +84,19 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
-  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.0, 0.2); // Move left slightly -- used only for door-closing demo
+  const Eigen::Isometry3d wbc_post_transform_3 = [](){
+  // Apply 10 degree rotation about the LOCAL z-axis
+      // const double angle_deg = 25.0; // door-closing demo
+      // const double angle_deg = -90.0; // cabinet-opening demo
+      const double angle_deg = 90; // cabinet-opening demo
+      const double angle_rad = angle_deg * M_PI / 180.0;
+      Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
+      Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
+      T.linear() = rotation.toRotationMatrix();
+      return T;
+  }();
+  auto wbc_can_post_transform = CAN_POST_TRANSFORM_ * wbc_post_transform_3;
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.0, 0.7); // Move left slightly -- used only for door-closing demo
 
 
   switch (demo_task_name) {
@@ -99,7 +107,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
       // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-      req->task_description.trajectory_density = 8;
+      req->task_description.trajectory_density = 5;
       
       // Affordance info
       req->task_description.affordance_info.type = ScrewType::TRANSLATION;
@@ -126,8 +134,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       
       // Goals
       req->task_description.goal.affordance = random_goal;
-      // req->task_description.goal.gripper = GRIPPER_OPEN_;
-      req->task_description.goal.gripper = GRIPPER_CLOSE_;
+      req->task_description.goal.gripper = GRIPPER_OPEN_;
       
       break;
   }
@@ -139,7 +146,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
       // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
       req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-      req->task_description.trajectory_density = 8;
+      req->task_description.trajectory_density = 5;
       
       // Affordance info
       req->task_description.affordance_info.type = ScrewType::ROTATION;
@@ -166,8 +173,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       
       // Goals
       req->task_description.goal.affordance = random_goal;
-      // req->task_description.goal.gripper = GRIPPER_OPEN_;
-      req->task_description.goal.gripper = GRIPPER_CLOSE_;
+      req->task_description.goal.gripper = GRIPPER_OPEN_;
       
       break;
   }
@@ -190,8 +196,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_/2.0;
-    // req->task_description.goal.gripper = GRIPPER_HALFWAY_OPEN_;
-    req->task_description.goal.gripper = GRIPPER_CLOSE_;
+    req->task_description.goal.gripper = GRIPPER_HALFWAY_OPEN_;
 
     break;
 
@@ -201,8 +206,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->task_description = TaskDescription(PlanningType::APPROACH);
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
     req->task_description.trajectory_density = ARM_TRAJ_DENSITY_;
-    // req->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
-    req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
+    req->task_description.gripper_goal_type = GripperGoalType::CONTINUOUS;
 
     // Affordance info
     req->task_description.affordance_info.type = DOOR_AFFORDANCE_TYPE_;
@@ -213,8 +217,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
 
     // Goals
     req->task_description.goal.affordance = FROM_DOOR_CLOSE_;
-    // req->task_description.goal.gripper = GRIPPER_OPEN_ * 0.15; // Almost closed
-    req->task_description.goal.gripper = GRIPPER_CLOSE_; // Almost closed
+    req->task_description.goal.gripper = GRIPPER_OPEN_ * 0.15; // Almost closed
     
     break;
 
@@ -224,7 +227,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->task_description = TaskDescription(PlanningType::AFFORDANCE);
     req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
     req->task_description.trajectory_density = ARM_TRAJ_DENSITY_;
-    // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+    req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
 
     // Affordance info

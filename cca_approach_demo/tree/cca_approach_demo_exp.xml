@@ -76,8 +76,8 @@
 			<!-- Mini-mini_unstow the arm for a good start config for approach_with_whole_body -->
 			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
 
-		       <!-- <DemoTasksToReqs enum_name="{start_pose}" value="{start_pose_req}"/> -->
-		       <!-- <CcaRosAction cca_planning_requests="{start_pose_req}" cca_planning_response="{start_pose_res}"/> -->
+		        <!-- <DemoTasksToReqs enum_name="{start_pose}" value="{start_pose_req}"/> -->
+			<!-- <CcaRosAction cca_planning_requests="{start_pose_req}" cca_planning_response="{start_pose_res}"/> -->
 			<!-- Approach the door with whole body -->
 			<DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/>
 			<CcaRosAction cca_planning_requests="{whole_body_reqs}" cca_planning_response="{whole_body_res}"/>
@@ -100,7 +100,7 @@
 			<Script code="stow_service:='/spot_manipulation_driver/stow_arm'"/>
 
 			<!-- Open the gripper -->
-			<!-- <TriggerService service_name="{open_gripper_service}"  timeout="{service_timeout}"/> -->
+			<TriggerService service_name="{open_gripper_service}"  timeout="{service_timeout}"/>
 
 			<!-- Stow arm and ensure it is stowed before proceeding -->
 			<TriggerService service_name="{stow_service}" timeout="{service_timeout}"/>
