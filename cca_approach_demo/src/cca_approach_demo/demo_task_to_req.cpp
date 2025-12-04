@@ -7,16 +7,14 @@
 namespace cca_approach_demo {
 
 // const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-1.25, 0.0, -6.5); // door_closing_4
-// const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // drawer opening
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(4.0, 0.0, -1.0); // cabinet opening
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
-// const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-5.0, 4.5, 1.0); // drawer opening
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -48,14 +46,12 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
   affordance_info_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   affordance_info_from_.frame_name = std::string(AFF_FRAME_NAME_);
   affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
-  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS); // Cabinet and door opening
-  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Z_MINUS); // Drawer opening
+  affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Y_MINUS);
 
 const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 // Apply 10 degree rotation about the LOCAL z-axis
     // const double angle_deg = 25.0; // door-closing demo
-    // const double angle_deg = -90.0; // cabinet-opening demo
-    const double angle_deg = 0; // cabinet-opening demo
+    const double angle_deg = -90.0; // cabinet-opening demo
     const double angle_rad = angle_deg * M_PI / 180.0;
     // Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
     Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitX()); // cabinet-opening demo
@@ -69,7 +65,6 @@ auto CAN_POST_TRANSFORM_FINAL = CAN_POST_TRANSFORM_* CAN_POST_TRANSFORM2_;
   // Canonical pose info
   canonical_pose_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   canonical_pose_from_.frame_name = std::string(CAN_FRAME_NAME_);
-  canonical_pose_from_.post_transform = CAN_POST_TRANSFORM_.matrix();
   canonical_pose_from_.post_transform = CAN_POST_TRANSFORM_FINAL.matrix();
 
 }
@@ -84,19 +79,8 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
-  const Eigen::Isometry3d wbc_post_transform_3 = [](){
-  // Apply 10 degree rotation about the LOCAL z-axis
-      // const double angle_deg = 25.0; // door-closing demo
-      // const double angle_deg = -90.0; // cabinet-opening demo
-      const double angle_deg = 90; // cabinet-opening demo
-      const double angle_rad = angle_deg * M_PI / 180.0;
-      Eigen::AngleAxisd rotation(angle_rad, Eigen::Vector3d::UnitZ()); // door-closing demo
-      Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
-      T.linear() = rotation.toRotationMatrix();
-      return T;
-  }();
-  auto wbc_can_post_transform = CAN_POST_TRANSFORM_ * wbc_post_transform_3;
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.2, 0.7); // meters Move left slightly -- used only for door-closing demo
+  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.3, 0.4); // Move left slightly -- used only for door-closing demo
 
 
   switch (demo_task_name) {
@@ -129,7 +113,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to 0.1
-      std::uniform_real_distribution<> goal_dis(0.0, 0.3);
+      std::uniform_real_distribution<> goal_dis(0.0, 0.2);
       double random_goal = goal_dis(gen);
       
       // Goals
@@ -168,7 +152,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
       req->task_description.affordance_info_from.axis_in_final_pose = axis_to_vec(selected_axis);
       
       // Random goal from 0 to π/4 radians (~45 degrees)
-      std::uniform_real_distribution<> goal_dis(0.0, M_PI/2.0);
+      std::uniform_real_distribution<> goal_dis(0.0, M_PI/3.0);
       double random_goal = goal_dis(gen);
       
       // Goals
