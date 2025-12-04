@@ -188,6 +188,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     break;
 
   case DemoTask::APPROACH_WITH_ARM:
+    std::this_thread::sleep_for(std::chrono::seconds(2)); // Sleep to allow user to reposition robot if needed
     // Housekeeping
     req->planning_group = "arm";
     req->task_description = TaskDescription(PlanningType::APPROACH);
