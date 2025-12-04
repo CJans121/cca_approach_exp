@@ -1,0 +1,58 @@
+Planning result:
+  Success: true
+Task Description - Affordance Info:
+  Type: TRANSLATION
+  Axis:   0.998393  0.0544312 -0.0157634
+  Location:  1.77976 0.142113 0.586544
+  Screw: nan nan nan nan nan nan
+  Pitch: nan
+  From Method: PROVIDED
+  From Frame Name: affordance_frame
+  From Post Transform:
+      1.0000    0.0000    0.0000    0.1016
+      0.0000    1.0000    0.0000    0.0000
+      0.0000    0.0000    1.0000   -0.0254
+      0.0000    0.0000    0.0000    1.0000
+  Axis in Final Pose: -0 -0 -1
+Canonical Pose From:
+  Method: PROVIDED
+  Frame Name: affordance_frame
+  Post Transform:
+     -1.0000   -0.0000    0.0000   -0.1270
+      0.0000    0.0000    1.0000    0.3143
+     -0.0000    1.0000    0.0000    0.7254
+      0.0000    0.0000    0.0000    1.0000
+Task Description - Goal:
+  Affordance: 0
+  EE Orientation: 
+  Canonical Pose:
+     -0.0542   -0.9984    0.0166    1.0230
+      0.9984   -0.0544   -0.0158    0.3245
+      0.0167    0.0158    0.9997    0.9164
+      0.0000    0.0000    0.0000    1.0000
+  Gripper: -0.785398
+  Trajectory Density: 10
+  Motion Type: APPROACH
+  Virtual Screw Order: NONE
+  Gripper Goal Type: CONTINUOUS
+  Ee Orientation Constraint: DEFAULT
+
+  Trajectory description: FULL
+  Closed-Chain joint trajectory:
+    Number of points: 10
+    Position trajectory:
+       [ 0]:     0.0000    0.0000    0.0000   -0.0290   -2.6411    2.8797    0.0234   -0.2552   -0.0208   -1.5528    0.0000    0.0000
+       [ 1]:     0.0692   -0.0839    0.0779    0.0742   -2.6295    2.8579    0.0104   -0.2438   -0.0068   -1.4675   -0.2294   -0.0000
+       [ 2]:     0.1503   -0.1549    0.1570    0.1766   -2.6175    2.8362   -0.0019   -0.2333    0.0066   -1.3822   -0.4588   -0.0000
+       [ 3]:     0.2409   -0.2111    0.2372    0.2782   -2.6053    2.8148   -0.0136   -0.2235    0.0196   -1.2970   -0.6882   -0.0000
+       [ 4]:     0.3383   -0.2514    0.3188    0.3788   -2.5928    2.7934   -0.0246   -0.2143    0.0321   -1.2117   -0.9176   -0.0000
+       [ 5]:     0.4395   -0.2748    0.4016    0.4785   -2.5803    2.7722   -0.0351   -0.2057    0.0442   -1.1265   -1.1471   -0.0000
+       [ 6]:     0.5417   -0.2811    0.4857    0.5771   -2.5677    2.7510   -0.0452   -0.1975    0.0558   -1.0412   -1.3765   -0.0000
+       [ 7]:     0.6419   -0.2705    0.5712    0.6746   -2.5551    2.7299   -0.0548   -0.1897    0.0671   -0.9559   -1.6059   -0.0000
+       [ 8]:     0.7371   -0.2436    0.6580    0.7710   -2.5424    2.7087   -0.0642   -0.1822    0.0778   -0.8707   -1.8353   -0.0000
+       [ 9]:     0.8247   -0.2018    0.7461    0.8662   -2.5297    2.6875   -0.0732   -0.1749    0.0881   -0.7854   -2.0647   -0.0000
+  Includes gripper trajectory: true
+  Update method: TRANSPOSE
+  Planning time: 4309 microseconds
+  Update trail: transpose
+-------------------------
