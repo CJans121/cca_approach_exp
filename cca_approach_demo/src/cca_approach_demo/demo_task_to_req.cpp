@@ -6,7 +6,7 @@
 
 namespace cca_approach_demo {
 
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-2.0, 13.5, 13.0); // valve turning
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-2.0, 13.5, 14.0); // valve turning
 const Eigen::Vector3d DemoTaskToReq::VALVE_REF_FRAME_AFF_AXIS_ = affordance_util::axis_to_vec(affordance_util::Axis::X);
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
@@ -88,7 +88,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   //     return T;
   // }();
   auto wbc_can_post_transform = Eigen::Isometry3d(canonical_pose_from_.post_transform);
-  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.0, 0.2); // offset for whole-body approach
+  wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.0, 0.3); // offset for whole-body approach
 
 
   switch (demo_task_name) {
@@ -214,10 +214,10 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
     req->planning_group = "arm";
     req->task_description = TaskDescription(PlanningType::AFFORDANCE);
     req->task_description.gripper_goal_type = GripperGoalType::CONSTANT; // Keep gripper constant while closing door
-    req->task_description.trajectory_density = ARM_TRAJ_DENSITY_;
+    req->task_description.trajectory_density = ARM_AFF_TRAJ_DENSITY_;
     // req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     req->task_description.vir_screw_order = affordance_util::VirtualScrewOrder::YZ;
-    req->time_step.robot_and_gripper = ARM_TRAJ_TIME_DELTA_;
+    req->time_step.robot_and_gripper = ARM_AFF_TRAJ_TIME_DELTA_;
 
     // Affordance info
     req->task_description.affordance_info.type = DOOR_AFFORDANCE_TYPE_;
