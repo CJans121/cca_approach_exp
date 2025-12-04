@@ -12,6 +12,7 @@
 #ifndef DEMO_TASK_TO_REQ_HPP
 #define DEMO_TASK_TO_REQ_HPP
 
+#include <Eigen/Dense>
 #include <affordance_util/affordance_util.hpp>
 #include <cca_ros/cca_ros.hpp>
 #include <cca_ros_behavior_util/cca_ros_behavior_util.hpp>
@@ -79,13 +80,15 @@ private:
     static const Eigen::Vector3d CAN_TRANS_OFFSET_INCHES_; ///< Tag to canonical pose translation offset in inches.
     static const Eigen::Matrix3d CAN_ROT_OFFSET_; ///< Tag to canonical pose rotational offset.
     static const Eigen::Isometry3d CAN_POST_TRANSFORM_; ///< Canonical pose post transform for all tasks.
-    static constexpr double FROM_DOOR_CLOSE_ = 0.0 * M_PI/180; ///< How many radians from the door-close position.
-    static constexpr double TO_DOOR_CLOSE_ = -1.0 * 60 * M_PI/180; ///< How many radians to the door-close position.
+    static constexpr double FROM_DOOR_CLOSE_ = -90.0 * M_PI/180; ///< How many radians from the door-close position.
+    static constexpr double TO_DOOR_CLOSE_ =  135.0 * M_PI/180; ///< How many radians to the door-close position.
     static constexpr double WHOLE_BODY_TRAJ_TIME_DELTA_ = 0.3; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr double ARM_TRAJ_TIME_DELTA_ = 0.2; ///< Time delta for trajectory waypoints for whole-body tasks.
     static constexpr int WHOLE_BODY_TRAJ_DENSITY_ = 10; ///< Number of points in the whole-body joint trajectory.
     static constexpr int ARM_TRAJ_DENSITY_ = 15; ///< Number of points in the arm joint trajectory.
     static constexpr affordance_util::ScrewType DOOR_AFFORDANCE_TYPE_ = affordance_util::ScrewType::ROTATION; ///< Affordance type for all tasks.
+    static const Eigen::Vector3d VALVE_REF_FRAME_AFF_AXIS_;
+    static const Eigen::Vector3d VALVE_CENTER_TO_AFF_POSE_TRANS_;
 
 
 };
