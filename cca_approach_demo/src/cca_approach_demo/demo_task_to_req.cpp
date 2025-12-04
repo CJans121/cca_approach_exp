@@ -14,7 +14,7 @@ const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     return T;
 }();
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-35.25, 17.0, -4.0); // door_closing_4
-const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-15.0, -2.0, 1.0); // cabinet opening
+const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(-14.0, -1.5, 1.0); // cabinet opening
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
     Eigen::Matrix3d R;
     R.col(0) = affordance_util::axis_to_vec(affordance_util::Axis::Z_MINUS);
@@ -79,7 +79,7 @@ DemoTaskToReq::toOutput(const DemoTask &demo_task_name) {
   auto req = std::make_shared<cca_ros::PlanningRequest>();
   *req = *base_req_;
 
-  auto wbc_can_post_transform = CAN_POST_TRANSFORM_;
+  auto wbc_can_post_transform = Eigen::Isometry3d(canonical_pose_from_.post_transform);
   wbc_can_post_transform.translation() += Eigen::Vector3d(0.0, 0.3, 0.4); // Move left slightly -- used only for door-closing demo
 
 
