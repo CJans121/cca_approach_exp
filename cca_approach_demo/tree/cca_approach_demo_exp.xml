@@ -53,10 +53,10 @@
 			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
 
 			<!-- Walk back to Start Pose -->
-			<!-- <WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" /> -->
+			<WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" />
 
 			<!-- Sit -->
-			<!-- <TriggerService service_name="{sit_service}" timeout="{service_timeout}"/> -->
+			<TriggerService service_name="{sit_service}" timeout="{service_timeout}"/>
 
 		</Sequence>
 	</BehaviorTree>
