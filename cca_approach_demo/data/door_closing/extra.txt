@@ -1,0 +1,1 @@
+Arm approach to door closure was enabled by gripper holding check behavior. Tag was read anew for door closure, so affordance axis and location may have been slightly different from approach. Use video for demo
