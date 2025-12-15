@@ -6,14 +6,15 @@
 
 namespace cca_approach_demo {
 
-const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 14.0, 12.5); // valve turning
+// const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 14.0, 12.5); // valve turning
+const Eigen::Vector3d DemoTaskToReq::AFF_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(0.0, 0.0, 0.0); // valve turning
 const Eigen::Vector3d DemoTaskToReq::VALVE_REF_FRAME_AFF_AXIS_ = affordance_util::axis_to_vec(affordance_util::Axis::X);
 const Eigen::Isometry3d DemoTaskToReq::AFF_POST_TRANSFORM_ = [](){
     Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
     T.translation() = AFF_TRANS_OFFSET_INCHES_ * INCHES_TO_METERS_;
     return T;
 }();
-const Eigen::Vector3d DemoTaskToReq::VALVE_CENTER_TO_AFF_POSE_TRANS_ = Eigen::Vector3d(5.5, 0.0, 0.0); // inches
+const Eigen::Vector3d DemoTaskToReq::VALVE_CENTER_TO_AFF_POSE_TRANS_ = Eigen::Vector3d(0.0, 0.0, -5.5); // inches
 // const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = Eigen::Vector3d(5.5, 13.5, 12.0); // valve turning
 const Eigen::Vector3d DemoTaskToReq::CAN_TRANS_OFFSET_INCHES_ = AFF_TRANS_OFFSET_INCHES_ + VALVE_CENTER_TO_AFF_POSE_TRANS_; // valve turning
 const Eigen::Matrix3d DemoTaskToReq::CAN_ROT_OFFSET_ = [](){
@@ -46,7 +47,7 @@ DemoTaskToReq::DemoTaskToReq(const std::string &name,
   // Affordance info
   affordance_info_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;
   affordance_info_from_.frame_name = std::string(AFF_FRAME_NAME_);
-  affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
+  // affordance_info_from_.post_transform = AFF_POST_TRANSFORM_.matrix();
   // affordance_info_from_.axis_in_final_pose = axis_to_vec(affordance_util::Axis::Z_MINUS);
 
 const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
@@ -59,6 +60,7 @@ const Eigen::Isometry3d CAN_POST_TRANSFORM2_ = [](){
 }();
 
 auto CAN_POST_TRANSFORM_FINAL = CAN_POST_TRANSFORM_* CAN_POST_TRANSFORM2_;
+CAN_POST_TRANSFORM_FINAL.linear() = Eigen::Matrix3d::Identity();
 
   // Canonical pose info
   canonical_pose_from_.method = PoseSpecificationMethod::FROM_FRAME_NAME;

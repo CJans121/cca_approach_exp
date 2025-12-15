@@ -13,19 +13,19 @@
 			<Script code="rot_err_threshold:=0.05"/>
 
 			<!-- Claim lease -->
-			<TriggerService service_name="{claim_service}" timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{claim_service}" timeout="{service_timeout}"/> -->
 
 			<!-- Power on the robot -->
-			<TriggerService service_name="{power_on_service}" timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{power_on_service}" timeout="{service_timeout}"/> -->
 
 			<!-- Stand -->
-			<TriggerService service_name="{stand_service}" timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{stand_service}" timeout="{service_timeout}"/> -->
 
 			<!-- Record Start Pose -->
-			<GetCurrentPose reference_frame="odom" target_frame="base_link" pose="{robot_start_pose}"/>
+			<!-- <GetCurrentPose reference_frame="odom" target_frame="base_link" pose="{robot_start_pose}"/> -->
 
 			<!-- Retract the arm to begin, i.e. ensure arm is stowed and gripper is open -->
-			<SubTree ID="RetractArm"/>
+			<!-- <SubTree ID="RetractArm"/> -->
 
                         <!-- Try to grab and clsoe the door -->
 			<RetryUntilSuccessful num_attempts="{regrasp_attempts}">
@@ -47,10 +47,10 @@
 			</RetryUntilSuccessful>
 
 			<!-- Retract the arm -->
-			<SubTree ID="RetractArm"/>
+			<!-- <SubTree ID="RetractArm"/> -->
 
                         <!-- Close the gripper -->
-			<TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{close_gripper_service}"  timeout="{service_timeout}"/> -->
 
 			<!-- Walk back to Start Pose -->
 			<!-- <WalkToPose target_pose="{robot_start_pose}" trans_err_threshold="{trans_err_threshold}" rot_err_threshold="{rot_err_threshold}" /> -->
@@ -74,10 +74,10 @@
 			<Script code="whole_body_res_output_path:='/home/cjans-admin/ws_spot/src/cca_approach_exp/cca_approach_demo/data/whole_body_res.txt'"/>
 
 			<!-- Mini-mini_unstow the arm for a good start config for approach_with_whole_body -->
-			<TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/>
+			<!-- <TriggerService service_name="{mini_unstow_service}" timeout="{service_timeout}"/> -->
 
-		        <DemoTasksToReqs enum_name="{start_pose}" value="{start_pose_req}"/>
-			<CcaRosAction cca_planning_requests="{start_pose_req}" cca_planning_response="{start_pose_res}"/>
+		        <!-- <DemoTasksToReqs enum_name="{start_pose}" value="{start_pose_req}"/> -->
+			<!-- <CcaRosAction cca_planning_requests="{start_pose_req}" cca_planning_response="{start_pose_res}"/> -->
 			<!-- Approach the door with whole body -->
 			<!-- <DemoTasksToReqs enum_name="{whole_body}" value="{whole_body_reqs}"/> -->
 			<!-- <CcaRosAction cca_planning_requests="{whole_body_reqs}" cca_planning_response="{whole_body_res}"/> -->
@@ -86,7 +86,7 @@
                         <!-- Approach the door with arm and close it -->
 		        <DemoTasksToReqs enum_name="{arm}" value="{arm_reqs}"/>
 			<CcaRosAction cca_planning_requests="{arm_reqs}" cca_planning_response="{arm_res}"/>
-			<LogResToFile cca_planning_response="{arm_res}" output_path="{arm_res_output_path}"/>
+			<!-- <LogResToFile cca_planning_response="{arm_res}" output_path="{arm_res_output_path}"/> -->
 
 		</Sequence>
 	</BehaviorTree>
