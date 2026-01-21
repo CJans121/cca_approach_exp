@@ -7,14 +7,19 @@ import os
 
 # Font size constants
 TITLE_FONTSIZE = 16
+JOINT_TITLE_FONTSIZE = 25
 AXIS_LABEL_FONTSIZE = 13
+JOINT_AXIS_LABEL_FONTSIZE = 22
 TICK_LABEL_FONTSIZE = 11
+JOINT_TICK_LABEL_FONTSIZE = 18
 LEGEND_FONTSIZE = 11
+JOINT_LEGEND_FONTSIZE = 11
 COLORBAR_LABEL_FONTSIZE = 11
 
 # Font weight
 TITLE_FONTWEIGHT = 'bold'
 AXIS_LABEL_FONTWEIGHT = 'bold'
+TICK_LABEL_FONTWEIGHT = 'bold'
 
 # Plot styling constants
 LINE_WIDTH = 2.5
@@ -253,10 +258,17 @@ else:  # planning_group == 'arm'
     ncols = 2
 
 # Create single plot with all joints
-fig3 = plt.figure(figsize=(14, 7), facecolor=FIGURE_FACECOLOR)
-fig3.suptitle(title, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
+# fig3 = plt.figure(figsize=(14, 7), facecolor=FIGURE_FACECOLOR)
+# fig3.suptitle(title, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
+from matplotlib.gridspec import GridSpec
 
-ax_joints = fig3.add_subplot(111, facecolor=AXES_FACECOLOR)
+fig3 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+gs = GridSpec(2, 2, figure=fig3)
+
+ax_joints = fig3.add_subplot(gs[0, 0], facecolor=AXES_FACECOLOR)
+
+
+# ax_joints = fig3.add_subplot(111, facecolor=AXES_FACECOLOR)
 
 # Plot each joint
 for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
@@ -269,16 +281,13 @@ for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
     ax_joints.plot(timestamps_sec, joint_data, '-', color=color, 
                   linewidth=JOINT_LINE_WIDTH, label=label, alpha=ALPHA_SCATTER)
 
-ax_joints.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_title('All Joint States', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax_joints.set_xlabel('Time (s)', fontsize=JOINT_AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_ylabel('Joint Value (rad)', fontsize=JOINT_AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_title('All Joint States', fontsize=JOINT_TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
-# Smart legend placement - place outside the plot area to avoid overlapping curves
-ax_joints.legend(fontsize=LEGEND_FONTSIZE-1, framealpha=0.95, edgecolor='black', 
-                loc='center left', bbox_to_anchor=(1.02, 0.5), ncol=1, 
-                borderaxespad=0, fancybox=True, shadow=True)
+ax_joints.legend(fontsize=JOINT_LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
 
-ax_joints.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax_joints.tick_params(labelsize=JOINT_TICK_LABEL_FONTSIZE)
 ax_joints.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax_joints.spines['top'].set_visible(False)
 ax_joints.spines['right'].set_visible(False)
@@ -286,6 +295,13 @@ ax_joints.spines['right'].set_visible(False)
 # Add minor gridlines for better readability
 ax_joints.minorticks_on()
 ax_joints.grid(True, which='minor', alpha=GRID_ALPHA*0.5, linestyle=':', linewidth=GRID_LINEWIDTH*0.7)
+
+# Apply font weight to all tick labels
+for fig_num in plt.get_fignums():
+    fig = plt.figure(fig_num)
+    for ax in fig.axes:
+        for label in ax.get_xticklabels() + ax.get_yticklabels():
+            label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 plt.tight_layout()
 plt.savefig('joint_states_trajectory.png', dpi=300, bbox_inches='tight')
