@@ -18,6 +18,7 @@ AXIS_LABEL_FONTWEIGHT = 'bold'
 
 # Plot styling constants
 LINE_WIDTH = 2.5
+JOINT_LINE_WIDTH = 4.0  # Thickness for joint state curves
 SCATTER_SIZE = 60
 ALPHA_SCATTER = 0.8
 ALPHA_LINE = 0.6
@@ -233,8 +234,9 @@ arm_labels = ['Shoulder Yaw', 'Shoulder Pitch', 'Elbow Pitch',
 body_colors = ['#1f77b4', '#ff7f0e', '#2ca02c']
 arm_colors = ['#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
 
-# Trajectory indices for actual (trimmed)
-traj_indices = np.arange(len(df_act))
+# Convert timestamps to seconds (relative to first timestamp)
+timestamps_ns = df_act['Timestamp'].values
+timestamps_sec = (timestamps_ns - timestamps_ns[0]) / 1e9  # Convert nanoseconds to seconds
 
 # Determine which joints to plot based on planning group
 if planning_group == 'mobile_body_and_arm':
@@ -255,19 +257,35 @@ fig3 = plt.figure(figsize=(14, 7), facecolor=FIGURE_FACECOLOR)
 fig3.suptitle(title, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
 
 ax_joints = fig3.add_subplot(111, facecolor=AXES_FACECOLOR)
-for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
-    ax_joints.plot(traj_indices, df_act[joint].values, 'o-', color=color, 
-                  linewidth=LINE_WIDTH, markersize=8, label=label, 
-                  markeredgecolor='black', markeredgewidth=0.5, alpha=ALPHA_SCATTER)
 
-ax_joints.set_xlabel('Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+# Plot each joint
+for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
+    joint_data = df_act[joint].values
+    
+    # Unwrap body_or_vision to handle angle discontinuities
+    if joint == 'body_or_vision':
+        joint_data = np.unwrap(joint_data)
+    
+    ax_joints.plot(timestamps_sec, joint_data, '-', color=color, 
+                  linewidth=JOINT_LINE_WIDTH, label=label, alpha=ALPHA_SCATTER)
+
+ax_joints.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax_joints.set_title('All Joint States', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-ax_joints.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black', loc='best', ncol=ncols)
+
+# Smart legend placement - place outside the plot area to avoid overlapping curves
+ax_joints.legend(fontsize=LEGEND_FONTSIZE-1, framealpha=0.95, edgecolor='black', 
+                loc='center left', bbox_to_anchor=(1.02, 0.5), ncol=1, 
+                borderaxespad=0, fancybox=True, shadow=True)
+
 ax_joints.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax_joints.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax_joints.spines['top'].set_visible(False)
 ax_joints.spines['right'].set_visible(False)
+
+# Add minor gridlines for better readability
+ax_joints.minorticks_on()
+ax_joints.grid(True, which='minor', alpha=GRID_ALPHA*0.5, linestyle=':', linewidth=GRID_LINEWIDTH*0.7)
 
 plt.tight_layout()
 plt.savefig('joint_states_trajectory.png', dpi=300, bbox_inches='tight')
