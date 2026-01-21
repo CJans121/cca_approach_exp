@@ -5,6 +5,37 @@ import numpy as np
 import argparse
 import os
 
+# Font size constants
+TITLE_FONTSIZE = 16
+AXIS_LABEL_FONTSIZE = 13
+TICK_LABEL_FONTSIZE = 11
+LEGEND_FONTSIZE = 11
+COLORBAR_LABEL_FONTSIZE = 11
+
+# Font weight
+TITLE_FONTWEIGHT = 'bold'
+AXIS_LABEL_FONTWEIGHT = 'bold'
+
+# Plot styling constants
+LINE_WIDTH = 2.5
+SCATTER_SIZE = 60
+ALPHA_SCATTER = 0.8
+ALPHA_LINE = 0.6
+GRID_ALPHA = 0.25
+GRID_LINESTYLE = '--'
+GRID_LINEWIDTH = 0.5
+
+# Color scheme
+COLOR_ACTUAL = '#1f77b4'  # Professional blue
+COLOR_PREDICTED = '#d62728'  # Professional red
+COLOR_ERROR = '#2ca02c'  # Professional green
+CMAP_ACTUAL = 'viridis'
+CMAP_PREDICTED = 'plasma'
+
+# Figure styling
+FIGURE_FACECOLOR = 'white'
+AXES_FACECOLOR = '#f8f9fa'  # Light gray background
+
 # Parse command line arguments
 parser = argparse.ArgumentParser(description='Plot End-Effector Trajectories from CSV files.')
 parser.add_argument('--planning_group', type=str, default='', help='Specify the planning group to use (e.g., mobile_body_and_arm_robot_and_gripper or arm_robot_and_gripper)')
@@ -96,63 +127,86 @@ print(f"Min position error: {np.min(position_error):.4f} m")
 print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 
 # Create a 3D plot
-fig = plt.figure(figsize=(12, 10))
+fig = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+fig.suptitle('End-Effector Trajectory Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
 
 # 3D trajectory plot
-ax1 = fig.add_subplot(221, projection='3d')
+ax1 = fig.add_subplot(221, projection='3d', facecolor=AXES_FACECOLOR)
 # Plot actual trajectory
-scatter_act = ax1.scatter(x_act, y_act, z_act, c=df_act['Timestamp'].values, cmap='viridis', s=50, label='Actual', alpha=0.7)
-ax1.plot(x_act, y_act, z_act, 'b-', alpha=0.5, linewidth=2, label='Actual')
+scatter_act = ax1.scatter(x_act, y_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, 
+                         s=SCATTER_SIZE, label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
+ax1.plot(x_act, y_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 # Plot predicted trajectory
-scatter_pred = ax1.scatter(x_pred, y_pred, z_pred, c=df_pred['Timestamp'], cmap='plasma', s=50, label='Predicted', alpha=0.7, marker='^')
-ax1.plot(x_pred, y_pred, z_pred, 'r--', alpha=0.5, linewidth=2, label='Predicted')
-ax1.set_xlabel('X Position (m)')
-ax1.set_ylabel('Y Position (m)')
-ax1.set_zlabel('Z Position (m)')
-ax1.set_title('3D End-Effector Trajectory')
-ax1.legend()
-plt.colorbar(scatter_act, ax=ax1, label='Timestamp')
+scatter_pred = ax1.scatter(x_pred, y_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, 
+                          s=SCATTER_SIZE, label='Predicted', alpha=ALPHA_SCATTER, marker='^', 
+                          edgecolors='black', linewidth=0.5)
+ax1.plot(x_pred, y_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax1.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_ylabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_zlabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_title('3D Trajectory', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax1.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
+cbar = plt.colorbar(scatter_act, ax=ax1, label='Timestamp', pad=0.1, shrink=0.8)
+cbar.ax.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 
 # XY plane view
-ax2 = fig.add_subplot(222)
-ax2.scatter(x_act, y_act, c=df_act['Timestamp'].values, cmap='viridis', s=50, label='Actual', alpha=0.7)
-ax2.plot(x_act, y_act, 'b-', alpha=0.5, linewidth=2)
-ax2.scatter(x_pred, y_pred, c=df_pred['Timestamp'], cmap='plasma', s=50, label='Predicted', alpha=0.7, marker='^')
-ax2.plot(x_pred, y_pred, 'r--', alpha=0.5, linewidth=2)
-ax2.set_xlabel('X Position (m)')
-ax2.set_ylabel('Y Position (m)')
-ax2.set_title('XY Plane View')
-ax2.legend()
-ax2.grid(True, alpha=0.3)
+ax2 = fig.add_subplot(222, facecolor=AXES_FACECOLOR)
+ax2.scatter(x_act, y_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
+           label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
+ax2.plot(x_act, y_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax2.scatter(x_pred, y_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax2.plot(x_pred, y_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax2.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax2.set_ylabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax2.set_title('XY Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax2.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax2.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax2.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax2.axis('equal')
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
 
 # XZ plane view
-ax3 = fig.add_subplot(223)
-ax3.scatter(x_act, z_act, c=df_act['Timestamp'].values, cmap='viridis', s=50, label='Actual', alpha=0.7)
-ax3.plot(x_act, z_act, 'b-', alpha=0.5, linewidth=2)
-ax3.scatter(x_pred, z_pred, c=df_pred['Timestamp'], cmap='plasma', s=50, label='Predicted', alpha=0.7, marker='^')
-ax3.plot(x_pred, z_pred, 'r--', alpha=0.5, linewidth=2)
-ax3.set_xlabel('X Position (m)')
-ax3.set_ylabel('Z Position (m)')
-ax3.set_title('XZ Plane View')
-ax3.legend()
-ax3.grid(True, alpha=0.3)
+ax3 = fig.add_subplot(223, facecolor=AXES_FACECOLOR)
+ax3.scatter(x_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
+           label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
+ax3.plot(x_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax3.scatter(x_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax3.plot(x_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax3.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax3.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax3.set_title('XZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax3.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax3.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax3.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax3.axis('equal')
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
 
 # YZ plane view
-ax4 = fig.add_subplot(224)
-ax4.scatter(y_act, z_act, c=df_act['Timestamp'].values, cmap='viridis', s=50, label='Actual', alpha=0.7)
-ax4.plot(y_act, z_act, 'b-', alpha=0.5, linewidth=2)
-ax4.scatter(y_pred, z_pred, c=df_pred['Timestamp'], cmap='plasma', s=50, label='Predicted', alpha=0.7, marker='^')
-ax4.plot(y_pred, z_pred, 'r--', alpha=0.5, linewidth=2)
-ax4.set_xlabel('Y Position (m)')
-ax4.set_ylabel('Z Position (m)')
-ax4.set_title('YZ Plane View')
-ax4.legend()
-ax4.grid(True, alpha=0.3)
+ax4 = fig.add_subplot(224, facecolor=AXES_FACECOLOR)
+ax4.scatter(y_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
+           label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
+ax4.plot(y_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax4.scatter(y_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax4.plot(y_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax4.set_xlabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax4.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax4.set_title('YZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax4.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax4.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax4.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax4.axis('equal')
+ax4.spines['top'].set_visible(False)
+ax4.spines['right'].set_visible(False)
 
 plt.tight_layout()
+plt.savefig('ee_trajectory.png', dpi=300, bbox_inches='tight')
 
 # Print trajectory statistics
 print("\nEnd-Effector Trajectory Statistics:")
@@ -171,27 +225,47 @@ print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_pred)**2 + np.diff(y_
 print(f"Number of trajectory points: {len(df_pred)}")
 
 # Create error plot
-fig2 = plt.figure(figsize=(12, 5))
+fig2 = plt.figure(figsize=(14, 6), facecolor=FIGURE_FACECOLOR)
+fig2.suptitle('Trajectory Error Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
 
 # Error vs predicted trajectory point index
-ax_err1 = fig2.add_subplot(121)
+ax_err1 = fig2.add_subplot(121, facecolor=AXES_FACECOLOR)
 point_indices = np.arange(1, len(position_error) + 1)
-ax_err1.plot(point_indices, position_error, 'o-', color='#A2142F', linewidth=2, markersize=8)
-ax_err1.set_xlabel('Predicted Trajectory Point Index')
-ax_err1.set_ylabel('EE Trajectory Error (m)')
-ax_err1.set_title('Position Error vs Predicted Point Index')
-ax_err1.grid(True, alpha=0.3)
+ax_err1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
+            markersize=10, markeredgecolor='black', markeredgewidth=0.5)
+ax_err1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
+ax_err1.axhline(np.mean(position_error), color='red', linestyle='--', linewidth=2, 
+               label=f'Mean: {np.mean(position_error):.4f} m', alpha=0.8)
+ax_err1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_err1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_err1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax_err1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax_err1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax_err1.set_xticks(point_indices)
+ax_err1.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax_err1.spines['top'].set_visible(False)
+ax_err1.spines['right'].set_visible(False)
 
 # Error histogram
-ax_err2 = fig2.add_subplot(122)
-ax_err2.hist(position_error, bins=20, color='green', alpha=0.7, edgecolor='black')
-ax_err2.set_xlabel('EE Trajectory Error (m)')
-ax_err2.set_ylabel('Frequency')
-ax_err2.set_title('Error Distribution')
-ax_err2.axvline(np.mean(position_error), color='red', linestyle='--', linewidth=2, label=f'Mean: {np.mean(position_error):.4f} m')
-ax_err2.legend()
-ax_err2.grid(True, alpha=0.3, axis='y')
+ax_err2 = fig2.add_subplot(122, facecolor=AXES_FACECOLOR)
+n, bins, patches = ax_err2.hist(position_error, bins=20, color=COLOR_ERROR, alpha=0.7, 
+                                edgecolor='black', linewidth=1.5)
+# Color gradient for histogram bars
+for i, patch in enumerate(patches):
+    patch.set_facecolor(plt.cm.Greens(0.4 + 0.6 * i / len(patches)))
+ax_err2.set_xlabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_err2.set_ylabel('Frequency', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_err2.set_title('Error Distribution', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax_err2.axvline(np.mean(position_error), color='red', linestyle='--', linewidth=2.5, 
+               label=f'Mean: {np.mean(position_error):.4f} m', alpha=0.8)
+ax_err2.axvline(np.median(position_error), color='orange', linestyle='--', linewidth=2.5, 
+               label=f'Median: {np.median(position_error):.4f} m', alpha=0.8)
+ax_err2.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+ax_err2.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax_err2.grid(True, alpha=GRID_ALPHA, axis='y', linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
+ax_err2.spines['top'].set_visible(False)
+ax_err2.spines['right'].set_visible(False)
 
 plt.tight_layout()
+plt.savefig('ee_error_analysis.png', dpi=300, bbox_inches='tight')
 plt.show()
