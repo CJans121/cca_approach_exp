@@ -225,46 +225,23 @@ print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_pred)**2 + np.diff(y_
 print(f"Number of trajectory points: {len(df_pred)}")
 
 # Create error plot
-fig2 = plt.figure(figsize=(14, 6), facecolor=FIGURE_FACECOLOR)
+fig2 = plt.figure(figsize=(10, 6), facecolor=FIGURE_FACECOLOR)
 fig2.suptitle('Trajectory Error Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
 
 # Error vs predicted trajectory point index
-ax_err1 = fig2.add_subplot(121, facecolor=AXES_FACECOLOR)
+ax_err1 = fig2.add_subplot(111, facecolor=AXES_FACECOLOR)
 point_indices = np.arange(1, len(position_error) + 1)
 ax_err1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
             markersize=10, markeredgecolor='black', markeredgewidth=0.5)
 ax_err1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
-ax_err1.axhline(np.mean(position_error), color='red', linestyle='--', linewidth=2, 
-               label=f'Mean: {np.mean(position_error):.4f} m', alpha=0.8)
 ax_err1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax_err1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax_err1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax_err1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax_err1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax_err1.set_xticks(point_indices)
-ax_err1.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
 ax_err1.spines['top'].set_visible(False)
 ax_err1.spines['right'].set_visible(False)
-
-# Error histogram
-ax_err2 = fig2.add_subplot(122, facecolor=AXES_FACECOLOR)
-n, bins, patches = ax_err2.hist(position_error, bins=20, color=COLOR_ERROR, alpha=0.7, 
-                                edgecolor='black', linewidth=1.5)
-# Color gradient for histogram bars
-for i, patch in enumerate(patches):
-    patch.set_facecolor(plt.cm.Greens(0.4 + 0.6 * i / len(patches)))
-ax_err2.set_xlabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_err2.set_ylabel('Frequency', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_err2.set_title('Error Distribution', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-ax_err2.axvline(np.mean(position_error), color='red', linestyle='--', linewidth=2.5, 
-               label=f'Mean: {np.mean(position_error):.4f} m', alpha=0.8)
-ax_err2.axvline(np.median(position_error), color='orange', linestyle='--', linewidth=2.5, 
-               label=f'Median: {np.median(position_error):.4f} m', alpha=0.8)
-ax_err2.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
-ax_err2.tick_params(labelsize=TICK_LABEL_FONTSIZE)
-ax_err2.grid(True, alpha=GRID_ALPHA, axis='y', linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
-ax_err2.spines['top'].set_visible(False)
-ax_err2.spines['right'].set_visible(False)
 
 plt.tight_layout()
 plt.savefig('ee_error_analysis.png', dpi=300, bbox_inches='tight')
