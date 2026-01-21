@@ -4,6 +4,7 @@ from mpl_toolkits.mplot3d import Axes3D
 import numpy as np
 import argparse
 import os
+import re
 
 # Font size constants
 TITLE_FONTSIZE = 16
@@ -37,6 +38,11 @@ CMAP_PREDICTED = 'plasma'
 # Figure styling
 FIGURE_FACECOLOR = 'white'
 AXES_FACECOLOR = '#f8f9fa'  # Light gray background
+
+# Get current directory name and remove underscores
+cwd_name = os.path.basename(os.getcwd())
+cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
+FIG_TITLE_SUFFIX = cwd_name.replace('_', ' ').title()
 
 # Parse command line arguments
 parser = argparse.ArgumentParser(description='Plot End-Effector Trajectories from CSV files.')
@@ -130,7 +136,7 @@ print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 
 # Create a 3D plot
 fig = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
-fig.suptitle('End-Effector Trajectory Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
+fig.suptitle('End-Effector Trajectory Analysis' + " - " + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
 
 # Error plot (top left)
 ax1 = fig.add_subplot(221, facecolor=AXES_FACECOLOR)
