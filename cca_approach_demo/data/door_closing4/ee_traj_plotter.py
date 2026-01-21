@@ -150,7 +150,11 @@ ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE,
 ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
-ax1.set_xticks(point_indices)
+# Downsample x-ticks if too many points
+if len(point_indices) > 10:
+    ax1.set_xticks(np.arange(5, len(point_indices) + 1, 5))
+else:
+    ax1.set_xticks(point_indices)
 ax1.spines['top'].set_visible(False)
 ax1.spines['right'].set_visible(False)
 
