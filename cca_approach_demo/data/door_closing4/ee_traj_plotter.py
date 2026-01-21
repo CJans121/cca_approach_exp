@@ -7,13 +7,9 @@ import os
 
 # Font size constants
 TITLE_FONTSIZE = 16
-JOINT_TITLE_FONTSIZE = 25
 AXIS_LABEL_FONTSIZE = 13
-JOINT_AXIS_LABEL_FONTSIZE = 22
 TICK_LABEL_FONTSIZE = 11
-JOINT_TICK_LABEL_FONTSIZE = 18
 LEGEND_FONTSIZE = 11
-JOINT_LEGEND_FONTSIZE = 11
 COLORBAR_LABEL_FONTSIZE = 11
 
 # Font weight
@@ -141,7 +137,7 @@ ax1 = fig.add_subplot(221, facecolor=AXES_FACECOLOR)
 point_indices = np.arange(1, len(position_error) + 1)
 ax1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
         markersize=10, markeredgecolor='black', markeredgewidth=0.5)
-ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
+# ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
 ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
@@ -281,13 +277,13 @@ for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
     ax_joints.plot(timestamps_sec, joint_data, '-', color=color, 
                   linewidth=JOINT_LINE_WIDTH, label=label, alpha=ALPHA_SCATTER)
 
-ax_joints.set_xlabel('Time (s)', fontsize=JOINT_AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_ylabel('Joint Value (rad)', fontsize=JOINT_AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_title('All Joint States', fontsize=JOINT_TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax_joints.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_title('Joint States vs. Time', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
-ax_joints.legend(fontsize=JOINT_LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
+ax_joints.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
 
-ax_joints.tick_params(labelsize=JOINT_TICK_LABEL_FONTSIZE)
+ax_joints.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax_joints.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax_joints.spines['top'].set_visible(False)
 ax_joints.spines['right'].set_visible(False)
