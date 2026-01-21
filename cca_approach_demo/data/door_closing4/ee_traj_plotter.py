@@ -130,26 +130,20 @@ print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 fig = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 fig.suptitle('End-Effector Trajectory Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
 
-# 3D trajectory plot
-ax1 = fig.add_subplot(221, projection='3d', facecolor=AXES_FACECOLOR)
-# Plot actual trajectory
-scatter_act = ax1.scatter(x_act, y_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, 
-                         s=SCATTER_SIZE, label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
-ax1.plot(x_act, y_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
-# Plot predicted trajectory
-scatter_pred = ax1.scatter(x_pred, y_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, 
-                          s=SCATTER_SIZE, label='Predicted', alpha=ALPHA_SCATTER, marker='^', 
-                          edgecolors='black', linewidth=0.5)
-ax1.plot(x_pred, y_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
-ax1.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax1.set_ylabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax1.set_zlabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax1.set_title('3D Trajectory', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-ax1.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
+# Error plot (top left)
+ax1 = fig.add_subplot(221, facecolor=AXES_FACECOLOR)
+point_indices = np.arange(1, len(position_error) + 1)
+ax1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
+        markersize=10, markeredgecolor='black', markeredgewidth=0.5)
+ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
+ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
-cbar = plt.colorbar(scatter_act, ax=ax1, label='Timestamp', pad=0.1, shrink=0.8)
-cbar.ax.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax1.set_xticks(point_indices)
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
 
 # XY plane view
 ax2 = fig.add_subplot(222, facecolor=AXES_FACECOLOR)
@@ -207,6 +201,7 @@ ax4.spines['right'].set_visible(False)
 
 plt.tight_layout()
 plt.savefig('ee_trajectory.png', dpi=300, bbox_inches='tight')
+plt.show()
 
 # Print trajectory statistics
 print("\nEnd-Effector Trajectory Statistics:")
@@ -223,26 +218,3 @@ print(f"Y range: [{y_pred.min():.4f}, {y_pred.max():.4f}] m")
 print(f"Z range: [{z_pred.min():.4f}, {z_pred.max():.4f}] m")
 print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_pred)**2 + np.diff(y_pred)**2 + np.diff(z_pred)**2)):.4f} m")
 print(f"Number of trajectory points: {len(df_pred)}")
-
-# Create error plot
-fig2 = plt.figure(figsize=(10, 6), facecolor=FIGURE_FACECOLOR)
-fig2.suptitle('Trajectory Error Analysis', fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
-
-# Error vs predicted trajectory point index
-ax_err1 = fig2.add_subplot(111, facecolor=AXES_FACECOLOR)
-point_indices = np.arange(1, len(position_error) + 1)
-ax_err1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
-            markersize=10, markeredgecolor='black', markeredgewidth=0.5)
-ax_err1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
-ax_err1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_err1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_err1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-ax_err1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
-ax_err1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
-ax_err1.set_xticks(point_indices)
-ax_err1.spines['top'].set_visible(False)
-ax_err1.spines['right'].set_visible(False)
-
-plt.tight_layout()
-plt.savefig('ee_error_analysis.png', dpi=300, bbox_inches='tight')
-plt.show()
