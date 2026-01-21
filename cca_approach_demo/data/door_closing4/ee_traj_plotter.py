@@ -201,7 +201,6 @@ ax4.spines['right'].set_visible(False)
 
 plt.tight_layout()
 plt.savefig('ee_trajectory.png', dpi=300, bbox_inches='tight')
-plt.show()
 
 # Print trajectory statistics
 print("\nEnd-Effector Trajectory Statistics:")
@@ -218,3 +217,59 @@ print(f"Y range: [{y_pred.min():.4f}, {y_pred.max():.4f}] m")
 print(f"Z range: [{z_pred.min():.4f}, {z_pred.max():.4f}] m")
 print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_pred)**2 + np.diff(y_pred)**2 + np.diff(z_pred)**2)):.4f} m")
 print(f"Number of trajectory points: {len(df_pred)}")
+
+# Plot joint states from actual trajectory (trimmed)
+# Define joint state columns based on planning group
+body_joints = ['body_x_vision', 'body_y_vision', 'body_or_vision']
+arm_joints = ['arm0_shoulder_yaw', 'arm0_shoulder_pitch', 'arm0_elbow_pitch', 
+              'arm0_elbow_roll', 'arm0_wrist_pitch', 'arm0_wrist_roll']
+
+# Joint labels for cleaner display
+body_labels = ['Body X', 'Body Y', 'Body Orientation']
+arm_labels = ['Shoulder Yaw', 'Shoulder Pitch', 'Elbow Pitch', 
+              'Elbow Roll', 'Wrist Pitch', 'Wrist Roll']
+
+# Color palette for different joints
+body_colors = ['#1f77b4', '#ff7f0e', '#2ca02c']
+arm_colors = ['#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
+
+# Trajectory indices for actual (trimmed)
+traj_indices = np.arange(len(df_act))
+
+# Determine which joints to plot based on planning group
+if planning_group == 'mobile_body_and_arm':
+    joints_to_plot = body_joints + arm_joints
+    labels_to_plot = body_labels + arm_labels
+    colors_to_plot = body_colors + arm_colors
+    title = 'Actual Joint States Trajectory (Mobile Base + Arm)'
+    ncols = 3
+else:  # planning_group == 'arm'
+    joints_to_plot = arm_joints
+    labels_to_plot = arm_labels
+    colors_to_plot = arm_colors
+    title = 'Actual Arm Joint States Trajectory'
+    ncols = 2
+
+# Create single plot with all joints
+fig3 = plt.figure(figsize=(14, 7), facecolor=FIGURE_FACECOLOR)
+fig3.suptitle(title, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
+
+ax_joints = fig3.add_subplot(111, facecolor=AXES_FACECOLOR)
+for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
+    ax_joints.plot(traj_indices, df_act[joint].values, 'o-', color=color, 
+                  linewidth=LINE_WIDTH, markersize=8, label=label, 
+                  markeredgecolor='black', markeredgewidth=0.5, alpha=ALPHA_SCATTER)
+
+ax_joints.set_xlabel('Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax_joints.set_title('All Joint States', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+ax_joints.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black', loc='best', ncol=ncols)
+ax_joints.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax_joints.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
+ax_joints.spines['top'].set_visible(False)
+ax_joints.spines['right'].set_visible(False)
+
+plt.tight_layout()
+plt.savefig('joint_states_trajectory.png', dpi=300, bbox_inches='tight')
+
+plt.show()
