@@ -53,8 +53,9 @@ planning_group = args.planning_group
 # Get current directory name to figure out fig title and filename suffixes
 cwd_name = os.path.basename(os.getcwd())
 cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
-FIG_TITLE_SUFFIX = " - " + cwd_name.replace('_', ' ').title()
-FILENAME_SUFFIX = FIG_TITLE_SUFFIX.replace(' - ', '_').replace(' ', '_').lower() + "_" + planning_group
+exp_name = cwd_name.replace('_', ' ').title()
+FIG_TITLE_SUFFIX = " - " + exp_name
+FILENAME_PREFIX = exp_name.replace(' - ', ' ').replace(' ', '_').lower() + "_" + planning_group + "_"
 
 # Whether to add title suffix
 add_title = False
@@ -162,7 +163,7 @@ if add_title:
 
 # Save plot
 plt.tight_layout()
-plt.savefig(f'ee_trajectory_error{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FILENAME_PREFIX}ee_trajectory_error.png', dpi=300, bbox_inches='tight')
 
 # XY plane view
 fig2 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
@@ -187,7 +188,7 @@ if add_title:
 
 # Save plot
 plt.tight_layout()
-plt.savefig(f'ee_trajectory_xy{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FILENAME_PREFIX}ee_trajectory_xy.png', dpi=300, bbox_inches='tight')
 
 # XZ plane view
 fig3 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
@@ -212,7 +213,7 @@ if add_title:
 
 # Save plot
 plt.tight_layout()
-plt.savefig(f'ee_trajectory_xz{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FILENAME_PREFIX}ee_trajectory_xz.png', dpi=300, bbox_inches='tight')
 
 # YZ plane view
 fig4 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
@@ -237,7 +238,7 @@ if add_title:
 
 # Save plot
 plt.tight_layout()
-plt.savefig(f'ee_trajectory_yz{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FILENAME_PREFIX}ee_trajectory_yz.png', dpi=300, bbox_inches='tight')
 
 # Print trajectory statistics
 print("\nEnd-Effector Trajectory Statistics:")
@@ -333,6 +334,6 @@ if add_title:
     ax5.set_title('Actual Joint States' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 plt.tight_layout()
-plt.savefig(f'joint_states_{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FILENAME_PREFIX}joint_states.png', dpi=300, bbox_inches='tight')
 
 plt.show()
