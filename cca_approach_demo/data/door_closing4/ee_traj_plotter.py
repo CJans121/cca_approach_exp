@@ -42,7 +42,10 @@ AXES_FACECOLOR = '#f8f9fa'  # Light gray background
 # Get current directory name and remove underscores
 cwd_name = os.path.basename(os.getcwd())
 cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
-FIG_TITLE_SUFFIX = cwd_name.replace('_', ' ').title()
+FIG_TITLE_SUFFIX = " - " + cwd_name.replace('_', ' ').title()
+
+# Whether to add title suffix
+add_title = True
 
 # Parse command line arguments
 parser = argparse.ArgumentParser(description='Plot End-Effector Trajectories from CSV files.')
@@ -136,7 +139,6 @@ print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 
 # Create a 3D plot
 fig = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
-fig.suptitle('End-Effector Trajectory Analysis' + " - " + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
 
 # Error plot (top left)
 ax1 = fig.add_subplot(221, facecolor=AXES_FACECOLOR)
@@ -146,7 +148,6 @@ ax1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_
 # ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
 ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax1.set_xticks(point_indices)
@@ -163,7 +164,6 @@ ax2.scatter(x_pred, y_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATT
 ax2.plot(x_pred, y_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax2.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax2.set_ylabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax2.set_title('XY Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax2.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
 ax2.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax2.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
@@ -181,7 +181,6 @@ ax3.scatter(x_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATT
 ax3.plot(x_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax3.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax3.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax3.set_title('XZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax3.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
 ax3.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax3.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
@@ -199,13 +198,20 @@ ax4.scatter(y_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATT
 ax4.plot(y_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax4.set_xlabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax4.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax4.set_title('YZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 ax4.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
 ax4.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax4.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
 ax4.axis('equal')
 ax4.spines['top'].set_visible(False)
 ax4.spines['right'].set_visible(False)
+
+# Titles for this figure
+if add_title:
+    fig.suptitle('End-Effector Trajectory Analysis' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
+    ax1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+    ax2.set_title('XY Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+    ax3.set_title('XZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+    ax4.set_title('YZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 plt.tight_layout()
 plt.savefig('ee_trajectory.png', dpi=300, bbox_inches='tight')
@@ -260,17 +266,13 @@ else:  # planning_group == 'arm'
     ncols = 2
 
 # Create single plot with all joints
-# fig3 = plt.figure(figsize=(14, 7), facecolor=FIGURE_FACECOLOR)
-# fig3.suptitle(title, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.98)
 from matplotlib.gridspec import GridSpec
 
-fig3 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
-gs = GridSpec(2, 2, figure=fig3)
+fig2 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+gs = GridSpec(2, 2, figure=fig2)
 
-ax_joints = fig3.add_subplot(gs[0, 0], facecolor=AXES_FACECOLOR)
-
-
-# ax_joints = fig3.add_subplot(111, facecolor=AXES_FACECOLOR)
+# Joint states plot
+ax_joints = fig2.add_subplot(gs[0, 0], facecolor=AXES_FACECOLOR)
 
 # Plot each joint
 for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
@@ -285,7 +287,6 @@ for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
 
 ax_joints.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_title('Joint States vs. Time', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 ax_joints.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
 
@@ -304,6 +305,9 @@ for fig_num in plt.get_fignums():
     for ax in fig.axes:
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
+
+if add_title:
+    ax_joints.set_title('Joint States vs. Time', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 plt.tight_layout()
 plt.savefig('joint_states_trajectory.png', dpi=300, bbox_inches='tight')
