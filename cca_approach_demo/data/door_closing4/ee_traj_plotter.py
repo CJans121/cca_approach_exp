@@ -39,14 +39,6 @@ CMAP_PREDICTED = 'plasma'
 FIGURE_FACECOLOR = 'white'
 AXES_FACECOLOR = '#f8f9fa'  # Light gray background
 
-# Get current directory name and remove underscores
-cwd_name = os.path.basename(os.getcwd())
-cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
-FIG_TITLE_SUFFIX = " - " + cwd_name.replace('_', ' ').title()
-
-# Whether to add title suffix
-add_title = True
-
 # Parse command line arguments
 parser = argparse.ArgumentParser(description='Plot End-Effector Trajectories from CSV files.')
 parser.add_argument('--planning_group', type=str, default='', help='Specify the planning group to use (e.g., mobile_body_and_arm_robot_and_gripper or arm_robot_and_gripper)')
@@ -57,6 +49,15 @@ if args.planning_group!='mobile_body_and_arm' and args.planning_group!='arm':
     print("Error: planning_group argument must be either 'mobile_body_and_arm' or 'arm'")
     exit(1)
 planning_group = args.planning_group
+
+# Get current directory name to figure out fig title and filename suffixes
+cwd_name = os.path.basename(os.getcwd())
+cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
+FIG_TITLE_SUFFIX = " - " + cwd_name.replace('_', ' ').title()
+FILENAME_SUFFIX = FIG_TITLE_SUFFIX.replace(' - ', '_').replace(' ', '_').lower() + "_" + planning_group
+
+# Whether to add title suffix
+add_title = False
 
 # Read the CSV files
 act_file = [f for f in os.listdir('.') if f.startswith(f'act_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
@@ -137,11 +138,9 @@ print(f"Max position error: {np.max(position_error):.4f} m")
 print(f"Min position error: {np.min(position_error):.4f} m")
 print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 
-# Create a 3D plot
-fig = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
-
-# Error plot (top left)
-ax1 = fig.add_subplot(221, facecolor=AXES_FACECOLOR)
+# Error plot
+fig1 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+ax1 = fig1.add_subplot(221, facecolor=AXES_FACECOLOR)
 point_indices = np.arange(1, len(position_error) + 1)
 ax1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
         markersize=10, markeredgecolor='black', markeredgewidth=0.5)
@@ -158,8 +157,16 @@ else:
 ax1.spines['top'].set_visible(False)
 ax1.spines['right'].set_visible(False)
 
+if add_title:
+    ax1.set_title('Position Error' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+
+# Save plot
+plt.tight_layout()
+plt.savefig(f'ee_trajectory_error{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+
 # XY plane view
-ax2 = fig.add_subplot(222, facecolor=AXES_FACECOLOR)
+fig2 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+ax2 = fig2.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax2.scatter(x_act, y_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax2.plot(x_act, y_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
@@ -175,8 +182,16 @@ ax2.axis('equal')
 ax2.spines['top'].set_visible(False)
 ax2.spines['right'].set_visible(False)
 
+if add_title:
+    ax2.set_title('XY Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+
+# Save plot
+plt.tight_layout()
+plt.savefig(f'ee_trajectory_xy{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+
 # XZ plane view
-ax3 = fig.add_subplot(223, facecolor=AXES_FACECOLOR)
+fig3 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+ax3 = fig3.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax3.scatter(x_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax3.plot(x_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
@@ -192,8 +207,16 @@ ax3.axis('equal')
 ax3.spines['top'].set_visible(False)
 ax3.spines['right'].set_visible(False)
 
+if add_title:
+    ax3.set_title('XZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+
+# Save plot
+plt.tight_layout()
+plt.savefig(f'ee_trajectory_xz{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
+
 # YZ plane view
-ax4 = fig.add_subplot(224, facecolor=AXES_FACECOLOR)
+fig4 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+ax4 = fig4.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax4.scatter(y_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax4.plot(y_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
@@ -209,16 +232,12 @@ ax4.axis('equal')
 ax4.spines['top'].set_visible(False)
 ax4.spines['right'].set_visible(False)
 
-# Titles for this figure
 if add_title:
-    fig.suptitle('End-Effector Trajectory Analysis' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE+2, fontweight='bold', y=0.995)
-    ax1.set_title('Position Error vs Point Index', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-    ax2.set_title('XY Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-    ax3.set_title('XZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
-    ax4.set_title('YZ Plane View', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+    ax4.set_title('YZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
+# Save plot
 plt.tight_layout()
-plt.savefig('ee_trajectory.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'ee_trajectory_yz{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
 
 # Print trajectory statistics
 print("\nEnd-Effector Trajectory Statistics:")
@@ -272,11 +291,11 @@ else:  # planning_group == 'arm'
 # Create single plot with all joints
 from matplotlib.gridspec import GridSpec
 
-fig2 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
+fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 gs = GridSpec(2, 2, figure=fig2)
 
 # Joint states plot
-ax_joints = fig2.add_subplot(gs[0, 0], facecolor=AXES_FACECOLOR)
+ax5 = fig5.add_subplot(221, facecolor=AXES_FACECOLOR)
 
 # Plot each joint
 for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
@@ -286,22 +305,22 @@ for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
     if joint == 'body_or_vision':
         joint_data = np.unwrap(joint_data)
     
-    ax_joints.plot(timestamps_sec, joint_data, '-', color=color, 
+    ax5.plot(timestamps_sec, joint_data, '-', color=color, 
                   linewidth=JOINT_LINE_WIDTH, label=label, alpha=ALPHA_SCATTER)
 
-ax_joints.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax_joints.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax5.set_xlabel('Time (s)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax5.set_ylabel('Joint Value (rad)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 
-ax_joints.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
+ax5.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.2, edgecolor='black', fancybox=True, ncol=2, loc='best')
 
-ax_joints.tick_params(labelsize=TICK_LABEL_FONTSIZE)
-ax_joints.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
-ax_joints.spines['top'].set_visible(False)
-ax_joints.spines['right'].set_visible(False)
+ax5.tick_params(labelsize=TICK_LABEL_FONTSIZE)
+ax5.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
+ax5.spines['top'].set_visible(False)
+ax5.spines['right'].set_visible(False)
 
 # Add minor gridlines for better readability
-ax_joints.minorticks_on()
-ax_joints.grid(True, which='minor', alpha=GRID_ALPHA*0.5, linestyle=':', linewidth=GRID_LINEWIDTH*0.7)
+ax5.minorticks_on()
+ax5.grid(True, which='minor', alpha=GRID_ALPHA*0.5, linestyle=':', linewidth=GRID_LINEWIDTH*0.7)
 
 # Apply font weight to all tick labels
 for fig_num in plt.get_fignums():
@@ -311,9 +330,9 @@ for fig_num in plt.get_fignums():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 if add_title:
-    ax_joints.set_title('Joint States vs. Time', fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+    ax5.set_title('Actual Joint States' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 plt.tight_layout()
-plt.savefig('joint_states_trajectory.png', dpi=300, bbox_inches='tight')
+plt.savefig(f'joint_states_{FILENAME_SUFFIX}.png', dpi=300, bbox_inches='tight')
 
 plt.show()
