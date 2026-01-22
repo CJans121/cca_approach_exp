@@ -32,6 +32,9 @@ def generate_launch_description():
                         moveit_config.robot_description_kinematics,
                         cca_kinova_gen3_7dof_ros_setup,
                     ],
+                    remappings=[
+                        ("/cca_ros_val_and_viz", "/kinova_gen3_7dof/cca_ros_val_and_viz"),
+                    ],
                 )
             ]
         )
