@@ -330,13 +330,8 @@ else:  # planning_group == 'arm'
     title = 'Actual Arm Joint States Trajectory'
     ncols = 2
 
-# Create single plot with all joints
-from matplotlib.gridspec import GridSpec
-
-fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
-gs = GridSpec(2, 2, figure=fig2)
-
 # Joint states plot
+fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 ax5 = fig5.add_subplot(221, facecolor=AXES_FACECOLOR)
 
 # Plot each joint
