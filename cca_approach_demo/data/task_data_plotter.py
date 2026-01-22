@@ -28,8 +28,9 @@ AXIS_LABEL_FONTWEIGHT = 'bold'
 TICK_LABEL_FONTWEIGHT = 'bold'
 
 # Plot styling constants
-LINE_WIDTH = 2.5
-JOINT_LINE_WIDTH = 4.0  # Thickness for joint state curves
+LINEWIDTH_INCREMENT = 1.0
+LINE_WIDTH = 2.5 + LINEWIDTH_INCREMENT  # Thickness for trajectory lines
+JOINT_LINE_WIDTH = 4.0 + LINEWIDTH_INCREMENT  # Thickness for joint state curves
 SCATTER_SIZE = 60
 ALPHA_SCATTER = 0.8
 ALPHA_LINE = 0.6
