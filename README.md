@@ -1,14 +1,11 @@
-# Usage
+The `cca_approach_exp` package provides launch files and nodes to evaluate and compare the Closed-Chain Affordance (CCA) planner against standard MoveIt planning. It includes configurations for both the Boston Dynamics Spot robot with an arm and the Kinova Gen3 7DoF robot.
 
-This setup assumes that the **Move Group server**, **robot state publisher**, **joint state publisher**, and **RViz** (with the *MoveIt Motion Planning Plugin*) are all running.  
-Together, these provide visualization of the robot’s current state and any trajectories planned through the Move Group interface.
-
----
+# Usage for Spot
 
 ## 🦿 1. Launch the Offline State Publisher
 
 ```bash
-ros2 launch spot_description offline_state_publisher.launch.py configuration:='unstowed' has_arm:=True
+ros2 launch spot_description offline_state_publisher.launch.py configuration:='unstowed' has_arm:=True kinematic_model:="mobile_manipulation"
 ```
 
 This launches:
@@ -34,34 +31,71 @@ export SPOT_ACCESSORIES="ARM"
 Start the Move Group server, which provides the planning and execution interface:
 
 ```bash
-ros2 launch spot_moveit_config move_group.launch.py
+ros2 launch spot_moveit_config move_group.launch.py kinematic_model:="mobile_manipulation"
 ```
 
 ---
 
-## 👁️ 4. Launch Visualization (RViz + MoveIt Plugin)
+## 👁️ 4. Launch CCA Validation and Visualization Server
 
 To visualize the robot and planned trajectories in RViz:
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_viz.launch.py
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py
+```
+
+---
+
+## 🧩 5. Launch the Move Group Interface and CCA Planner Comparison
+
+Finally, launch the node that performs sampled task planning through the Move Group interface, enabling direct comparison with the Closed-Chain Affordance (CCA) planner.
+
+```bash
+ros2 launch cca_approach_exp cca_approach_exp_viz_spot.launch.py
+```
+
+# Usage for Kinova
+
+## 🦿 1. Launch the mock Kinova driver. This assumes you have installed the moveit config package from [here](https://github.com/Kinovarobotics/ros2_kortex) or as standard ROS binaries.
+
+```bash
+ros2 launch kinova_gen3_7dof_robotiq_2f_85_moveit_config robot.launch.py \
+  robot_ip:=yyy.yyy.yyy.yyy \
+  use_fake_hardware:=true
+```
+
+This launches:
+- The `robot_state_publisher` for TF broadcasting  
+- The `joint_state_publisher` to publish current joint states  
+- The `move_group` server for planning and execution
+
+---
+
+## 👁️ 4. Launch CCA Validation and Visualization Server
+
+To visualize the robot and planned trajectories in RViz:
+
+```bash
+ros2 launch cca_kinova_gen3_7dof cca_kinova_gen3_7dof_val_and_viz.launch.py launch_rviz:=true
 ```
 
 This should automatically open RViz with the MoveIt Motion Planning Plugin configured to interact with the running Move Group server.
 
 ---
 
-## 🧩 5. Launch the Move Group Interface (Custom Planner)
+## 🧩 5. Launch the Move Group Interface and CCA Planner Comparison
 
 Finally, launch the node that performs sampled task planning through the Move Group interface, enabling direct comparison with the Closed-Chain Affordance (CCA) planner.
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp.launch.py
+ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 ```
 
----
-
-## 🧮 Other Notes
+# 🧮 Other Notes
 
 - **IK Solver Configuration:**  
   The inverse kinematics solver settings (solver type, tolerances, etc.) are specified in the `kinematics.yaml` file within the MoveIt config package.
+- **Running Trials:**  
+  When running long trials, set VISUALIZATION to `false` in the `cca_approach_exp_node.cpp` to disable RViz visualization for improved performance. Also launch the CCA validation and visualization server with `launch_rviz:=false` to avoid opening RViz.
+- **Start Configurations:**
+- For Spot, start configurations can be varied using the named configurations in the `offline_state_publisher.launch.py` file. For Kinova, use the MoveIt Motion Planning Plugin GUI for randomized start configurations.
