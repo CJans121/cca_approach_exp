@@ -6,7 +6,7 @@
 
 # Array of all experiment directories
 experiments=(
-    "door_closing4"
+    "door_closing"
     "cabinet_opening"
     "drawer_closing"
     "drawer_opening"
