@@ -14,7 +14,7 @@ def generate_launch_description():
     cca_kinova_gen3_7dof_ros_setup = os.path.join(
         get_package_share_directory('cca_kinova_gen3_7dof'),
         'config',
-        'cca_kinova_gen3_7dof_ros_setup.yaml'
+        'cca_kinova_gen3_7dof_description.yaml'
     )
     print(cca_kinova_gen3_7dof_ros_setup)
 

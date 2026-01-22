@@ -54,7 +54,7 @@ const double EXEC_TO_VIZ_SCALE = 2.5; // For move_group-generated trajectories
 const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
 const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
 
-const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ee_cartesian_trajectory";
+const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
 
 const double IK_TIMEOUT = 0.2; // seconds
 const unsigned int IK_ATTEMPTS = 5;
@@ -413,6 +413,7 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
 {
     cca_ros::PlanningRequest cca_req; // Function output
     cca_req.planner_config.ik_max_itr = 10000; // Keeping it high for Cartesian-style planning
+    cca_req.planning_group = PLANNING_GROUP;
     
     if (planner_id == "CCA_DEFAULT"){
         cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
