@@ -167,6 +167,13 @@ else:
 ax1.spines['top'].set_visible(False)
 ax1.spines['right'].set_visible(False)
 
+# Apply font weight to all tick labels
+for fig_num in plt.get_fignums():
+    fig = plt.figure(fig_num)
+    for ax in fig.axes:
+        for label in ax.get_xticklabels() + ax.get_yticklabels():
+            label.set_fontweight(TICK_LABEL_FONTWEIGHT)
+
 if add_title:
     ax1.set_title('Position Error' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
@@ -191,6 +198,13 @@ ax2.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWI
 ax2.axis('equal')
 ax2.spines['top'].set_visible(False)
 ax2.spines['right'].set_visible(False)
+
+# Apply font weight to all tick labels
+for fig_num in plt.get_fignums():
+    fig = plt.figure(fig_num)
+    for ax in fig.axes:
+        for label in ax.get_xticklabels() + ax.get_yticklabels():
+            label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 if add_title:
     ax2.set_title('XY Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
@@ -217,6 +231,13 @@ ax3.axis('equal')
 ax3.spines['top'].set_visible(False)
 ax3.spines['right'].set_visible(False)
 
+# Apply font weight to all tick labels
+for fig_num in plt.get_fignums():
+    fig = plt.figure(fig_num)
+    for ax in fig.axes:
+        for label in ax.get_xticklabels() + ax.get_yticklabels():
+            label.set_fontweight(TICK_LABEL_FONTWEIGHT)
+
 if add_title:
     ax3.set_title('XZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
@@ -241,6 +262,13 @@ ax4.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWI
 ax4.axis('equal')
 ax4.spines['top'].set_visible(False)
 ax4.spines['right'].set_visible(False)
+
+# Apply font weight to all tick labels
+for fig_num in plt.get_fignums():
+    fig = plt.figure(fig_num)
+    for ax in fig.axes:
+        for label in ax.get_xticklabels() + ax.get_yticklabels():
+            label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 if add_title:
     ax4.set_title('YZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
