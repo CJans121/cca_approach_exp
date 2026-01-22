@@ -1,3 +1,12 @@
+##########################################################################
+# Author: Crasun Jans
+# Description: This script reads actual and predicted end-effector trajectory data for the specified planning group from CSV files,
+# computes error metrics using an interpolated distance method, and generates various plots
+# to visualize the trajectories and errors. It also plots joint states for the actual trajectory.
+# Usage: python task_data_plotter.py --planning_group <planning_group>
+# Example: python task_data_plotter.py --planning_group mobile_body_and_arm
+##########################################################################
+
 import pandas as pd
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
