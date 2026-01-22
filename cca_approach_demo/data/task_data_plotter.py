@@ -28,10 +28,11 @@ AXIS_LABEL_FONTWEIGHT = 'bold'
 TICK_LABEL_FONTWEIGHT = 'bold'
 
 # Plot styling constants
-LINEWIDTH_INCREMENT = 1.0
+LINEWIDTH_INCREMENT = 2.0
+SCATTER_SIZE_INCREMENT = 30
 LINE_WIDTH = 2.5 + LINEWIDTH_INCREMENT  # Thickness for trajectory lines
 JOINT_LINE_WIDTH = 4.0 + LINEWIDTH_INCREMENT  # Thickness for joint state curves
-SCATTER_SIZE = 60
+SCATTER_SIZE = 60 + SCATTER_SIZE_INCREMENT  # Size for scatter points
 ALPHA_SCATTER = 0.8
 ALPHA_LINE = 0.6
 GRID_ALPHA = 0.25
@@ -153,8 +154,10 @@ print(f"RMS position error: {np.sqrt(np.mean(position_error**2)):.4f} m")
 fig1 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 ax1 = fig1.add_subplot(221, facecolor=AXES_FACECOLOR)
 point_indices = np.arange(1, len(position_error) + 1)
-ax1.plot(point_indices, position_error, 'o-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
-        markersize=10, markeredgecolor='black', markeredgewidth=0.5)
+ax1.plot(point_indices, position_error, '-', color=COLOR_ERROR, linewidth=LINE_WIDTH, 
+        alpha=ALPHA_LINE, zorder=2)
+ax1.scatter(point_indices, position_error, c=COLOR_ERROR, s=SCATTER_SIZE, 
+           alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5, zorder=3)
 # ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
 ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
