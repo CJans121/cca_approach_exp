@@ -140,6 +140,10 @@ Visualization Manager:
             Show Axes: false
             Show Trail: false
             Value: true
+          base_footprint:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
           base_link:
             Alpha: 1
             Show Axes: false
@@ -149,6 +153,18 @@ Visualization Manager:
             Show Axes: false
             Show Trail: false
             Value: true
+          body_or:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
+          body_x:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
+          body_y:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
           front_left_hip:
             Alpha: 1
             Show Axes: false
@@ -217,25 +233,6 @@ Visualization Manager:
             Show Trail: false
             Value: true
           rear_right_upper_leg:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          rl_kit_gxp_interface:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          rl_kit_jetson_housing_box:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          rl_kit_reference_frame:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-          rl_kit_wire_housing_box:
             Alpha: 1
             Show Axes: false
             Show Trail: false
@@ -347,6 +344,10 @@ Visualization Manager:
             Show Axes: false
             Show Trail: false
             Value: true
+          base_footprint:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
           base_link:
             Alpha: 1
             Show Axes: false
@@ -356,6 +357,18 @@ Visualization Manager:
             Show Axes: false
             Show Trail: false
             Value: true
+          body_or:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
+          body_x:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
+          body_y:
+            Alpha: 1
+            Show Axes: false
+            Show Trail: false
           front_left_hip:
             Alpha: 1
             Show Axes: false
@@ -428,25 +441,6 @@ Visualization Manager:
             Show Axes: false
             Show Trail: false
             Value: true
-          rl_kit_gxp_interface:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          rl_kit_jetson_housing_box:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
-          rl_kit_reference_frame:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-          rl_kit_wire_housing_box:
-            Alpha: 1
-            Show Axes: false
-            Show Trail: false
-            Value: true
         Robot Alpha: 1
         Show Robot Collision: false
         Show Robot Visual: true
@@ -462,12 +456,12 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /cca_ee_cartesian_trajectory
+        Value: /spot/cca_ros_val_and_viz
       Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: body
+    Fixed Frame: base_footprint
     Frame Rate: 30
   Name: root
   Tools:

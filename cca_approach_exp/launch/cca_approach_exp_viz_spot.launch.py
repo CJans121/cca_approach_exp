@@ -54,7 +54,7 @@ def generate_robot_description_content():
         DeclareLaunchArgument('kinematic_model',
             description='The kinematic model to use for the Spot description',
             choices=['none', 'body_assist', 'mobile_manipulation'],
-            default_value='none'),
+            default_value='mobile_manipulation'),
 
         DeclareLaunchArgument('use_proprietary_meshes',
             description='Whether to use proprietary meshes',
@@ -109,21 +109,21 @@ def generate_robot_description_semantic_content():
 
     return robot_description_semantic_content
 
-def extract_cca_ros_viz_setup_params():
+def extract_cca_ros_val_and_viz_setup_params():
     """
     Extracts cca-visualization-related parameters for the robot from the specified yaml file
 
     Returns:
-        - cca_ros_viz_setup_params: List of parameters such as joint_states_topic, planning_group, etc. specified in the cca_<robot>_ros_viz_setup.yaml file in the cca_<robot> package
+        - cca_ros_val_and_viz_setup_params: List of parameters such as joint_states_topic, planning_group, etc. specified in the cca_<robot>_ros_viz_setup.yaml file in the cca_<robot> package
     """
 
-    cca_ros_viz_setup_params = os.path.join(
+    cca_ros_val_and_viz_setup_params = os.path.join(
         get_package_share_directory('cca_spot'),
         'config',
-        'cca_spot_ros_viz_setup.yaml'
+        'cca_spot_description.yaml'
         )
 
-    return cca_ros_viz_setup_params
+    return cca_ros_val_and_viz_setup_params
 
 def generate_launch_description():
 
@@ -132,7 +132,7 @@ def generate_launch_description():
         DeclareLaunchArgument('kinematic_model',
                             description='The kinematic model to use for the Spot description',
                             choices=['none', 'body_assist', 'mobile_manipulation'],
-                            default_value='none'),
+                            default_value='mobile_manipulation'),
         DeclareLaunchArgument(
             "use_sim_time",
             default_value="false",
@@ -149,7 +149,7 @@ def generate_launch_description():
     rviz_config_path = os.path.join(
         get_package_share_directory("cca_approach_exp"),
         "rviz",
-        "viz.rviz"
+        "spot_viz.rviz"
     )
 
     (
@@ -157,7 +157,7 @@ def generate_launch_description():
         description_launch_args,
     ) = generate_robot_description_content()
     robot_description_semantic_content = generate_robot_description_semantic_content()
-    cca_ros_viz_setup_params = extract_cca_ros_viz_setup_params()
+    cca_ros_val_and_viz_setup_params = extract_cca_ros_val_and_viz_setup_params()
 
     robot_description = {"robot_description": robot_description_content}
     robot_description_semantic = {
@@ -188,11 +188,11 @@ def generate_launch_description():
                 ),
             ]
         ),
-            # Launch cca_ros_viz node
+            # Launch cca_ros_val_and_viz node
                 Node(
-                    package="cca_ros_viz",
-                    executable="cca_ros_viz_node",
-                    name="cca_ros_viz",
+                    package="cca_ros_val_and_viz",
+                    executable="cca_ros_val_and_viz_node",
+                    name="cca_ros_val_and_viz",
                     output="screen",
                     parameters=[
                         # moveit_config.robot_description,
@@ -200,7 +200,7 @@ def generate_launch_description():
                         # moveit_config.robot_description_kinematics,
                         robot_description,
                         robot_description_semantic,
-                        cca_ros_viz_setup_params,
+                        cca_ros_val_and_viz_setup_params,
                         use_sim_time,
                     ],
                     remappings=[
@@ -208,7 +208,7 @@ def generate_launch_description():
                         ('/robot_description', '/spot_moveit/robot_description'),
                         ('/robot_description_semantic', '/spot_moveit/robot_description_semantic'),
                         ('/robot_description_kinematics', '/spot_moveit/robot_description_kinematics'),
-                        # Add other remaps if needed
+                        ("/cca_ros_val_and_viz", "/spot/cca_ros_val_and_viz"),
                     ],
                 ),
     ])

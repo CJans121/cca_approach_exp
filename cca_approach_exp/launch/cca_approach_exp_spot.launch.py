@@ -16,7 +16,7 @@ def generate_launch_description():
         DeclareLaunchArgument('kinematic_model',
                             description='The kinematic model to use for the Spot description',
                             choices=['none', 'body_assist', 'mobile_manipulation'],
-                            default_value='none')
+                            default_value='mobile_manipulation'),
     ]
 
     xacro_args = get_accessories_from_env()
@@ -30,7 +30,7 @@ def generate_launch_description():
     cca_spot_ros_setup = os.path.join(
         get_package_share_directory('cca_spot'),
         'config',
-        'cca_spot_ros_setup.yaml'
+        'cca_spot_description.yaml'
     )
 
     return LaunchDescription([
@@ -52,6 +52,9 @@ def generate_launch_description():
                         moveit_config.robot_description_semantic,
                         moveit_config.robot_description_kinematics,
                         cca_spot_ros_setup,
+                    ],
+                    remappings=[
+                        ("/cca_ros_val_and_viz", "/spot/cca_ros_val_and_viz"),
                     ],
                 )
             ]
