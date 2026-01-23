@@ -5,8 +5,14 @@
 # to visualize the trajectories and errors. It also plots joint states for the actual trajectory.
 # Usage: python task_data_plotter.py --planning_group <planning_group>
 # Example: python task_data_plotter.py --planning_group mobile_body_and_arm
-# Note: In the code block highlighted below, for predicted joint trajectory plot, timstamps are reconstructed based on known time deltas
-#       since the CSV files only contain integer second timestamps (losing decimal precision). In the future this reconstruction may not be necessary
+# Note on generalizability of this script: 
+#       There are two ad-hoc implements in this script for specific experiments to ensure correct functionality. In the future, remove them for generalization
+#       and for plug-and-play use with other experiments.
+#       1) Title suffix adjustment for door-closing whole-body control experiments (Marked as Ad-hoc block 1)
+#       For general use, just remove this block.
+#       2) Predicted trajectory timestamp reconstruction based on known time deltas for specific experiments (Marked as Ad-hoc block 2)
+#       For predicted joint trajectory plot, timstamps are reconstructed based on known time deltas since the CSV files in these experiments 
+#       only contain integer second timestamps (losing decimal precision). In the future this reconstruction may not be necessary
 #       since the robot_state_recorder bug losing decimal precision is fixed as of 2026-01. To use the timestamps directly from the CSV files, 
 #       replace the reconstructed timestamp codeblock with: pred_timestamps_sec = (df_pred['Timestamp'].values
 ##########################################################################
@@ -21,6 +27,8 @@ import re
  
 # Whether to plot actual or predicted joint states
 JOINT_PLOT_TYPE = 'predicted'  # Options: 'predicted' or 'actual'
+# Whether to add title suffix to plots
+ADD_TITLE = True
 
 # Font size constants
 FONT_SIZE_INCREMENT = 4
@@ -68,15 +76,24 @@ if args.planning_group!='mobile_body_and_arm' and args.planning_group!='arm':
     exit(1)
 planning_group = args.planning_group
 
-# Get current directory name to figure out fig title and filename suffixes
+# Get current directory name to figure out filename suffixes and fig title 
 cwd_name = os.path.basename(os.getcwd())
 cwd_name = re.sub(r'\d+$', '', cwd_name)   # remove trailing numbers
 exp_name = cwd_name.replace('_', ' ').title()
-FIG_TITLE_SUFFIX = " - " + exp_name
 FILENAME_PREFIX = exp_name.replace(' - ', ' ').replace(' ', '_').lower() + "_" + planning_group + "_"
+FIG_TITLE_SUFFIX = " - " + exp_name
 
-# Whether to add title suffix
-add_title = False
+# For better readability for door-closing whole-body control experiments
+# -----------------------------------------------
+# Ad-hoc block 1
+# -----------------------------------------------
+if cwd_name == 'door_closing_wbc':
+    FIG_TITLE_SUFFIX = FIG_TITLE_SUFFIX[:-4] # remove trailing ' Wbc'
+    if planning_group == 'mobile_body_and_arm':
+        FIG_TITLE_SUFFIX += " (Whole Body)"
+    elif planning_group == 'arm':
+        FIG_TITLE_SUFFIX += " (Arm Only)"
+# -----------------------------------------------
 
 # Read the CSV files
 act_file = [f for f in os.listdir('.') if f.startswith(f'act_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
@@ -185,7 +202,7 @@ for fig_num in plt.get_fignums():
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
-if add_title:
+if ADD_TITLE:
     ax1.set_title('Position Error' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Save plot
@@ -217,7 +234,7 @@ for fig_num in plt.get_fignums():
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
-if add_title:
+if ADD_TITLE:
     ax2.set_title('XY Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Save plot
@@ -249,7 +266,7 @@ for fig_num in plt.get_fignums():
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
-if add_title:
+if ADD_TITLE:
     ax3.set_title('XZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Save plot
@@ -281,7 +298,7 @@ for fig_num in plt.get_fignums():
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
-if add_title:
+if ADD_TITLE:
     ax4.set_title('YZ Plane View' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Save plot
@@ -325,7 +342,9 @@ act_timestamps_sec = (act_timestamps_ns - act_timestamps_ns[0]) / 1e9  # Convert
 
 # For predicted trajectory - reconstruct timestamps from known time deltas -- time deltas gotten from Github history
 # The timestamps in the CSV only have integer seconds (lost decimal precision)
-#-----------------------------------------------
+# -----------------------------------------------
+# Ad-hoc block 2
+# -----------------------------------------------
 if len(df_pred) > 1:
     # Determine time delta based on directory name and planning group
     is_valve_turn = (cwd_name == 'valve_turn')
@@ -373,13 +392,11 @@ if planning_group == 'mobile_body_and_arm':
     joints_to_plot = body_joints + arm_joints
     labels_to_plot = body_labels + arm_labels
     colors_to_plot = body_colors + arm_colors
-    title = 'Actual Joint States Trajectory (Mobile Base + Arm)'
     ncols = 3
 else:  # planning_group == 'arm'
     joints_to_plot = arm_joints
     labels_to_plot = arm_labels
     colors_to_plot = arm_colors
-    title = 'Actual Arm Joint States Trajectory'
     ncols = 2
 
 # Joint states plot
@@ -427,8 +444,8 @@ for fig_num in plt.get_fignums():
         for label in ax.get_xticklabels() + ax.get_yticklabels():
             label.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
-if add_title:
-    ax5.set_title('Actual Joint States' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
+if ADD_TITLE:
+    ax5.set_title('Joint States' + FIG_TITLE_SUFFIX, fontsize=TITLE_FONTSIZE, fontweight=TITLE_FONTWEIGHT, pad=10)
 
 plt.tight_layout()
 plt.savefig(f'{FILENAME_PREFIX}joint_states.png', dpi=300, bbox_inches='tight')
