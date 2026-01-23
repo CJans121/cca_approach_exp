@@ -5,6 +5,10 @@
 # to visualize the trajectories and errors. It also plots joint states for the actual trajectory.
 # Usage: python task_data_plotter.py --planning_group <planning_group>
 # Example: python task_data_plotter.py --planning_group mobile_body_and_arm
+# Note: In the code block highlighted below, for predicted joint trajectory plot, timstamps are reconstructed based on known time deltas
+#       since the CSV files only contain integer second timestamps (losing decimal precision). In the future this reconstruction may not be necessary
+#       since the robot_state_recorder bug losing decimal precision is fixed as of 2026-01. To use the timestamps directly from the CSV files, 
+#       replace the reconstructed timestamp codeblock with: pred_timestamps_sec = (df_pred['Timestamp'].values
 ##########################################################################
 
 import pandas as pd
@@ -15,6 +19,9 @@ import argparse
 import os
 import re
  
+# Whether to plot actual or predicted joint states
+JOINT_PLOT_TYPE = 'predicted'  # Options: 'predicted' or 'actual'
+
 # Font size constants
 FONT_SIZE_INCREMENT = 4
 TITLE_FONTSIZE = 16 + FONT_SIZE_INCREMENT
@@ -313,8 +320,53 @@ body_colors = ['#1f77b4', '#ff7f0e', '#2ca02c']
 arm_colors = ['#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
 
 # Convert timestamps to seconds (relative to first timestamp)
-timestamps_ns = df_act['Timestamp'].values
-timestamps_sec = (timestamps_ns - timestamps_ns[0]) / 1e9  # Convert nanoseconds to seconds
+act_timestamps_ns = df_act['Timestamp'].values
+act_timestamps_sec = (act_timestamps_ns - act_timestamps_ns[0]) / 1e9  # Convert nanoseconds to seconds
+
+# For predicted trajectory - reconstruct timestamps from known time deltas -- time deltas gotten from Github history
+# The timestamps in the CSV only have integer seconds (lost decimal precision)
+#-----------------------------------------------
+if len(df_pred) > 1:
+    # Determine time delta based on directory name and planning group
+    is_valve_turn = (cwd_name == 'valve_turn')
+    is_known_exp = cwd_name in ['door_closing_wbc', 'cabinet_opening', 'drawer_closing', 'drawer_opening']
+    
+    if is_known_exp:
+        if planning_group == 'arm':
+            time_delta = 0.2
+        elif planning_group == 'mobile_body_and_arm':
+            time_delta = 0.3
+        else:
+            raise ValueError("Invalid planning group and predicted traj. time delta cannot be determined.")
+        
+        # Create timestamps: 0, time_delta, 2*time_delta, ...
+        pred_timestamps_sec = np.arange(len(df_pred)) * time_delta
+    elif is_valve_turn:
+        # For valve_turn directories
+        if planning_group == 'mobile_body_and_arm':
+            # Constant 0.3 time delta for all points
+            pred_timestamps_sec = np.arange(len(df_pred)) * 0.3
+        elif planning_group == 'arm':
+            # First 20 points: 0.1 time delta, remaining points: 0.2 time delta
+            num_points = len(df_pred)
+            pred_timestamps_sec = np.zeros(num_points)
+            
+            # First 20 points (or all if fewer than 20): 0, 0.1, 0.2, ..., 1.9
+            first_segment_size = min(20, num_points)
+            pred_timestamps_sec[:first_segment_size] = np.arange(first_segment_size) * 0.1
+            
+            # Remaining points continue from last timestamp with 0.2 delta
+            if num_points > 20:
+                last_time = pred_timestamps_sec[19]  # Time at 20th point (index 19)
+                remaining_points = num_points - 20
+                pred_timestamps_sec[20:] = last_time + (np.arange(1, remaining_points + 1) * 0.2)
+        else:
+            raise ValueError("Invalid planning group and predicted traj. time delta cannot be determined.")
+    else:
+        raise ValueError("Predicted trajectory time delta cannot be determined for this experiment directory.")
+else:
+    pred_timestamps_sec = np.array([0])
+#-----------------------------------------------
 
 # Determine which joints to plot based on planning group
 if planning_group == 'mobile_body_and_arm':
@@ -335,8 +387,17 @@ fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 ax5 = fig5.add_subplot(221, facecolor=AXES_FACECOLOR)
 
 # Plot each joint
+if JOINT_PLOT_TYPE == 'predicted':
+    timestamps_sec = pred_timestamps_sec
+    df_to_use = df_pred
+elif JOINT_PLOT_TYPE == 'actual':
+    timestamps_sec = act_timestamps_sec
+    df_to_use = df_act
+else:
+    raise ValueError("JOINT_PLOT_TYPE must be either 'predicted' or 'actual'")
+
 for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
-    joint_data = df_act[joint].values
+    joint_data = df_to_use[joint].values
     
     # Unwrap body_or_vision to handle angle discontinuities
     if joint == 'body_or_vision':
