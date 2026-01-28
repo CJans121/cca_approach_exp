@@ -22,5 +22,5 @@ def save_frame_at_timestamp(video_path, output_path, seconds):
 
     cap.release()
 
-# Usage: Save frame at 5.5 seconds as a PNG
-save_frame_at_timestamp("drawer_closing_wbc.mov", "drawer_closing_wbc_start.png", 5)
+# Usage: Save frame at specified seconds timestamp as a PNG
+save_frame_at_timestamp("drawer_closing_wbc.mov", "drawer_closing_wbc_start.png", 0.0)
