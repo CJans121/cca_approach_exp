@@ -16,6 +16,26 @@ experiments=(
 # Planning groups to process
 planning_groups=("arm" "mobile_body_and_arm")
 
+# "Dictionary" of trim settings per experiment
+declare -A act_trim_start
+declare -A act_trim_end
+
+# Configure trims per experiment (edit here)
+act_trim_start[door_closing_wbc]=0
+act_trim_end[door_closing_wbc]=0
+
+act_trim_start[cabinet_opening]=0
+act_trim_end[cabinet_opening]=0
+
+act_trim_start[drawer_closing]=0
+act_trim_end[drawer_closing]=0
+
+act_trim_start[drawer_opening]=0
+act_trim_end[drawer_opening]=0
+
+act_trim_start[valve_turn]=0
+act_trim_end[valve_turn]=0
+
 echo "Starting batch plotting for all experiments..."
 echo "=============================================="
 
@@ -25,9 +45,13 @@ echo "Created/verified plots directory"
 
 # Loop through each experiment directory
 for exp in "${experiments[@]}"; do
+    # Get trim values for this experiment (default to 0 if not set)
+    act_trim_start_val="${act_trim_start[$exp]:-0}"
+    act_trim_end_val="${act_trim_end[$exp]:-0}"
+
     if [ -d "$exp" ]; then
         echo ""
-        echo "Processing: $exp"
+        echo "Processing: $exp (trim_act_data=${act_trim_start_val} ${act_trim_end_val})"
         cd "$exp"
         
         # Try each planning group
@@ -39,7 +63,7 @@ for exp in "${experiments[@]}"; do
             if [ -n "$act_file" ] && [ -n "$pred_file" ]; then
                 echo "  Running with planning_group: $pg"
                 # Run without displaying plots (use matplotlib Agg backend)
-                MPLBACKEND=Agg python3 ../task_data_plotter.py --planning_group "$pg"
+                MPLBACKEND=Agg python3 ../task_data_plotter.py --planning_group "$pg" --trim_act_data "$act_trim_start_val" "$act_trim_end_val"
                 
                 if [ $? -eq 0 ]; then
                     # Move generated plots to the plots directory

@@ -15,6 +15,12 @@
 #       only contain integer second timestamps (losing decimal precision). In the future this reconstruction may not be necessary
 #       since the robot_state_recorder bug losing decimal precision is fixed as of 2026-01. To use the timestamps directly from the CSV files, 
 #       replace the reconstructed timestamp codeblock with: planned_timestamps_sec = (df_planned['Timestamp'].values
+# Note on actual data trimming:
+#       Because, the actual data collection may last beyond planned trajectory execution and there can be irrelevant noise in data collection, the script automatically 
+#       trims the actual trajectory to start and end at the points closest to the first and last points of the planned trajectory, respectively. 
+#       This ensures a fair comparison between the two trajectories. Additionally, optionally, before this automatic trimming happens users can trimming lengths from the 
+#       start and end of the actual trajectory using the --trim_act_data command line argument. This is useful if manual trimming is needed before automatic trimming.
+#       In the future, during data collection, it is highly recommended to ensure correct timestamps in the planned and actual data files to facilitate point correspondence.
 ##########################################################################
 
 import pandas as pd
@@ -68,13 +74,24 @@ AXES_FACECOLOR = '#f8f9fa'  # Light gray background
 # Parse command line arguments
 parser = argparse.ArgumentParser(description='Plot End-Effector Trajectories from CSV files.')
 parser.add_argument('--planning_group', type=str, default='', help='Specify the planning group to use (e.g., mobile_body_and_arm_robot_and_gripper or arm_robot_and_gripper)')
+parser.add_argument('--trim_act_data', type=int, nargs=2, metavar=('ACT_START_TRIM_LENGTH', 'ACT_END_TRIM_LENGTH'), default=None, help='How many points to trim from the start and end of the actual data [act_start_trim_length, act_end_trim_length]. Example: --trim_act_data 10 2')
 args = parser.parse_args()
 
+# Validate args
+# planning_group
 if args.planning_group!='mobile_body_and_arm' and args.planning_group!='arm':
     # throw error and exit
     print("Error: planning_group argument must be either 'mobile_body_and_arm' or 'arm'")
     exit(1)
 planning_group = args.planning_group
+
+# trim_act_data
+if args.trim_act_data is not None:
+    if len(args.trim_act_data) != 2:
+        raise ValueError(f"--trim_act_data expects 2 integers, got {len(args.trim_act_data)}")
+    act_start_trim, act_end_trim = args.trim_act_data
+    if act_start_trim < 0 or act_end_trim < 0:
+        raise ValueError(f"Invalid --trim_act_data {args.trim_act_data}: values must be non-negative.")
 
 # Get current directory name to figure out filename suffixes and fig title 
 cwd_name = os.path.basename(os.getcwd())
@@ -100,6 +117,27 @@ act_file = [f for f in os.listdir('.') if f.startswith(f'act_tf_and_joint_states
 planned_file = [f for f in os.listdir('.') if f.startswith(f'pred_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
 df_act = pd.read_csv(act_file)
 df_planned = pd.read_csv(planned_file)
+
+# ----------------------------------------------------
+# Manual trimming of actual data by trim lengths
+# ----------------------------------------------------
+if args.trim_act_data is not None:
+    act_start_trim, act_end_trim = args.trim_act_data
+    n_act = len(df_act)
+
+    if act_start_trim + act_end_trim >= n_act:
+        raise ValueError(
+            f"Invalid --trim_act_data {args.trim_act_data}: "
+            f"start_trim + end_trim must be < number of actual samples ({n_act})."
+        )
+
+    start_idx = act_start_trim
+    end_idx = n_act - act_end_trim  # slice end is exclusive
+
+    print(f"\nTrimming actual trajectory by lengths: "
+          f"start={act_start_trim}, end={act_end_trim} (total samples={n_act})")
+    print(f"Keeping indices [{start_idx}, {end_idx - 1}] (0-based, inclusive)")
+    df_act = df_act.iloc[start_idx:end_idx].reset_index(drop=True)
 
 # Extract Planned EE position coordinates (do this first)
 x_planned = df_planned['Pred EE x'].values
@@ -392,12 +430,10 @@ if planning_group == 'mobile_body_and_arm':
     joints_to_plot = body_joints + arm_joints
     labels_to_plot = body_labels + arm_labels
     colors_to_plot = body_colors + arm_colors
-    ncols = 3
 else:  # planning_group == 'arm'
     joints_to_plot = arm_joints
     labels_to_plot = arm_labels
     colors_to_plot = arm_colors
-    ncols = 2
 
 # Joint states plot
 fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
