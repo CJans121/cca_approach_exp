@@ -1,6 +1,6 @@
 ##########################################################################
 # Author: Crasun Jans
-# Description: This script reads actual and predicted end-effector trajectory data for the specified planning group from CSV files,
+# Description: This script reads actual and planned end-effector trajectory data for the specified planning group from CSV files,
 # computes error metrics using an interpolated distance method, and generates various plots
 # to visualize the trajectories and errors. It also plots joint states for the actual trajectory.
 # Usage: python task_data_plotter.py --planning_group <planning_group>
@@ -10,11 +10,11 @@
 #       and for plug-and-play use with other experiments.
 #       1) Title suffix adjustment for door-closing whole-body control experiments (Marked as Ad-hoc block 1)
 #       For general use, just remove this block.
-#       2) Predicted trajectory timestamp reconstruction based on known time deltas for specific experiments (Marked as Ad-hoc block 2)
-#       For predicted joint trajectory plot, timstamps are reconstructed based on known time deltas since the CSV files in these experiments 
+#       2) Planned trajectory timestamp reconstruction based on known time deltas for specific experiments (Marked as Ad-hoc block 2)
+#       For planned joint trajectory plot, timstamps are reconstructed based on known time deltas since the CSV files in these experiments 
 #       only contain integer second timestamps (losing decimal precision). In the future this reconstruction may not be necessary
 #       since the robot_state_recorder bug losing decimal precision is fixed as of 2026-01. To use the timestamps directly from the CSV files, 
-#       replace the reconstructed timestamp codeblock with: pred_timestamps_sec = (df_pred['Timestamp'].values
+#       replace the reconstructed timestamp codeblock with: planned_timestamps_sec = (df_planned['Timestamp'].values
 ##########################################################################
 
 import pandas as pd
@@ -25,8 +25,8 @@ import argparse
 import os
 import re
  
-# Whether to plot actual or predicted joint states
-JOINT_PLOT_TYPE = 'predicted'  # Options: 'predicted' or 'actual'
+# Whether to plot actual or planned joint states
+JOINT_PLOT_TYPE = 'planned'  # Options: 'planned' or 'actual'
 # Whether to add title suffix to plots
 ADD_TITLE = True
 
@@ -97,14 +97,14 @@ if cwd_name == 'door_closing_wbc':
 
 # Read the CSV files
 act_file = [f for f in os.listdir('.') if f.startswith(f'act_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
-pred_file = [f for f in os.listdir('.') if f.startswith(f'pred_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
+planned_file = [f for f in os.listdir('.') if f.startswith(f'pred_tf_and_joint_states_data_{planning_group}_robot_and_gripper_') and f.endswith('.csv')][0]
 df_act = pd.read_csv(act_file)
-df_pred = pd.read_csv(pred_file)
+df_planned = pd.read_csv(planned_file)
 
-# Extract Predicted EE position coordinates (do this first)
-x_pred = df_pred['Pred EE x'].values
-y_pred = df_pred['Pred EE y'].values
-z_pred = df_pred['Pred EE z'].values
+# Extract Planned EE position coordinates (do this first)
+x_planned = df_planned['Pred EE x'].values
+y_planned = df_planned['Pred EE y'].values
+z_planned = df_planned['Pred EE z'].values
 
 # Extract Actual EE position coordinates
 x_act_full = df_act['Act EE x'].values
@@ -113,15 +113,15 @@ z_act_full = df_act['Act EE z'].values
 
 # Stack coordinates for distance calculations
 L1_full = np.column_stack([x_act_full, y_act_full, z_act_full])  # Full actual trajectory
-L2 = np.column_stack([x_pred, y_pred, z_pred])  # Predicted trajectory
+L2 = np.column_stack([x_planned, y_planned, z_planned])  # Planned trajectory
 
-# Find the actual trajectory points corresponding to first and last predicted points
-first_pred_point = L2[0, :]
-last_pred_point = L2[-1, :]
+# Find the actual trajectory points corresponding to first and last planned points
+first_planned_point = L2[0, :]
+last_planned_point = L2[-1, :]
 
-# Calculate distances from all actual points to first and last predicted points
-distances_to_first = np.sqrt(np.sum((L1_full - first_pred_point)**2, axis=1))
-distances_to_last = np.sqrt(np.sum((L1_full - last_pred_point)**2, axis=1))
+# Calculate distances from all actual points to first and last planned points
+distances_to_first = np.sqrt(np.sum((L1_full - first_planned_point)**2, axis=1))
+distances_to_last = np.sqrt(np.sum((L1_full - last_planned_point)**2, axis=1))
 
 # Find closest actual points
 first_actual_idx = np.argmin(distances_to_first)
@@ -183,7 +183,7 @@ ax1.plot(point_indices, position_error, '-', color=COLOR_ERROR, linewidth=LINE_W
 ax1.scatter(point_indices, position_error, c=COLOR_ERROR, s=SCATTER_SIZE, 
            alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5, zorder=3)
 # ax1.fill_between(point_indices, 0, position_error, alpha=0.3, color=COLOR_ERROR)
-ax1.set_xlabel('Predicted Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
+ax1.set_xlabel('Planned Trajectory Point Index', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.set_ylabel('EE Trajectory Error (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
@@ -215,9 +215,9 @@ ax2 = fig2.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax2.scatter(x_act, y_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax2.plot(x_act, y_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
-ax2.scatter(x_pred, y_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
-           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
-ax2.plot(x_pred, y_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax2.scatter(x_planned, y_planned, c=df_planned['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Planned', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax2.plot(x_planned, y_planned, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax2.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax2.set_ylabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax2.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
@@ -247,9 +247,9 @@ ax3 = fig3.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax3.scatter(x_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax3.plot(x_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
-ax3.scatter(x_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
-           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
-ax3.plot(x_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax3.scatter(x_planned, z_planned, c=df_planned['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Planned', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax3.plot(x_planned, z_planned, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax3.set_xlabel('X Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax3.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax3.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
@@ -279,9 +279,9 @@ ax4 = fig4.add_subplot(221, facecolor=AXES_FACECOLOR)
 ax4.scatter(y_act, z_act, c=df_act['Timestamp'].values, cmap=CMAP_ACTUAL, s=SCATTER_SIZE, 
            label='Actual', alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5)
 ax4.plot(y_act, z_act, color=COLOR_ACTUAL, alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
-ax4.scatter(y_pred, z_pred, c=df_pred['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
-           label='Predicted', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
-ax4.plot(y_pred, z_pred, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
+ax4.scatter(y_planned, z_planned, c=df_planned['Timestamp'], cmap=CMAP_PREDICTED, s=SCATTER_SIZE, 
+           label='Planned', alpha=ALPHA_SCATTER, marker='^', edgecolors='black', linewidth=0.5)
+ax4.plot(y_planned, z_planned, color=COLOR_PREDICTED, linestyle='--', alpha=ALPHA_LINE, linewidth=LINE_WIDTH)
 ax4.set_xlabel('Y Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax4.set_ylabel('Z Position (m)', fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax4.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
@@ -314,12 +314,12 @@ print(f"Z range: [{z_act.min():.4f}, {z_act.max():.4f}] m")
 print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_act)**2 + np.diff(y_act)**2 + np.diff(z_act)**2)):.4f} m")
 print(f"Number of trajectory points: {len(df_act)}")
 
-print("\nPredicted Trajectory:")
-print(f"X range: [{x_pred.min():.4f}, {x_pred.max():.4f}] m")
-print(f"Y range: [{y_pred.min():.4f}, {y_pred.max():.4f}] m")
-print(f"Z range: [{z_pred.min():.4f}, {z_pred.max():.4f}] m")
-print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_pred)**2 + np.diff(y_pred)**2 + np.diff(z_pred)**2)):.4f} m")
-print(f"Number of trajectory points: {len(df_pred)}")
+print("\nPlanned Trajectory:")
+print(f"X range: [{x_planned.min():.4f}, {x_planned.max():.4f}] m")
+print(f"Y range: [{y_planned.min():.4f}, {y_planned.max():.4f}] m")
+print(f"Z range: [{z_planned.min():.4f}, {z_planned.max():.4f}] m")
+print(f"Total distance traveled: {np.sum(np.sqrt(np.diff(x_planned)**2 + np.diff(y_planned)**2 + np.diff(z_planned)**2)):.4f} m")
+print(f"Number of trajectory points: {len(df_planned)}")
 
 # Plot joint states from actual trajectory (trimmed)
 # Define joint state columns based on planning group
@@ -340,12 +340,12 @@ arm_colors = ['#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
 act_timestamps_ns = df_act['Timestamp'].values
 act_timestamps_sec = (act_timestamps_ns - act_timestamps_ns[0]) / 1e9  # Convert nanoseconds to seconds
 
-# For predicted trajectory - reconstruct timestamps from known time deltas -- time deltas gotten from Github history
+# For planned trajectory - reconstruct timestamps from known time deltas -- time deltas gotten from Github history
 # The timestamps in the CSV only have integer seconds (lost decimal precision)
 # -----------------------------------------------
 # Ad-hoc block 2
 # -----------------------------------------------
-if len(df_pred) > 1:
+if len(df_planned) > 1:
     # Determine time delta based on directory name and planning group
     is_valve_turn = (cwd_name == 'valve_turn')
     is_known_exp = cwd_name in ['door_closing_wbc', 'cabinet_opening', 'drawer_closing', 'drawer_opening']
@@ -356,35 +356,35 @@ if len(df_pred) > 1:
         elif planning_group == 'mobile_body_and_arm':
             time_delta = 0.3
         else:
-            raise ValueError("Invalid planning group and predicted traj. time delta cannot be determined.")
+            raise ValueError("Invalid planning group and planned traj. time delta cannot be determined.")
         
         # Create timestamps: 0, time_delta, 2*time_delta, ...
-        pred_timestamps_sec = np.arange(len(df_pred)) * time_delta
+        planned_timestamps_sec = np.arange(len(df_planned)) * time_delta
     elif is_valve_turn:
         # For valve_turn directories
         if planning_group == 'mobile_body_and_arm':
             # Constant 0.3 time delta for all points
-            pred_timestamps_sec = np.arange(len(df_pred)) * 0.3
+            planned_timestamps_sec = np.arange(len(df_planned)) * 0.3
         elif planning_group == 'arm':
             # First 20 points: 0.1 time delta, remaining points: 0.2 time delta
-            num_points = len(df_pred)
-            pred_timestamps_sec = np.zeros(num_points)
+            num_points = len(df_planned)
+            planned_timestamps_sec = np.zeros(num_points)
             
             # First 20 points (or all if fewer than 20): 0, 0.1, 0.2, ..., 1.9
             first_segment_size = min(20, num_points)
-            pred_timestamps_sec[:first_segment_size] = np.arange(first_segment_size) * 0.1
+            planned_timestamps_sec[:first_segment_size] = np.arange(first_segment_size) * 0.1
             
             # Remaining points continue from last timestamp with 0.2 delta
             if num_points > 20:
-                last_time = pred_timestamps_sec[19]  # Time at 20th point (index 19)
+                last_time = planned_timestamps_sec[19]  # Time at 20th point (index 19)
                 remaining_points = num_points - 20
-                pred_timestamps_sec[20:] = last_time + (np.arange(1, remaining_points + 1) * 0.2)
+                planned_timestamps_sec[20:] = last_time + (np.arange(1, remaining_points + 1) * 0.2)
         else:
-            raise ValueError("Invalid planning group and predicted traj. time delta cannot be determined.")
+            raise ValueError("Invalid planning group and planned traj. time delta cannot be determined.")
     else:
-        raise ValueError("Predicted trajectory time delta cannot be determined for this experiment directory.")
+        raise ValueError("Planned trajectory time delta cannot be determined for this experiment directory.")
 else:
-    pred_timestamps_sec = np.array([0])
+    planned_timestamps_sec = np.array([0])
 #-----------------------------------------------
 
 # Determine which joints to plot based on planning group
@@ -404,14 +404,14 @@ fig5 = plt.figure(figsize=(14, 11), facecolor=FIGURE_FACECOLOR)
 ax5 = fig5.add_subplot(221, facecolor=AXES_FACECOLOR)
 
 # Plot each joint
-if JOINT_PLOT_TYPE == 'predicted':
-    timestamps_sec = pred_timestamps_sec
-    df_to_use = df_pred
+if JOINT_PLOT_TYPE == 'planned':
+    timestamps_sec = planned_timestamps_sec
+    df_to_use = df_planned
 elif JOINT_PLOT_TYPE == 'actual':
     timestamps_sec = act_timestamps_sec
     df_to_use = df_act
 else:
-    raise ValueError("JOINT_PLOT_TYPE must be either 'predicted' or 'actual'")
+    raise ValueError("JOINT_PLOT_TYPE must be either 'planned' or 'actual'")
 
 for joint, label, color in zip(joints_to_plot, labels_to_plot, colors_to_plot):
     joint_data = df_to_use[joint].values
