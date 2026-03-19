@@ -455,13 +455,9 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
     const auto [base_id, approach_gamma] = CCA_ABLATION
         ? parseCcaPlannerId(planner_id)
         : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
-
-    // Set the approach gamma
-    cca_req.planner_config.approach_gamma = approach_gamma;  
     
     if (base_id == "CCA_DEFAULT"){
         cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
-        cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     }
     else {
         const double epsilon = 1e-5;
@@ -472,7 +468,6 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
         cca_req.task_description.affordance_info.axis = rand_axis;
         cca_req.task_description.affordance_info.location = rand_location;
         cca_req.task_description.goal.affordance = epsilon;
-        cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     
         if (base_id == "CCA_ROT"){
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
@@ -489,6 +484,11 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
     	    throw std::runtime_error("Unknown CCA planner ID: " + base_id);
     	}
     }
+   
+    // Set parameters common to all CCA variants
+    cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
+    cca_req.task_description.approach_gamma = approach_gamma;  
+
     return cca_req;
 }
 
