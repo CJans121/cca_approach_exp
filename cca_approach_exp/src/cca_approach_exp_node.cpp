@@ -47,6 +47,28 @@ const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
 const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
 
+// Parameters for CCA ablation
+const bool CCA_ABLATION = true; // If true, runs each CCA variant with different approach gammas
+const double DEFAULT_APPROACH_GAMMA = 1.0; // Default approach gamma used if not doing ablation
+const std::vector<double> APPROACH_GAMMAS = {0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0};
+
+// Expand CCA planner IDs with gamma suffixes; pass non-CCA IDs through unchanged
+std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector<std::string> &ids, const std::vector<double> &gammas) {
+    std::vector<std::string> expanded;
+    for (const auto &id : ids) {
+        if (id.starts_with("CCA")) {
+            for (double g : gammas)
+                expanded.push_back(id + "_g" + std::to_string(g));
+        } else {
+            expanded.push_back(id);
+        }
+    }
+    return expanded;
+}
+const std::vector<std::string> EXPANDED_PLANNER_IDS = CCA_ABLATION
+    ? expandCcaPlannerIDsWithApproachGammas(PLANNER_IDS, APPROACH_GAMMAS)
+    : PLANNER_IDS;
+
 // Robot-agnostic parameters
 // Visualization
 const bool VISUALIZE = true;
@@ -409,13 +431,35 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
     }
 }
 
+// Function to parse the CCA planner ID (e.g. CCA_ROT_g0.001000) and extract the base ID and approach gamma. 
+// If the planner ID doesn't have the expected format, throws an error.
+std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
+{
+    const std::string marker = "_g";
+    auto pos = planner_id.rfind(marker);
+    if (pos == std::string::npos)
+        throw std::runtime_error("CCA planner ID missing gamma suffix: " + planner_id);
+    std::string base = planner_id.substr(0, pos);
+    double gamma = std::stod(planner_id.substr(pos + marker.size()));
+    return {base, gamma};
+}
+
+// Function to get a CCA planning request with common parameters set, and variant-specific parameters set based on the planner ID
 cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id)
 {
     cca_ros::PlanningRequest cca_req; // Function output
     cca_req.planner_config.ik_max_itr = 10000; // Keeping it high for Cartesian-style planning
     cca_req.planning_group = PLANNING_GROUP;
+
+    // Parse the planner ID to determine the CCA variant and approach gamma (if doing ablation)
+    const auto [base_id, approach_gamma] = CCA_ABLATION
+        ? parseCcaPlannerId(planner_id)
+        : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
+
+    // Set the approach gamma
+    cca_req.planner_config.approach_gamma = approach_gamma;  
     
-    if (planner_id == "CCA_DEFAULT"){
+    if (base_id == "CCA_DEFAULT"){
         cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
         cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     }
@@ -430,19 +474,19 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id
         cca_req.task_description.goal.affordance = epsilon;
         cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
     
-        if (planner_id == "CCA_ROT"){
+        if (base_id == "CCA_ROT"){
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
         }
-        else if (planner_id == "CCA_TRANS"){
+        else if (base_id == "CCA_TRANS"){
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
             cca_req.task_description.affordance_info.location = Eigen::Vector3d::Zero(); // Doesn't matter for pure translation
         }
-        else if (planner_id == "CCA_SCREW"){
+        else if (base_id == "CCA_SCREW"){
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
             cca_req.task_description.affordance_info.pitch = epsilon;
         }
     	else {
-    	    throw std::runtime_error("Unknown CCA planner ID: " + planner_id);
+    	    throw std::runtime_error("Unknown CCA planner ID: " + base_id);
     	}
     }
     return cca_req;
@@ -543,25 +587,25 @@ int main(int argc, char **argv)
     std::ofstream csv(CSV_OUTPUT_PATH);
     csv << std::fixed << std::setprecision(10);   // Lock in 10 decimals
     writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
-    writeCSVHeader(csv, PLANNER_IDS);
+    writeCSVHeader(csv, EXPANDED_PLANNER_IDS);
 
     // Storage for all metrics
-    std::vector<std::vector<PlanningMetrics>> all_planner_metrics(PLANNER_IDS.size());
-    std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(PLANNER_IDS.size());
+    std::vector<std::vector<PlanningMetrics>> all_planner_metrics(EXPANDED_PLANNER_IDS.size());
+    std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(EXPANDED_PLANNER_IDS.size());
     for (auto &metrics_vec : all_planner_metrics)
     {
         metrics_vec.resize(poses.size());
     }
 
     RCLCPP_INFO(node->get_logger(), "Starting planning for %zu randomly-sampled poses with %zu planners", poses.size(),
-                PLANNER_IDS.size());
+                EXPANDED_PLANNER_IDS.size());
 
     // Main planning loop
     for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
     {
         const auto &pose = poses[pose_idx];
         std::vector<PlanningMetrics> current_pose_metrics;
-        current_pose_metrics.reserve(PLANNER_IDS.size());
+        current_pose_metrics.reserve(EXPANDED_PLANNER_IDS.size());
 
         // Visualize current pose
         if (VISUALIZE) {
@@ -572,7 +616,7 @@ int main(int argc, char **argv)
         // Test each planner
         size_t planner_idx = 0;
         bool common_success = true;
-        for (const auto &planner_id : PLANNER_IDS)
+        for (const auto &planner_id : EXPANDED_PLANNER_IDS)
         {
             PlanningMetrics metrics;
 	    metrics.success_info.success = false;
@@ -665,7 +709,7 @@ int main(int argc, char **argv)
 
         // Store common success planner metrics
 	if (common_success){
-    	    for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
+    	    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
     	    {
     	        common_success_planner_metrics[planner_idx].push_back(all_planner_metrics[planner_idx][pose_idx]);
     	    }
@@ -685,7 +729,7 @@ int main(int argc, char **argv)
     // Compute and write aggregate metrics
     std::vector<AggregateMetrics> aggregate_metrics; // Central tendencies across all successful plans for that planner
     std::vector<AggregateMetrics> common_success_aggregate_metrics; // Central tendencies across common successful plans for that planner. Common success across all planners.
-    for (size_t planner_idx = 0; planner_idx < PLANNER_IDS.size(); ++planner_idx)
+    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
     {
         auto agg_rates = computeAggregateRates(all_planner_metrics[planner_idx], poses.size());
         auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx]);
@@ -703,7 +747,7 @@ int main(int argc, char **argv)
 	common_success_aggregate_metrics.push_back(common_success_agg);
 
         RCLCPP_INFO(node->get_logger(), "%s - Overall Success Rate: %.2f%%, Avg Planning Time Across Commonly Successful Cases: %.3fs",
-                    PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0, common_success_agg.central_tendencies.avg_planning_time);
+                    EXPANDED_PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0, common_success_agg.central_tendencies.avg_planning_time);
     }
 
     writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
@@ -714,7 +758,7 @@ int main(int argc, char **argv)
     std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
     summary_csv << std::fixed << std::setprecision(10);   // Lock in 10 decimals
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
-    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, PLANNER_IDS); // Central tendencies across common successful plans for that planner. Common success across all planners.
+    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS); // Central tendencies across common successful plans for that planner. Common success across all planners.
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
 
