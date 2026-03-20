@@ -45,7 +45,8 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
-const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
+// const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
+const std::vector<std::string> PLANNER_IDS = {"CCA_ROT"}; // From the robot moveit_config package, ompl_planning.yaml
 
 // Parameters for CCA ablation
 const bool CCA_ABLATION = true; // If true, runs each CCA variant with different approach gammas
@@ -94,8 +95,10 @@ const bool EXECUTE_MOTION = false;
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
-const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv";
-const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv";
+const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY = 0.5; // Minimum success rate for a planner to be considered in the threshold summary
+const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv"; // Detailed metrics for all planners and all poses
+const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv"; // Considers all planners regardless of success rate
+const std::string THRESHOLD_SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_threshold_summary.csv"; // Only considers planners that meet the SUCCESS_RATE_THRESHOLD_FOR_SUMMARY
 // =================================
 
 // Struct to hold success info for a single planning request
@@ -409,8 +412,9 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
 
 // Function to write aggregate summary to CSV
 void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
-                             const std::vector<std::string> &planner_names)
+                             const std::vector<std::string> &planner_names, size_t common_success_pose_count, size_t total_poses)
 {
+    csv << "Common-success pose count: " << common_success_pose_count << "/" << total_poses << "\n";
     csv << "planner,success_rate,success_rate_inc_partial,validation_failure_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
            "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
@@ -431,6 +435,14 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
     }
 }
 
+// Function to write aggregate summary to CSV considering planners that meet a minimum success-rate threshold
+void writeThresholdAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
+                            const std::vector<std::string> &planner_names, size_t common_success_pose_count, size_t total_poses,
+			    double threshold)
+{
+    csv << "Summary considers planners with success rate >= " << threshold << "\n";
+    writeAggregateSummary(csv, agg_list, planner_names, common_success_pose_count, total_poses); // Reuse existing writer
+}
 // Function to parse the CCA planner ID (e.g. CCA_ROT_g0.001000) and extract the base ID and approach gamma. 
 // If the planner ID doesn't have the expected format, throws an error.
 std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
@@ -750,6 +762,44 @@ int main(int argc, char **argv)
                     EXPANDED_PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0, common_success_agg.central_tendencies.avg_planning_time);
     }
 
+    // From all_planner_metrics filter planning metrics with common success such that the planners meet a minimum success rate threshold
+    std::vector<std::vector<PlanningMetrics>> filtered_all_planner_metrics(EXPANDED_PLANNER_IDS.size()); 
+    const bool any_planner_qualifies = std::any_of(aggregate_metrics.begin(), aggregate_metrics.end(),
+        [](const AggregateMetrics &m) { return m.rates.success_rate >= SUCCESS_RATE_THRESHOLD_FOR_SUMMARY; });
+    if (any_planner_qualifies) // Ensure at least one planner meets the threshold before attempting to filter
+    {
+        for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
+        {
+            bool common_success = true;
+            for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
+            {
+                if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY) continue;
+                if (!all_planner_metrics[i][pose_idx].success_info.success)
+                {
+                    common_success = false;
+                    break;
+                }
+            }
+            if (common_success)
+                for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
+                    filtered_all_planner_metrics[i].push_back(all_planner_metrics[i][pose_idx]);
+        }
+    }
+
+    // Compute aggregate metrics using planners that meet a minimum success rate threshold and have common successful cases across those planners.
+    std::vector<AggregateMetrics> threshold_aggregate_metrics; 
+    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
+    {
+        AggregateMetrics filtered_agg;
+        filtered_agg.rates = aggregate_metrics[planner_idx].rates; // For rates, it makes sense to look across all (unfiltered) cases
+        filtered_agg.central_tendencies = computeAggregateCentralTendencies(filtered_all_planner_metrics[planner_idx]);
+        threshold_aggregate_metrics.push_back(filtered_agg);
+    }
+
+    // Capture common success count for summary
+    const size_t threshold_common_success_pose_count = filtered_all_planner_metrics.empty() ? 0
+                            : filtered_all_planner_metrics.front().size();
+
     writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
@@ -758,9 +808,19 @@ int main(int argc, char **argv)
     std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
     summary_csv << std::fixed << std::setprecision(10);   // Lock in 10 decimals
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
-    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS); // Central tendencies across common successful plans for that planner. Common success across all planners.
+    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS, common_success_pose_count, NUM_VALID_POSES);
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
+
+
+    // Write aggregate summary considering only planners that meet a minimum success-rate threshold
+    std::ofstream threshold_summary_csv(THRESHOLD_SUMMARY_CSV_OUTPUT_PATH);
+    threshold_summary_csv << std::fixed << std::setprecision(10);
+    writeCSVStartStateRow(threshold_summary_csv, start_state, PLANNING_GROUP);
+    writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, EXPANDED_PLANNER_IDS,
+                          threshold_common_success_pose_count, NUM_VALID_POSES, SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
+    threshold_summary_csv.close();
+    RCLCPP_INFO(node->get_logger(), "Done. Wrote threshold summary to %s", THRESHOLD_SUMMARY_CSV_OUTPUT_PATH.c_str());
 
     rclcpp::shutdown();
     return 0;
