@@ -1,5 +1,6 @@
 #include <Eigen/Geometry>
 #include <affordance_util/affordance_util.hpp>
+#include <algorithm>
 #include <cc_affordance_planner/cc_affordance_planner.hpp>
 #include <cc_affordance_planner/cc_affordance_planner_interface.hpp>
 #include <cca_ros/cca_ros.hpp>
@@ -7,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <iomanip>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
@@ -17,8 +19,6 @@
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <thread>
-#include <algorithm>
-#include <iomanip>
 
 // ========== Parameters ==========
 // Robot-dependent parameters
@@ -29,11 +29,11 @@
 // const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 // const std::string MOVEIT_NAMESPACE = "/spot_moveit";
 // const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7; // Stale: Were used when the box was sampled in ref frame, not in ee frame as now
-// const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;// Stale: Were used when the box was sampled in ref frame
+// const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7; // Stale: Were used when the box was sampled in ref frame, not in ee
+// frame as now const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;// Stale: Were used when the box was sampled in ref frame
 // const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6; // Stale: Were used when the box was sampled in ref frame
-// const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
-
+// const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT",
+// "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
 
 // Kinova Gen3 7Dof
 const std::string PLANNING_GROUP = "manipulator";
@@ -45,35 +45,42 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
-// const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS", "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
+// const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
+// "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS",
+// "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
 const std::vector<std::string> PLANNER_IDS = {"CCA_ROT"}; // From the robot moveit_config package, ompl_planning.yaml
 
 // Parameters for CCA ablation
-const bool CCA_ABLATION = true; // If true, runs each CCA variant with different approach gammas
+const bool CCA_ABLATION = true;            // If true, runs each CCA variant with different approach gammas
 const double DEFAULT_APPROACH_GAMMA = 1.0; // Default approach gamma used if not doing ablation
 const std::vector<double> APPROACH_GAMMAS = {0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0};
 
 // Expand CCA planner IDs with gamma suffixes; pass non-CCA IDs through unchanged
-std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector<std::string> &ids, const std::vector<double> &gammas) {
+std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector<std::string> &ids,
+                                                               const std::vector<double> &gammas)
+{
     std::vector<std::string> expanded;
-    for (const auto &id : ids) {
-        if (id.starts_with("CCA")) {
+    for (const auto &id : ids)
+    {
+        if (id.starts_with("CCA"))
+        {
             for (double g : gammas)
                 expanded.push_back(id + "_g" + std::to_string(g));
-        } else {
+        }
+        else
+        {
             expanded.push_back(id);
         }
     }
     return expanded;
 }
-const std::vector<std::string> EXPANDED_PLANNER_IDS = CCA_ABLATION
-    ? expandCcaPlannerIDsWithApproachGammas(PLANNER_IDS, APPROACH_GAMMAS)
-    : PLANNER_IDS;
+const std::vector<std::string> EXPANDED_PLANNER_IDS =
+    CCA_ABLATION ? expandCcaPlannerIDsWithApproachGammas(PLANNER_IDS, APPROACH_GAMMAS) : PLANNER_IDS;
 
 // Robot-agnostic parameters
 // Visualization
 const bool VISUALIZE = true;
-const double EXEC_TO_VIZ_SCALE = 2.5; // For move_group-generated trajectories
+const double EXEC_TO_VIZ_SCALE = 2.5;      // For move_group-generated trajectories
 const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
 const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
 
@@ -95,16 +102,22 @@ const bool EXECUTE_MOTION = false;
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
-const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY = 0.5; // Minimum success rate for a planner to be considered in the threshold summary
+const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
+    0.5; // Minimum success rate for a planner to be considered in the threshold summary
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv"; // Detailed metrics for all planners and all poses
-const std::string SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_summary.csv"; // Considers all planners regardless of success rate
-const std::string THRESHOLD_SUMMARY_CSV_OUTPUT_PATH = "/tmp/planner_metrics_threshold_summary.csv"; // Only considers planners that meet the SUCCESS_RATE_THRESHOLD_FOR_SUMMARY
+const std::string SUMMARY_CSV_OUTPUT_PATH =
+    "/tmp/planner_metrics_summary.csv"; // Considers all planners regardless of success rate
+const std::string THRESHOLD_SUMMARY_CSV_OUTPUT_PATH =
+    "/tmp/planner_metrics_threshold_summary.csv"; // Only considers planners that meet the
+                                                  // SUCCESS_RATE_THRESHOLD_FOR_SUMMARY
 // =================================
 
 // Struct to hold success info for a single planning request
-struct SuccessInfo{
+struct SuccessInfo
+{
     bool success = false;
-    bool partial_success = false; // Specific to CCA, indicates traj was partially successful within CCA_PARTIAL_SUCCESS_TOLERANCE
+    bool partial_success =
+        false; // Specific to CCA, indicates traj was partially successful within CCA_PARTIAL_SUCCESS_TOLERANCE
     bool validation_failure = false; // Specific to CCA, indicates traj failed joint limits or collision checking
 };
 
@@ -127,7 +140,7 @@ struct AggregateRates
 {
     double success_rate = 0.0;
     double success_rate_inc_partial = 0.0; // Specific to CCA, includes partial successes
-    double validation_failure_rate = 0.0; // Specific to CCA, of the fails, how many were due to validation failure
+    double validation_failure_rate = 0.0;  // Specific to CCA, of the fails, how many were due to validation failure
 };
 
 // Struct to hold aggregate central tendencies across multiple poses
@@ -196,13 +209,13 @@ class CcaSpot : public cca_ros::CcaRos
 };
 
 // Function to compute metrics from a trajectory
-void computeMetricsFromTrajectory(
-    const moveit_msgs::msg::RobotTrajectory &robot_traj,
-    const std::shared_ptr<moveit::planning_interface::MoveGroupInterface> &move_group_ptr,
-    const geometry_msgs::msg::Pose &target_pose, PlanningMetrics& metrics)
+void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot_traj,
+                                  const std::shared_ptr<moveit::planning_interface::MoveGroupInterface> &move_group_ptr,
+                                  const geometry_msgs::msg::Pose &target_pose, PlanningMetrics &metrics)
 {
-    if (!metrics.success_info.success){
-        return ; // Nothing more to compute
+    if (!metrics.success_info.success)
+    {
+        return; // Nothing more to compute
     }
 
     // Calculate metrics that are relevant on success
@@ -234,24 +247,25 @@ void computeMetricsFromTrajectory(
 AggregateRates computeAggregateRates(const std::vector<PlanningMetrics> &all_metrics, size_t total_poses)
 {
     AggregateRates agg;
-    
+
     int success_count = 0;
     int success_count_inc_partial = 0;
     int validation_failure_count = 0;
 
     for (const auto &m : all_metrics)
     {
-	if (m.success_info.success || m.success_info.partial_success){
-	    ++success_count_inc_partial;
+        if (m.success_info.success || m.success_info.partial_success)
+        {
+            ++success_count_inc_partial;
             if (m.success_info.success)
             {
                 ++success_count;
             }
-	} else if (m.success_info.validation_failure)
-	{
-	    ++validation_failure_count;
-	}
-
+        }
+        else if (m.success_info.validation_failure)
+        {
+            ++validation_failure_count;
+        }
     }
 
     const double nof_failure = static_cast<double>(total_poses) - static_cast<double>(success_count_inc_partial);
@@ -266,7 +280,7 @@ AggregateRates computeAggregateRates(const std::vector<PlanningMetrics> &all_met
 AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<PlanningMetrics> &all_metrics)
 {
     AggregateCentralTendencies agg;
-    
+
     std::vector<size_t> point_counts;
     double total_planning_time = 0.0;
     double total_joint_length = 0.0;
@@ -320,8 +334,7 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
 }
 
 // Function to write the start-state row to CSV
-void writeCSVStartStateRow(std::ofstream &csv,
-                           const moveit::core::RobotStatePtr &start_state,
+void writeCSVStartStateRow(std::ofstream &csv, const moveit::core::RobotStatePtr &start_state,
                            const std::string &planning_group)
 {
     csv << "Start State";
@@ -334,7 +347,7 @@ void writeCSVStartStateRow(std::ofstream &csv,
 
         for (size_t i = 0; i < joint_names.size(); ++i)
         {
-            csv << " | " <<joint_names[i] << ": " << joint_values[i];
+            csv << " | " << joint_names[i] << ": " << joint_values[i];
         }
     }
     csv << "\n";
@@ -344,7 +357,7 @@ void writeCSVStartStateRow(std::ofstream &csv,
 void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_names)
 {
     csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw";
-    
+
     for (const auto &name : planner_names)
     {
         csv << "," << name << "_success"
@@ -359,7 +372,9 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_
             << "," << name << "_final_position_error"
             << "," << name << "_final_orientation_error";
     }
-    csv << "," << "common_success" << "\n";
+    csv << ","
+        << "common_success"
+        << "\n";
 }
 
 // Function to write metrics for a single pose to CSV
@@ -367,22 +382,14 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
                  const std::vector<PlanningMetrics> &metrics_list, bool common_success)
 {
     csv << pose_idx << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
-        << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << ","
-        << pose.orientation.w;
+        << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w;
 
     for (const auto &m : metrics_list)
     {
-        csv << "," << (m.success_info.success ? 1 : 0) 
-            << "," << (m.success_info.partial_success ? 1 : 0) 
-            << "," << (m.success_info.validation_failure ? 1 : 0) 
-            << "," << m.planning_time 
-            << "," << m.num_points 
-            << "," << m.joint_length
-            << "," << m.cartesian_length_pos 
-            << "," << m.cartesian_length_or 
-            << "," << m.max_joint_delta
-            << "," << m.final_position_error 
-            << "," << m.final_orientation_error;
+        csv << "," << (m.success_info.success ? 1 : 0) << "," << (m.success_info.partial_success ? 1 : 0) << ","
+            << (m.success_info.validation_failure ? 1 : 0) << "," << m.planning_time << "," << m.num_points << ","
+            << m.joint_length << "," << m.cartesian_length_pos << "," << m.cartesian_length_or << ","
+            << m.max_joint_delta << "," << m.final_position_error << "," << m.final_orientation_error;
     }
     csv << "," << (common_success ? 1 : 0) << "\n";
 }
@@ -391,45 +398,39 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
 void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list)
 {
     csv << "AGGREGATES,,,,,,,";
-    
+
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
         const auto &agg = agg_list[i];
-        csv << "," << agg.rates.success_rate 
-            << "," << agg.rates.success_rate_inc_partial
-            << "," << agg.rates.validation_failure_rate
-            << "," << agg.central_tendencies.avg_planning_time 
-            << "," << agg.central_tendencies.median_num_points
-            << "," << agg.central_tendencies.avg_joint_length 
-            << "," << agg.central_tendencies.avg_cartesian_length_pos
-            << "," << agg.central_tendencies.avg_cartesian_length_or 
-            << "," << agg.central_tendencies.avg_max_joint_delta
-            << "," << agg.central_tendencies.avg_final_position_error 
-            << "," << agg.central_tendencies.avg_final_orientation_error;
+        csv << "," << agg.rates.success_rate << "," << agg.rates.success_rate_inc_partial << ","
+            << agg.rates.validation_failure_rate << "," << agg.central_tendencies.avg_planning_time << ","
+            << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
+            << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
+            << "," << agg.central_tendencies.avg_max_joint_delta << ","
+            << agg.central_tendencies.avg_final_position_error << ","
+            << agg.central_tendencies.avg_final_orientation_error;
     }
-    csv << "," << "\n"; // <- comma placeholder for unused common success column
+    csv << ","
+        << "\n"; // <- comma placeholder for unused common success column
 }
 
 // Function to write aggregate summary to CSV
 void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
-                             const std::vector<std::string> &planner_names, size_t common_success_pose_count, size_t total_poses)
+                           const std::vector<std::string> &planner_names, size_t common_success_pose_count,
+                           size_t total_poses)
 {
     csv << "Common-success pose count: " << common_success_pose_count << "/" << total_poses << "\n";
-    csv << "planner,success_rate,success_rate_inc_partial,validation_failure_rate,avg_planning_time,median_num_points,avg_joint_length,avg_cartesian_length_pos,"
+    csv << "planner,success_rate,success_rate_inc_partial,validation_failure_rate,avg_planning_time,median_num_points,"
+           "avg_joint_length,avg_cartesian_length_pos,"
            "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
         const auto &agg = agg_list[i];
-        csv << planner_names[i] << ","
-            << agg.rates.success_rate << ","
-            << agg.rates.success_rate_inc_partial << ","
-            << agg.rates.validation_failure_rate << ","
-            << agg.central_tendencies.avg_planning_time << ","
-            << agg.central_tendencies.median_num_points << ","
-            << agg.central_tendencies.avg_joint_length << ","
-            << agg.central_tendencies.avg_cartesian_length_pos << ","
-            << agg.central_tendencies.avg_cartesian_length_or << ","
-            << agg.central_tendencies.avg_max_joint_delta << ","
+        csv << planner_names[i] << "," << agg.rates.success_rate << "," << agg.rates.success_rate_inc_partial << ","
+            << agg.rates.validation_failure_rate << "," << agg.central_tendencies.avg_planning_time << ","
+            << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
+            << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
+            << "," << agg.central_tendencies.avg_max_joint_delta << ","
             << agg.central_tendencies.avg_final_position_error << ","
             << agg.central_tendencies.avg_final_orientation_error << "\n";
     }
@@ -437,13 +438,14 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
 
 // Function to write aggregate summary to CSV considering planners that meet a minimum success-rate threshold
 void writeThresholdAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list,
-                            const std::vector<std::string> &planner_names, size_t common_success_pose_count, size_t total_poses,
-			    double threshold)
+                                    const std::vector<std::string> &planner_names, size_t common_success_pose_count,
+                                    size_t total_poses, double threshold)
 {
     csv << "Summary considers planners with success rate >= " << threshold << "\n";
-    writeAggregateSummary(csv, agg_list, planner_names, common_success_pose_count, total_poses); // Reuse existing writer
+    writeAggregateSummary(csv, agg_list, planner_names, common_success_pose_count,
+                          total_poses); // Reuse existing writer
 }
-// Function to parse the CCA planner ID (e.g. CCA_ROT_g0.001000) and extract the base ID and approach gamma. 
+// Function to parse the CCA planner ID (e.g. CCA_ROT_g0.001000) and extract the base ID and approach gamma.
 // If the planner ID doesn't have the expected format, throws an error.
 std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
 {
@@ -456,50 +458,60 @@ std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
     return {base, gamma};
 }
 
-// Function to get a CCA planning request with common parameters set, and variant-specific parameters set based on the planner ID
-cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string& planner_id)
+// Function to get a CCA planning request with common parameters set, and variant-specific parameters set based on the
+// planner ID
+cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id)
 {
-    cca_ros::PlanningRequest cca_req; // Function output
+    cca_ros::PlanningRequest cca_req;          // Function output
     cca_req.planner_config.ik_max_itr = 10000; // Keeping it high for Cartesian-style planning
     cca_req.planning_group = PLANNING_GROUP;
 
     // Parse the planner ID to determine the CCA variant and approach gamma (if doing ablation)
-    const auto [base_id, approach_gamma] = CCA_ABLATION
-        ? parseCcaPlannerId(planner_id)
-        : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
-    
-    if (base_id == "CCA_DEFAULT"){
-        cca_req.task_description = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
+    const auto [base_id, approach_gamma] =
+        CCA_ABLATION ? parseCcaPlannerId(planner_id) : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
+
+    if (base_id == "CCA_DEFAULT")
+    {
+        cca_req.task_description =
+            cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::CARTESIAN_GOAL);
     }
-    else {
+    else
+    {
         const double epsilon = 1e-5;
         const Eigen::Vector3d rand_axis = Eigen::Vector3d(1.0, 1.0, 1.0).normalized(); // Arbitrary axis
-        const Eigen::Vector3d rand_location = Eigen::Vector3d(1.0, 1.0, 1.0); // Arbitrary location
-        cca_req.task_description.motion_type = cc_affordance_planner::MotionType::APPROACH; // Cartesian planning is a special case of approach
-        cca_req.task_description.vir_screw_order = affordance_util::VirtualScrewOrder::NONE; // No extra EE orientation freedom
+        const Eigen::Vector3d rand_location = Eigen::Vector3d(1.0, 1.0, 1.0);          // Arbitrary location
+        cca_req.task_description.motion_type =
+            cc_affordance_planner::MotionType::APPROACH; // Cartesian planning is a special case of approach
+        cca_req.task_description.vir_screw_order =
+            affordance_util::VirtualScrewOrder::NONE; // No extra EE orientation freedom
         cca_req.task_description.affordance_info.axis = rand_axis;
         cca_req.task_description.affordance_info.location = rand_location;
         cca_req.task_description.goal.affordance = epsilon;
-    
-        if (base_id == "CCA_ROT"){
+
+        if (base_id == "CCA_ROT")
+        {
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::ROTATION;
         }
-        else if (base_id == "CCA_TRANS"){
+        else if (base_id == "CCA_TRANS")
+        {
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
-            cca_req.task_description.affordance_info.location = Eigen::Vector3d::Zero(); // Doesn't matter for pure translation
+            cca_req.task_description.affordance_info.location =
+                Eigen::Vector3d::Zero(); // Doesn't matter for pure translation
         }
-        else if (base_id == "CCA_SCREW"){
+        else if (base_id == "CCA_SCREW")
+        {
             cca_req.task_description.affordance_info.type = affordance_util::ScrewType::SCREW;
             cca_req.task_description.affordance_info.pitch = epsilon;
         }
-    	else {
-    	    throw std::runtime_error("Unknown CCA planner ID: " + base_id);
-    	}
+        else
+        {
+            throw std::runtime_error("Unknown CCA planner ID: " + base_id);
+        }
     }
-   
+
     // Set parameters common to all CCA variants
     cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
-    cca_req.task_description.approach_gamma = approach_gamma;  
+    cca_req.task_description.approach_gamma = approach_gamma;
 
     return cca_req;
 }
@@ -552,17 +564,16 @@ int main(int argc, char **argv)
 
     // Initialize RViz visual tools
     rviz_visual_tools::RvizVisualToolsPtr rviz_visual_tools_;
-    if (VISUALIZE) {
-        rviz_visual_tools_.reset(
-            new rviz_visual_tools::RvizVisualTools(BASE_FRAME, CCA_VIZ_MARKER_ARRAY_TOPIC, node));
+    if (VISUALIZE)
+    {
+        rviz_visual_tools_.reset(new rviz_visual_tools::RvizVisualTools(BASE_FRAME, CCA_VIZ_MARKER_ARRAY_TOPIC, node));
         rviz_visual_tools_->loadMarkerPub();
     }
 
     // Initialize MoveGroup
     moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, ROBOT_DESCRIPTION_TOPIC,
-                                                                                MOVEIT_NAMESPACE);
-    auto move_group_ptr =
-        std::make_shared<moveit::planning_interface::MoveGroupInterface>(node, move_group_options);
+                                                                               MOVEIT_NAMESPACE);
+    auto move_group_ptr = std::make_shared<moveit::planning_interface::MoveGroupInterface>(node, move_group_options);
     RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
     move_group_ptr->setEndEffectorLink(move_group_config.ee_link);
@@ -585,19 +596,20 @@ int main(int argc, char **argv)
     start_state->updateLinkTransforms();
     Eigen::Isometry3d T_rvt_pose_ref;
 
-    if (VISUALIZE) {
+    if (VISUALIZE)
+    {
         // Get transforms for visualization
         const Eigen::Isometry3d T_rvt_box_frame =
             motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
-        T_rvt_pose_ref =
-            motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME); 
+        T_rvt_pose_ref = motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME);
         publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
-        rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(BOX_VISUALIZATION_TIME_SECS)));// sleep for to show the box for a little bit
+        rclcpp::sleep_for(std::chrono::seconds(
+            static_cast<int>(BOX_VISUALIZATION_TIME_SECS))); // sleep for to show the box for a little bit
     }
 
     // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
-    csv << std::fixed << std::setprecision(10);   // Lock in 10 decimals
+    csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
     writeCSVHeader(csv, EXPANDED_PLANNER_IDS);
 
@@ -620,7 +632,8 @@ int main(int argc, char **argv)
         current_pose_metrics.reserve(EXPANDED_PLANNER_IDS.size());
 
         // Visualize current pose
-        if (VISUALIZE) {
+        if (VISUALIZE)
+        {
             rviz_visual_tools_->deleteAllMarkers();
             motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
         }
@@ -631,50 +644,52 @@ int main(int argc, char **argv)
         for (const auto &planner_id : EXPANDED_PLANNER_IDS)
         {
             PlanningMetrics metrics;
-	    metrics.success_info.success = false;
-	    metrics.success_info.partial_success = false;
-	    metrics.success_info.validation_failure = false;
+            metrics.success_info.success = false;
+            metrics.success_info.partial_success = false;
+            metrics.success_info.validation_failure = false;
             moveit_msgs::msg::RobotTrajectory robot_trajectory;
 
             if (planner_id.starts_with("CCA"))
             {
-		// Get CCA planning request depending on the CCA planner variant
-		cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+                // Get CCA planning request depending on the CCA planner variant
+                cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
 
                 // Specify the goal
                 Eigen::Isometry3d canonical_pose;
                 tf2::fromMsg(pose, canonical_pose);
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
-		// Call CCA planner
+                // Call CCA planner
                 auto cca_response = node->run(cca_req);
-                
-                metrics.success_info.success = cca_response.result.success && 
-                          cca_response.result.cca_result.trajectory_description == 
-                          cc_affordance_planner::TrajectoryDescription::FULL;
 
-		// See if there was partial success
+                metrics.success_info.success =
+                    cca_response.result.success && cca_response.result.cca_result.trajectory_description ==
+                                                       cc_affordance_planner::TrajectoryDescription::FULL;
+
+                // See if there was partial success
                 const int planned_pts = static_cast<int>(cca_response.result.cca_result.joint_trajectory.size());
                 const int missing = cca_req.task_description.trajectory_density - planned_pts;
-                metrics.success_info.partial_success =
-                    cca_response.result.success &&
-                    cca_response.result.cca_result.trajectory_description ==
-                        cc_affordance_planner::TrajectoryDescription::PARTIAL &&
-                    missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
+                metrics.success_info.partial_success = cca_response.result.success &&
+                                                       cca_response.result.cca_result.trajectory_description ==
+                                                           cc_affordance_planner::TrajectoryDescription::PARTIAL &&
+                                                       missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
 
+                metrics.success_info.validation_failure =
+                    cca_response.result.cca_result.success && !cca_response.result.success;
 
-		metrics.success_info.validation_failure = cca_response.result.cca_result.success && !cca_response.result.success;
-                
                 if (metrics.success_info.success)
                 {
-	  	    if (VISUALIZE) {
-                        rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(CCA_VISUALIZATION_TIME_SECS)));// sleep for trajectory visualization
+                    if (VISUALIZE)
+                    {
+                        rclcpp::sleep_for(std::chrono::seconds(
+                            static_cast<int>(CCA_VISUALIZATION_TIME_SECS))); // sleep for trajectory visualization
                     }
                     metrics.planning_time = cca_response.result.cca_result.planning_time.count() / 1e6;
                     robot_trajectory.joint_trajectory = cca_response.result.joint_trajectory.trajectory;
                 }
-		else {
-		    common_success = false;
+                else
+                {
+                    common_success = false;
                 }
             }
             else // MoveIt planners
@@ -689,15 +704,16 @@ int main(int argc, char **argv)
                 if (metrics.success_info.success)
                 {
                     // Sleep for visualization when debugging
-	  	    if (VISUALIZE) {
+                    if (VISUALIZE)
+                    {
                         const auto &traj = plan.trajectory_.joint_trajectory;
                         double exec_time =
                             traj.points.back().time_from_start.sec + traj.points.back().time_from_start.nanosec * 1e-9;
                         auto viz_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
                             std::chrono::duration<double>(exec_time / EXEC_TO_VIZ_SCALE));
                         rclcpp::sleep_for(viz_time);
-		    }
-                    
+                    }
+
                     metrics.planning_time = plan.planning_time_;
                     robot_trajectory = plan.trajectory_;
 
@@ -706,26 +722,28 @@ int main(int argc, char **argv)
                         move_group_ptr->execute(plan);
                     }
                 }
-		else {
-		    common_success = false;
+                else
+                {
+                    common_success = false;
                 }
             }
 
             // Capture metrics here for all planners
             computeMetricsFromTrajectory(robot_trajectory, move_group_ptr, pose, metrics); // Returns metrics by ref
-            
+
             all_planner_metrics[planner_idx][pose_idx] = metrics;
             current_pose_metrics.push_back(metrics);
             ++planner_idx;
         }
 
         // Store common success planner metrics
-	if (common_success){
-    	    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
-    	    {
-    	        common_success_planner_metrics[planner_idx].push_back(all_planner_metrics[planner_idx][pose_idx]);
-    	    }
-	}
+        if (common_success)
+        {
+            for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
+            {
+                common_success_planner_metrics[planner_idx].push_back(all_planner_metrics[planner_idx][pose_idx]);
+            }
+        }
 
         // Write row to CSV
         writeCSVRow(csv, pose_idx, pose, current_pose_metrics, common_success);
@@ -734,38 +752,46 @@ int main(int argc, char **argv)
     }
 
     // Log number of commonly successful poses
-    const size_t common_success_pose_count = common_success_planner_metrics.empty() ? 0
-                                : common_success_planner_metrics.front().size();
+    const size_t common_success_pose_count =
+        common_success_planner_metrics.empty() ? 0 : common_success_planner_metrics.front().size();
     RCLCPP_INFO(node->get_logger(), "Common-success poses: %zu/%zu", common_success_pose_count, poses.size());
 
     // Compute and write aggregate metrics
     std::vector<AggregateMetrics> aggregate_metrics; // Central tendencies across all successful plans for that planner
-    std::vector<AggregateMetrics> common_success_aggregate_metrics; // Central tendencies across common successful plans for that planner. Common success across all planners.
+    std::vector<AggregateMetrics>
+        common_success_aggregate_metrics; // Central tendencies across common successful plans for that planner. Common
+                                          // success across all planners.
     for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
     {
         auto agg_rates = computeAggregateRates(all_planner_metrics[planner_idx], poses.size());
         auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx]);
-        auto common_success_agg_central_tendencies = computeAggregateCentralTendencies(common_success_planner_metrics[planner_idx]);
+        auto common_success_agg_central_tendencies =
+            computeAggregateCentralTendencies(common_success_planner_metrics[planner_idx]);
 
-	AggregateMetrics agg;
+        AggregateMetrics agg;
         agg.rates = agg_rates;
-	agg.central_tendencies = agg_central_tendencies;
+        agg.central_tendencies = agg_central_tendencies;
         aggregate_metrics.push_back(agg);
 
+        AggregateMetrics common_success_agg;
+        common_success_agg.rates = agg_rates; // For rates, it makes sense to look across all cases
+        common_success_agg.central_tendencies =
+            common_success_agg_central_tendencies; // Need to look at common success for apple-to-apple comparison
+        common_success_aggregate_metrics.push_back(common_success_agg);
 
-	AggregateMetrics common_success_agg;
-	common_success_agg.rates = agg_rates; // For rates, it makes sense to look across all cases
-        common_success_agg.central_tendencies = common_success_agg_central_tendencies; // Need to look at common success for apple-to-apple comparison
-	common_success_aggregate_metrics.push_back(common_success_agg);
-
-        RCLCPP_INFO(node->get_logger(), "%s - Overall Success Rate: %.2f%%, Avg Planning Time Across Commonly Successful Cases: %.3fs",
-                    EXPANDED_PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0, common_success_agg.central_tendencies.avg_planning_time);
+        RCLCPP_INFO(node->get_logger(),
+                    "%s - Overall Success Rate: %.2f%%, Avg Planning Time Across Commonly Successful Cases: %.3fs",
+                    EXPANDED_PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0,
+                    common_success_agg.central_tendencies.avg_planning_time);
     }
 
-    // From all_planner_metrics filter planning metrics with common success such that the planners meet a minimum success rate threshold
-    std::vector<std::vector<PlanningMetrics>> filtered_all_planner_metrics(EXPANDED_PLANNER_IDS.size()); 
-    const bool any_planner_qualifies = std::any_of(aggregate_metrics.begin(), aggregate_metrics.end(),
-        [](const AggregateMetrics &m) { return m.rates.success_rate >= SUCCESS_RATE_THRESHOLD_FOR_SUMMARY; });
+    // From all_planner_metrics filter planning metrics with common success such that the planners meet a minimum
+    // success rate threshold
+    std::vector<std::vector<PlanningMetrics>> filtered_all_planner_metrics(EXPANDED_PLANNER_IDS.size());
+    const bool any_planner_qualifies =
+        std::any_of(aggregate_metrics.begin(), aggregate_metrics.end(), [](const AggregateMetrics &m) {
+            return m.rates.success_rate >= SUCCESS_RATE_THRESHOLD_FOR_SUMMARY;
+        });
     if (any_planner_qualifies) // Ensure at least one planner meets the threshold before attempting to filter
     {
         for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
@@ -773,7 +799,8 @@ int main(int argc, char **argv)
             bool common_success = true;
             for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
             {
-                if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY) continue;
+                if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY)
+                    continue;
                 if (!all_planner_metrics[i][pose_idx].success_info.success)
                 {
                     common_success = false;
@@ -786,19 +813,21 @@ int main(int argc, char **argv)
         }
     }
 
-    // Compute aggregate metrics using planners that meet a minimum success rate threshold and have common successful cases across those planners.
-    std::vector<AggregateMetrics> threshold_aggregate_metrics; 
+    // Compute aggregate metrics using planners that meet a minimum success rate threshold and have common successful
+    // cases across those planners.
+    std::vector<AggregateMetrics> threshold_aggregate_metrics;
     for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
     {
         AggregateMetrics filtered_agg;
-        filtered_agg.rates = aggregate_metrics[planner_idx].rates; // For rates, it makes sense to look across all (unfiltered) cases
+        filtered_agg.rates =
+            aggregate_metrics[planner_idx].rates; // For rates, it makes sense to look across all (unfiltered) cases
         filtered_agg.central_tendencies = computeAggregateCentralTendencies(filtered_all_planner_metrics[planner_idx]);
         threshold_aggregate_metrics.push_back(filtered_agg);
     }
 
     // Capture common success count for summary
-    const size_t threshold_common_success_pose_count = filtered_all_planner_metrics.empty() ? 0
-                            : filtered_all_planner_metrics.front().size();
+    const size_t threshold_common_success_pose_count =
+        filtered_all_planner_metrics.empty() ? 0 : filtered_all_planner_metrics.front().size();
 
     writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
     csv.close();
@@ -806,19 +835,20 @@ int main(int argc, char **argv)
 
     // Write aggregate summary to separate file
     std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
-    summary_csv << std::fixed << std::setprecision(10);   // Lock in 10 decimals
+    summary_csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
-    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS, common_success_pose_count, NUM_VALID_POSES);
+    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS,
+                          common_success_pose_count, NUM_VALID_POSES);
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
-
 
     // Write aggregate summary considering only planners that meet a minimum success-rate threshold
     std::ofstream threshold_summary_csv(THRESHOLD_SUMMARY_CSV_OUTPUT_PATH);
     threshold_summary_csv << std::fixed << std::setprecision(10);
     writeCSVStartStateRow(threshold_summary_csv, start_state, PLANNING_GROUP);
     writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, EXPANDED_PLANNER_IDS,
-                          threshold_common_success_pose_count, NUM_VALID_POSES, SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
+                                   threshold_common_success_pose_count, NUM_VALID_POSES,
+                                   SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
     threshold_summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote threshold summary to %s", THRESHOLD_SUMMARY_CSV_OUTPUT_PATH.c_str());
 
