@@ -799,17 +799,23 @@ int main(int argc, char **argv)
             bool common_success = true;
             for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
             {
-                if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY)
-                    continue;
+                if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY){
+                    continue; // Skip planners that don't meet the threshold
+	        }
                 if (!all_planner_metrics[i][pose_idx].success_info.success)
                 {
                     common_success = false;
                     break;
                 }
             }
-            if (common_success)
+            if (common_success) // Found pose index where all planners within the success rate threshold have common success
                 for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
+                {
+                    if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY){ 
+			continue; // Skip planners that don't meet the threshold
+		    }
                     filtered_all_planner_metrics[i].push_back(all_planner_metrics[i][pose_idx]);
+                }
         }
     }
 
