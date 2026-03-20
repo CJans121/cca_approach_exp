@@ -23,32 +23,31 @@
 // ========== Parameters ==========
 // Robot-dependent parameters
 // Spot
-// const std::string PLANNING_GROUP = "arm";
-// const std::string EE_LINK = "arm0_tool0";
-// const std::string BASE_FRAME = "arm0_base_link";
-// const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
-// const std::string MOVEIT_NAMESPACE = "/spot_moveit";
-// const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// const double BOX_X_MIN = 0.1, BOX_X_MAX = 0.7; // Stale: Were used when the box was sampled in ref frame, not in ee
-// frame as now const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;// Stale: Were used when the box was sampled in ref frame
-// const double BOX_Z_MIN = 0.0, BOX_Z_MAX = 0.6; // Stale: Were used when the box was sampled in ref frame
+const std::string PLANNING_GROUP = "arm";
+const std::string EE_LINK = "arm0_tool0";
+const std::string BASE_FRAME = "arm0_base_link";
+const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
+const std::string MOVEIT_NAMESPACE = "/spot_moveit";
+const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 // const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT",
 // "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
 
 // Kinova Gen3 7Dof
-const std::string PLANNING_GROUP = "manipulator";
-const std::string EE_LINK = "end_effector_link";
-const std::string BASE_FRAME = "base_link";
-const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
-const std::string MOVEIT_NAMESPACE = "";
-const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
-const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
-const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
+// const std::string PLANNING_GROUP = "manipulator";
+// const std::string EE_LINK = "end_effector_link";
+// const std::string BASE_FRAME = "base_link";
+// const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
+// const std::string MOVEIT_NAMESPACE = "";
+// const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 // const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
 // "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS",
 // "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
 const std::vector<std::string> PLANNER_IDS = {"CCA_ROT"}; // From the robot moveit_config package, ompl_planning.yaml
+
+// Sampling box size centered at the tool
+const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
+const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
+const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
 
 // Parameters for CCA ablation
 const bool CCA_ABLATION = true;            // If true, runs each CCA variant with different approach gammas
