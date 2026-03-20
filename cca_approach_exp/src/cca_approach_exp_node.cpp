@@ -79,7 +79,7 @@ const std::vector<std::string> EXPANDED_PLANNER_IDS =
 
 // Robot-agnostic parameters
 // Visualization
-const bool VISUALIZE = true;
+const bool VISUALIZE = false;
 const double EXEC_TO_VIZ_SCALE = 2.5;      // For move_group-generated trajectories
 const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
 const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
