@@ -148,8 +148,8 @@ for fig_num in plt.get_fignums():
             lbl.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 plt.tight_layout()
-plt.savefig('gamma_success_rate.png', dpi=300, bbox_inches='tight')
-print("Plot saved to gamma_success_rate.png")
+plt.savefig('approach_gamma_success_rates.png', dpi=300, bbox_inches='tight')
+print("Plot saved to approach_gamma_success_rates.png")
 
 # -----------------------------------------------------------------------
 # Plot 2: Average Planning Time
@@ -264,7 +264,7 @@ for fig_num in plt.get_fignums():
             lbl.set_fontweight(TICK_LABEL_FONTWEIGHT)
 
 plt.tight_layout()
-plt.savefig('gamma_planning_time.png', dpi=300, bbox_inches='tight')
-print("Plot saved to gamma_planning_time.png")
+plt.savefig('approach_gamma_planning_times.png', dpi=300, bbox_inches='tight')
+print("Plot saved to approach_gamma_planning_times.png")
 
 plt.show()
