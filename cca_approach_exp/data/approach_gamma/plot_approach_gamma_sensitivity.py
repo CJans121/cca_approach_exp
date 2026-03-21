@@ -123,12 +123,12 @@ ax1.plot(gamma_kinova, success_kinova,
 ax1.scatter(gamma_kinova, success_kinova,
             c=COLOR_KINOVA_SUCCESS, s=SCATTER_SIZE,
             alpha=ALPHA_SCATTER, edgecolors='black', linewidth=0.5,
-            zorder=3, label='Kinova Gen3 7-DoF')
+            zorder=3, label='Kinova Gen3 (7-DoF)')
 
 ax1.set_xscale('log')
-ax1.set_xlabel(r'Approach Weighting Parameter $\gamma$',
+ax1.set_xlabel(r'Approach Weighting Parameter $\gamma$, m/rad',
                fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
-ax1.set_ylabel('Success Rate',
+ax1.set_ylabel('Average Success Rate',
                fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax1.tick_params(labelsize=TICK_LABEL_FONTSIZE)
 ax1.grid(True, alpha=GRID_ALPHA, linestyle=GRID_LINESTYLE, linewidth=GRID_LINEWIDTH)
@@ -137,7 +137,7 @@ ax1.spines['right'].set_visible(False)
 ax1.legend(fontsize=LEGEND_FONTSIZE, framealpha=0.9, edgecolor='black')
 
 if ADD_TITLE:
-    ax1.set_title('Success Rate', fontsize=TITLE_FONTSIZE,
+    ax1.set_title(r'$\gamma$ Sensitivity Study Success Rates', fontsize=TITLE_FONTSIZE,
                   fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Apply font weight to tick labels
@@ -204,7 +204,7 @@ ax2.text(x_min * 1.5, TIMEOUT_PLOT_VALUE * 1.02, 'Max Iterations Reached',
 
 ax2.set_xscale('log')
 ax2.set_ylim(0, Y_TOP)
-ax2.set_xlabel(r'Approach Weighting Parameter $\gamma$',
+ax2.set_xlabel(r'Approach Weighting Parameter $\gamma$, m/rad',
                fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
 ax2.set_ylabel('Average Planning Time (s)',
                fontsize=AXIS_LABEL_FONTSIZE, fontweight=AXIS_LABEL_FONTWEIGHT)
@@ -253,7 +253,7 @@ for y_edge in [y_lo_ax, y_hi_ax]:
                  clip_on=False, zorder=zo)
 
 if ADD_TITLE:
-    ax2.set_title('Average Planning Time', fontsize=TITLE_FONTSIZE,
+    ax2.set_title(r'$\gamma$ Sensitivity Study Planning Times', fontsize=TITLE_FONTSIZE,
                   fontweight=TITLE_FONTWEIGHT, pad=10)
 
 # Apply font weight to tick labels
