@@ -38,14 +38,17 @@ target_link_libraries(${PROJECT_NAME} affordance_util::affordance_util cc_afford
 # Specify ROS dependencies for the library
 ament_target_dependencies(${PROJECT_NAME} rclcpp behaviortree_cpp cca_ros cca_ros_behavior_util tf2_ros)
 
-# Specify the executable
+# Specify the executables
 add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
+add_executable(exp_planning_times src/exp_planning_times.cpp)
 
 # Specify ROS dependencies for the executable
 ament_target_dependencies(${PROJECT_NAME}_node rclcpp behaviortree_cpp cca_ros_behavior cca_ros_behavior_util nrg_utility_behaviors spot_behaviors)
+ament_target_dependencies(exp_planning_times rclcpp cca_ros)
 
 # Link the executable against this project's library
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME})
+target_link_libraries(exp_planning_times affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner)
 
 # Export the library target for visibility to other ROS packages
 ament_export_targets(${PROJECT_NAME} HAS_LIBRARY_TARGET)
@@ -66,6 +69,10 @@ install(TARGETS ${PROJECT_NAME}
 
 # Install the executables 
 install(TARGETS ${PROJECT_NAME}_node
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
+)
+
+install(TARGETS exp_planning_times
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 

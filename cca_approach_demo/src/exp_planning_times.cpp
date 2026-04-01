@@ -74,17 +74,17 @@ int main(int argc, char **argv)
     cca_ros::PlanningRequest approach_req                        = base_req;
     approach_req.time_step.robot                                 = APP_TRAJ_TIME_DELTA;
     approach_req.task_description                                = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::APPROACH);
-    approach_req.task_description.gripper_goal_type              = cc_affordance_planner::GripperGoalType::CONTINUOUS;
+    approach_req.task_description.gripper_goal_type              = affordance_util::GripperGoalType::CONTINUOUS;
     approach_req.task_description.trajectory_density             = APP_TRAJ_DENSITY;
     approach_req.task_description.affordance_info                = aff_info;
-    approach_req.task_description.canonical_pose                 = AFFORDATIVE_POSE;
+    approach_req.task_description.goal.canonical_pose            = AFFORDATIVE_POSE;
     approach_req.task_description.goal.affordance                = APP_AFF_GOAL;
 
     // Affordance request
     cca_ros::PlanningRequest aff_req                             = base_req;
     aff_req.time_step.robot                                      = AFF_TRAJ_TIME_DELTA;
     aff_req.task_description                                     = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::AFFORDANCE);
-    aff_req.task_description.gripper_goal_type                   = cc_affordance_planner::GripperGoalType::CONSTANT;
+    aff_req.task_description.gripper_goal_type                   = affordance_util::GripperGoalType::CONSTANT;
     aff_req.task_description.trajectory_density                  = AFF_TRAJ_DENSITY;
     aff_req.task_description.affordance_info                     = aff_info;
     aff_req.task_description.goal.affordance                     = AFF_GOAL;
@@ -97,7 +97,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < NUM_RUNS; ++i)
     {
         cca_ros::PlanningResponse response = node->plan(planning_requests);
-        double planning_time = std::chrono::duration<double>(response.result.planning_time).count();
+        double planning_time = std::chrono::duration<double>(response.result.cca_result.planning_time).count();
         planning_times.push_back(planning_time);
         RCLCPP_INFO(node->get_logger(), "Run %d: Planning time = %.4f seconds", i + 1, planning_time);
     }
