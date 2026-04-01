@@ -41,7 +41,7 @@ ros2 launch spot_moveit_config move_group.launch.py kinematic_model:="mobile_man
 To visualize the robot and planned trajectories in RViz:
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py
+ros2 launch cca_approach_exp cca_approach_exp_viz_spot.launch.py
 ```
 
 ---
@@ -51,7 +51,7 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py
 Finally, launch the node that performs sampled task planning through the Move Group interface, enabling direct comparison with the Closed-Chain Affordance (CCA) planner.
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_viz_spot.launch.py
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py
 ```
 
 # Usage for Kinova
