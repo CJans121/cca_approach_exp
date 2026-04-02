@@ -156,16 +156,27 @@ int main(int argc, char **argv)
         cca_ros::PlanningResponse response = node->plan(planning_requests);
         double planning_time = std::chrono::duration<double>(response.result.cca_result.planning_time).count();
         planning_times.push_back(planning_time);
-        RCLCPP_INFO(node->get_logger(), "Run %d: Planning time = %.4f seconds", i + 1, planning_time);
+        RCLCPP_INFO(node->get_logger(), "Run %d: Planning time = %.6f seconds", i + 1, planning_time);
     }
     // Compute average and standard deviation of planning times
     const double n = static_cast<double>(planning_times.size());
+
+    // Compute mean    
     double sum = std::accumulate(planning_times.begin(), planning_times.end(), 0.0);
     double mean = sum / n;
-    double sq_sum = std::inner_product(planning_times.begin(), planning_times.end(), planning_times.begin(), 0.0);
-    double stdev = std::sqrt(sq_sum / n - mean * mean);
-    RCLCPP_INFO(node->get_logger(), "Average planning time = %.4f seconds", mean);
-    RCLCPP_INFO(node->get_logger(), "Standard deviation of planning time = %.4f seconds", stdev);
+    
+    // Compute sample standard deviation 
+    double sq_diff_sum = std::accumulate(planning_times.begin(), planning_times.end(), 0.0,
+        [mean](double acc, double x) {
+            double diff = x - mean;
+            return acc + (diff * diff);
+        });
+    
+    // Use n - 1 for Sample Standard Deviation (Excel's STDEV.S)
+    double stdev = std::sqrt(sq_diff_sum / (n - 1.0));
+    RCLCPP_INFO(node->get_logger(), "Average planning time = %.6f seconds", mean);
+    RCLCPP_INFO(node->get_logger(), "Standard deviation of planning time = %.6f seconds", stdev);
+    RCLCPP_INFO(node->get_logger(), "Standard deviation is %.2f%% of the mean", (stdev / mean) * 100.0);
     ///------------------------------------------------------------------///
 
     rclcpp::shutdown();
