@@ -31,11 +31,9 @@ int main(int argc, char **argv)
     const std::string                    PLANNING_GROUP          = "arm";
 
     // Approach constants
-    // const int                            APP_TRAJ_DENSITY   = 15; // Drawer opening
     // const int                            APP_TRAJ_DENSITY   = 20; // Valve turn
 
     // Affordance constants
-    // const int                            AFF_TRAJ_DENSITY        = 15; // Drawer opening
     // const int                            AFF_TRAJ_DENSITY        = 30; // Valve turn
 
     // Door closing
@@ -73,21 +71,38 @@ int main(int argc, char **argv)
     // const double                         AFF_GOAL           = - M_PI/3.0;
 
     // Drawer closing
+    // const int                            APP_TRAJ_DENSITY   = 15; 
+    // const int                            AFF_TRAJ_DENSITY   = 15; 
+    // Eigen::VectorXd START_CONFIG(6);
+    // START_CONFIG << -0.02068,-2.37035,2.73103,0.18964,-0.33590,0.09304; 
+    // const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::TRANSLATION;
+    // const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.758769, 0.651318, 0.00734249);
+    // const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.956697, 0.0671477, -0.116664);
+    // const Eigen::Matrix4d AFFORDATIVE_POSE = (Eigen::Matrix4d() <<
+    //          0.0102,  0.0760,  0.9971,  0.7925,
+    //         -0.0006,  0.9971, -0.0760,  0.1787,
+    //         -0.9999,  0.0001,  0.0103,  0.0340,
+    //          0.0000,  0.0000,  0.0000,  1.0000
+    //     ).finished();
+    // const double                         APP_AFF_GOAL       = -0.23;
+    // const double                         AFF_GOAL           = 0.23;
+
+    // Drawer opening
     const int                            APP_TRAJ_DENSITY   = 15; 
     const int                            AFF_TRAJ_DENSITY   = 15; 
     Eigen::VectorXd START_CONFIG(6);
-    START_CONFIG << -0.02068,-2.37035,2.73103,0.18964,-0.33590,0.09304; 
+    START_CONFIG << -0.02985,-2.64005,2.81179,0.01820,-0.26414,-0.02029; 
     const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::TRANSLATION;
-    const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.758769, 0.651318, 0.00734249);
-    const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.956697, 0.0671477, -0.116664);
+    const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.737507, -0.675339, 0.000865602);
+    const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.719178, -0.284754, -0.109943);
     const Eigen::Matrix4d AFFORDATIVE_POSE = (Eigen::Matrix4d() <<
-             0.0102,  0.0760,  0.9971,  0.7925,
-            -0.0006,  0.9971, -0.0760,  0.1787,
-            -0.9999,  0.0001,  0.0103,  0.0340,
+             0.7375,  0.6753,  0.0009,  0.8791,
+            -0.6753,  0.7375,  0.0023, -0.0347,
+             0.0009, -0.0023,  1.0000,  0.0417,
              0.0000,  0.0000,  0.0000,  1.0000
         ).finished();
-    const double                         APP_AFF_GOAL       = -0.23;
-    const double                         AFF_GOAL           = 0.23;
+    const double                         APP_AFF_GOAL       = 0;
+    const double                         AFF_GOAL           = -0.45;
 
     // Base request
     cca_ros::PlanningRequest base_req;
@@ -113,6 +128,7 @@ int main(int argc, char **argv)
     // Affordance request
     cca_ros::PlanningRequest aff_req                             = base_req;
     aff_req.task_description                                     = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::AFFORDANCE);
+    aff_req.task_description.vir_screw_order                     = affordance_util::VirtualScrewOrder::NONE; // Drawer opening
     aff_req.task_description.gripper_goal_type                   = affordance_util::GripperGoalType::CONSTANT;
     aff_req.task_description.trajectory_density                  = AFF_TRAJ_DENSITY;
     aff_req.task_description.affordance_info                     = aff_info;
