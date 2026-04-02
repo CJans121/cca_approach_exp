@@ -26,7 +26,7 @@ int main(int argc, char **argv)
     ///------------------------------------------------------------------///
     // Experiment task parameters
     // Common parameters
-    const int                            NUM_RUNS                = 5;
+    const int                            NUM_RUNS                = 21;
     const int                            IK_MAX_ITR              = 50000;
     const std::string                    PLANNING_GROUP          = "arm";
 
@@ -140,7 +140,8 @@ int main(int argc, char **argv)
     cca_ros::PlanningRequest aff_req                             = base_req;
     aff_req.task_description                                     = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::AFFORDANCE);
     // aff_req.task_description.vir_screw_order                     = affordance_util::VirtualScrewOrder::NONE; // Drawer opening
-    aff_req.task_description.vir_screw_order                     = affordance_util::VirtualScrewOrder::YZ; // Valve turn
+    // aff_req.task_description.vir_screw_order                     = affordance_util::VirtualScrewOrder::NONE; // Cabinet opening
+    // aff_req.task_description.vir_screw_order                     = affordance_util::VirtualScrewOrder::YZ; // Valve turn
     aff_req.task_description.gripper_goal_type                   = affordance_util::GripperGoalType::CONSTANT;
     aff_req.task_description.trajectory_density                  = AFF_TRAJ_DENSITY;
     aff_req.task_description.affordance_info                     = aff_info;
@@ -155,7 +156,8 @@ int main(int argc, char **argv)
     {
         cca_ros::PlanningResponse response = node->plan(planning_requests);
         double planning_time = std::chrono::duration<double>(response.result.cca_result.planning_time).count();
-        planning_times.push_back(planning_time);
+        if (i>0){ // Ignore the first run since it can be an outlier due to initialization overhead (?)
+        planning_times.push_back(planning_time);}
         RCLCPP_INFO(node->get_logger(), "Run %d: Planning time = %.6f seconds", i + 1, planning_time);
     }
     // Compute average and standard deviation of planning times
