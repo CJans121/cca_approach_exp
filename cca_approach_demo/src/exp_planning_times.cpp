@@ -33,31 +33,46 @@ int main(int argc, char **argv)
     // Approach constants
     // const int                            APP_TRAJ_DENSITY   = 15; // Drawer opening
     // const int                            APP_TRAJ_DENSITY   = 15; // Drawer closing
-    // const int                            APP_TRAJ_DENSITY   = 15; // Cabinet opening
     // const int                            APP_TRAJ_DENSITY   = 20; // Valve turn
 
     // Affordance constants
     // const int                            AFF_TRAJ_DENSITY        = 15; // Drawer opening
     // const int                            AFF_TRAJ_DENSITY        = 15; // Drawer closing
-    // const int                            AFF_TRAJ_DENSITY        = 15; // Cabinet opening
     // const int                            AFF_TRAJ_DENSITY        = 30; // Valve turn
 
     // Door closing
-    const int                            APP_TRAJ_DENSITY   = 20; 
-    const int                            AFF_TRAJ_DENSITY   = 10; 
+    // const int                            APP_TRAJ_DENSITY   = 20; 
+    // const int                            AFF_TRAJ_DENSITY   = 10; 
+    // Eigen::VectorXd START_CONFIG(6);
+    // START_CONFIG << -0.75114,-2.34374,2.36144,0.08713,-0.07973,-0.05608; 
+    // const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::ROTATION;
+    // const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.00603926, 0.00209827, -0.99998);
+    // const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.0849273, -0.823571, -0.154015);
+    // const Eigen::Matrix4d AFFORDATIVE_POSE = (Eigen::Matrix4d() <<
+    //          0.9969, -0.0787, -0.0060,  0.3250,
+    //          0.0787,  0.9969, -0.0021,  0.0067,
+    //          0.0062,  0.0016,  1.0000,  0.2810,
+    //          0.0000,  0.0000,  0.0000,  1.0000
+    //     ).finished();
+    // const double                         APP_AFF_GOAL       = 0.523599;
+    // const double                         AFF_GOAL           = -0.523599;
+
+    // Cabinet opening
+    const int                            APP_TRAJ_DENSITY   = 15; 
+    const int                            AFF_TRAJ_DENSITY   = 15; 
     Eigen::VectorXd START_CONFIG(6);
-    START_CONFIG << -0.75114,-2.34374,2.36144,0.08713,-0.07973,-0.05608; 
+    START_CONFIG << -0.03195,-2.63873,2.81011,0.01734,-0.26147,-0.02039; 
     const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::ROTATION;
-    const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.00603926, 0.00209827, -0.99998);
-    const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.0849273, -0.823571, -0.154015);
+    const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.0286519, 0.00630445, -0.99957);
+    const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.868194, -0.373775, -0.106979);
     const Eigen::Matrix4d AFFORDATIVE_POSE = (Eigen::Matrix4d() <<
-             0.9969, -0.0787, -0.0060,  0.3250,
-             0.0787,  0.9969, -0.0021,  0.0067,
-             0.0062,  0.0016,  1.0000,  0.2810,
+             0.9995,  0.0287,  0.0112,  0.8243,
+            -0.0114,  0.0063,  0.9999,  0.1097,
+             0.0286, -0.9996,  0.0066, -0.1560,
              0.0000,  0.0000,  0.0000,  1.0000
         ).finished();
-    const double                         APP_AFF_GOAL       = 0.523599;
-    const double                         AFF_GOAL           = -0.523599;
+    const double                         APP_AFF_GOAL       = 0;
+    const double                         AFF_GOAL           = - M_PI/3.0;
 
     // Base request
     cca_ros::PlanningRequest base_req;
