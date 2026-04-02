@@ -24,40 +24,40 @@ int main(int argc, char **argv)
     std::jthread spinner_thread([node]() { rclcpp::spin(node); });
 
     ///------------------------------------------------------------------///
-    // General constants for testing
+    // Experiment task parameters
+    // Common parameters
     const int                            NUM_RUNS                = 5;
     const int                            IK_MAX_ITR              = 50000;
     const std::string                    PLANNING_GROUP          = "arm";
 
     // Approach constants
-    const int                            APP_TRAJ_DENSITY   = 30;
-    const double                         APP_TRAJ_TIME_DELTA= 0.2;
-    const double                         APP_AFF_GOAL       = 0.0;
+    // const int                            APP_TRAJ_DENSITY   = 15; // Drawer opening
+    // const int                            APP_TRAJ_DENSITY   = 15; // Drawer closing
+    // const int                            APP_TRAJ_DENSITY   = 15; // Cabinet opening
+    // const int                            APP_TRAJ_DENSITY   = 20; // Valve turn
 
     // Affordance constants
-    const int                            AFF_TRAJ_DENSITY        = 30;
-    const double                         AFF_TRAJ_TIME_DELTA     = 0.2;
-    const double                         AFF_GOAL                = 0.0;
+    // const int                            AFF_TRAJ_DENSITY        = 15; // Drawer opening
+    // const int                            AFF_TRAJ_DENSITY        = 15; // Drawer closing
+    // const int                            AFF_TRAJ_DENSITY        = 15; // Cabinet opening
+    // const int                            AFF_TRAJ_DENSITY        = 30; // Valve turn
 
-    // Affordance info constants
-    const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::ROTATION;
-    const Eigen::Vector3d                AFF_AXIS                = affordance_util::axis_to_vec(affordance_util::Axis::Z);
-    const Eigen::Vector3d                AFF_LOCATION            = affordance_util::axis_to_vec(affordance_util::Axis::ORIGIN);
-    const Eigen::Matrix4d                AFFORDATIVE_POSE        = [](){
-        Eigen::Isometry3d T = Eigen::Isometry3d::Identity();
-        T.translation()     = Eigen::Vector3d(0.0, 0.0, 0.0);
-        T.linear()          = Eigen::Matrix3d::Identity();
-        return T.matrix();
-    }();
-
-    // Start config -- READY pose
+    // Door closing
+    const int                            APP_TRAJ_DENSITY   = 20; 
+    const int                            AFF_TRAJ_DENSITY   = 10; 
     Eigen::VectorXd START_CONFIG(6);
-    START_CONFIG << -0.000362396240234375,
-                   -0.899552583694458,
-                    1.8030341863632202,
-                    0.007572650909423828,
-                   -0.8988518714904785,
-                   -0.0024976730346679688;
+    START_CONFIG << -0.75114,-2.34374,2.36144,0.08713,-0.07973,-0.05608; 
+    const affordance_util::ScrewType     AFF_TYPE                = affordance_util::ScrewType::ROTATION;
+    const Eigen::Vector3d                AFF_AXIS                = Eigen::Vector3d(0.00603926, 0.00209827, -0.99998);
+    const Eigen::Vector3d                AFF_LOCATION            = Eigen::Vector3d(0.0849273, -0.823571, -0.154015);
+    const Eigen::Matrix4d AFFORDATIVE_POSE = (Eigen::Matrix4d() <<
+             0.9969, -0.0787, -0.0060,  0.3250,
+             0.0787,  0.9969, -0.0021,  0.0067,
+             0.0062,  0.0016,  1.0000,  0.2810,
+             0.0000,  0.0000,  0.0000,  1.0000
+        ).finished();
+    const double                         APP_AFF_GOAL       = 0.523599;
+    const double                         AFF_GOAL           = -0.523599;
 
     // Base request
     cca_ros::PlanningRequest base_req;
@@ -72,7 +72,7 @@ int main(int argc, char **argv)
 
     // Approach request
     cca_ros::PlanningRequest approach_req                        = base_req;
-    approach_req.time_step.robot                                 = APP_TRAJ_TIME_DELTA;
+    approach_req.start_state.robot = START_CONFIG;
     approach_req.task_description                                = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::APPROACH);
     approach_req.task_description.gripper_goal_type              = affordance_util::GripperGoalType::CONTINUOUS;
     approach_req.task_description.trajectory_density             = APP_TRAJ_DENSITY;
@@ -82,7 +82,6 @@ int main(int argc, char **argv)
 
     // Affordance request
     cca_ros::PlanningRequest aff_req                             = base_req;
-    aff_req.time_step.robot                                      = AFF_TRAJ_TIME_DELTA;
     aff_req.task_description                                     = cc_affordance_planner::TaskDescription(cc_affordance_planner::PlanningType::AFFORDANCE);
     aff_req.task_description.gripper_goal_type                   = affordance_util::GripperGoalType::CONSTANT;
     aff_req.task_description.trajectory_density                  = AFF_TRAJ_DENSITY;
