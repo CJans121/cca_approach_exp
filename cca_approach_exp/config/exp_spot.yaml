@@ -1,0 +1,16 @@
+# Spot arm settings for cca_exp_node (overrides exp_common.yaml)
+/**:
+  ros__parameters:
+    exp:
+      robot_name: spot_arm
+      query_file: /tmp/cca_exp_results/queries_spot_arm.yaml
+      planning_group: arm
+      cca_planning_group: arm   # must be listed in cca_planning_groups of cca_spot_description.yaml
+      moveit_namespace: /spot_moveit
+      # base_frame and ee_link default to the CCA reference and tool frames; uncomment to override
+      # base_frame: arm0_base_link
+      # ee_link: arm0_tool0
+      ompl_planner_ids: [RRT, RRTstar, RRTConnect, PRM, PRMstar]
+      # Fixed start configurations (MoveIt joint order), e.g. to reuse earlier starts; otherwise random and collision-free.
+      use_fixed_starts: false
+      start_configs_flat: [0.0]  # num_starts x 6 values when use_fixed_starts is true

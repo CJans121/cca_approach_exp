@@ -24,6 +24,10 @@ find_package(tf2_eigen REQUIRED)
 find_package(motion_planning_exp_utils REQUIRED)
 find_package(cca_ros REQUIRED)
 find_package(cca_ros_util REQUIRED)
+find_package(moveit_ros_planning REQUIRED)
+find_package(moveit_core REQUIRED)
+find_package(random_numbers REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 # Non-ROS packages
 find_package(Eigen3 REQUIRED)
@@ -31,35 +35,60 @@ find_package(cc_affordance_planner REQUIRED)
 find_package(affordance_util REQUIRED)
 
 # Specify the executable
-add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
+# add_executable(${PROJECT_NAME}_node src/${PROJECT_NAME}_node.cpp)
 
 # Link against Non-ROS libraries
-target_link_libraries(${PROJECT_NAME}_node affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen)
+# target_link_libraries(${PROJECT_NAME}_node affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen)
 
 # Specify ROS dependencies for the executable
-ament_target_dependencies(${PROJECT_NAME}_node
+# ament_target_dependencies(${PROJECT_NAME}_node
+#   rclcpp
+#   geometry_msgs
+#   tf2
+#   tf2_ros
+#   tf2_geometry_msgs
+#   moveit_ros_planning_interface
+#   moveit_visual_tools
+#   tf2_eigen
+#   motion_planning_exp_utils
+#   cca_ros
+#   cca_ros_util
+#   # Eigen3
+# )
+
+# Experiment driver for the unified-planner paper (pose-goal, full-sequence and gamma experiments)
+add_executable(cca_exp_node src/cca_exp_node.cpp)
+if(TARGET yaml-cpp::yaml-cpp)
+  set(CCA_EXP_YAML_CPP yaml-cpp::yaml-cpp)
+else()
+  set(CCA_EXP_YAML_CPP yaml-cpp)
+endif()
+target_link_libraries(cca_exp_node affordance_util::affordance_util cc_affordance_planner::cc_affordance_planner Eigen3::Eigen ${CCA_EXP_YAML_CPP})
+ament_target_dependencies(cca_exp_node
   rclcpp
   geometry_msgs
-  tf2
-  tf2_ros
-  tf2_geometry_msgs
-  moveit_ros_planning_interface
-  moveit_visual_tools
   tf2_eigen
-  motion_planning_exp_utils
+  moveit_core
+  moveit_ros_planning
+  moveit_ros_planning_interface
+  random_numbers
   cca_ros
-  cca_ros_util
-  # Eigen3
 )
 
 # Install the executables 
-install(TARGETS ${PROJECT_NAME}_node
+# install(TARGETS ${PROJECT_NAME}_node cca_exp_node
+install(TARGETS cca_exp_node
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 
 # Install other directories
-install(DIRECTORY launch rviz
+install(DIRECTORY launch rviz config
   DESTINATION share/${PROJECT_NAME}
+)
+
+# Analysis script
+install(PROGRAMS scripts/analyze_experiments.py
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 if(BUILD_TESTING)

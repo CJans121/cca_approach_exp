@@ -1,0 +1,14 @@
+# Kinova Gen3 7-DoF settings for cca_exp_node (overrides exp_common.yaml)
+/**:
+  ros__parameters:
+    exp:
+      robot_name: kinova_gen3
+      query_file: /tmp/cca_exp_results/queries_kinova_gen3.yaml
+      planning_group: manipulator
+      cca_planning_group: arm   # must be listed in cca_planning_groups of cca_kinova_gen3_7dof_description.yaml
+      moveit_namespace: ""
+      # base_frame: base_link
+      # ee_link: end_effector_link
+      ompl_planner_ids: [RRTkConfigDefault, RRTstarkConfigDefault, RRTConnectkConfigDefault, PRMkConfigDefault, PRMstarkConfigDefault]
+      use_fixed_starts: false
+      start_configs_flat: [0.0]  # num_starts x 7 values when use_fixed_starts is true

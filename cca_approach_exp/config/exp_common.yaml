@@ -1,0 +1,61 @@
+# Settings shared by both robots for cca_exp_node. Robot files (exp_spot.yaml, exp_kinova.yaml) override these.
+# Every value here is written down once so the paper can state it; change it here, not in code.
+/**:
+  ros__parameters:
+    exp:
+      seed: 1
+      output_dir: /tmp/cca_exp_results
+
+      # Sampling (mode: sample)
+      num_starts: 5
+      pose_goals_per_start: 30      # E1 / E3
+      tasks_per_start: 30           # E2
+      box_min: [-0.3, -0.3, -0.3]   # goal/grasp position offsets in the EE frame at the start configuration (m)
+      box_max: [0.3, 0.3, 0.3]
+      rpy_min: [-0.7853981634, -0.7853981634, -0.7853981634] # orientation offsets (rad), +-45 deg as before
+      rpy_max: [0.7853981634, 0.7853981634, 0.7853981634]
+      ik_timeout: 0.05
+      ik_solutions_per_grasp: 8     # K distinct IK solutions tried by the affordance filter
+      ik_distinct_threshold: 0.2    # rad, L-inf distance between distinct IK solutions
+      max_samples_per_query: 200
+      affordance_tries_per_grasp: 5
+      aff_types: [rotation, translation, screw]
+      aff_location_min: 0.05        # affordance axis distance from the grasp point (m)
+      aff_location_max: 0.25
+      aff_rotation_min: 0.5         # |post-grasp goal| for rotation and screw (rad)
+      aff_rotation_max: 1.5
+      aff_translation_min: 0.05     # |post-grasp goal| for translation (m)
+      aff_translation_max: 0.25
+      aff_pitch_min: 0.02           # screw pitch (m/rad)
+      aff_pitch_max: 0.1
+
+      # MoveIt
+      planning_time: 5.0
+      goal_position_tolerance: 0.001
+      goal_orientation_tolerance: 0.01
+
+      # Cartesian planners (E1)
+      run_compute_cartesian_path: true
+      cartesian_eef_step: 0.01      # m; MoveIt uses 3.5x this in rad for rotation
+      cartesian_jump_threshold: 0.0 # 0 disables the joint-space jump check; state the value used
+      run_pilz_lin: true            # needs the Pilz pipeline loaded in move_group (see README)
+      pilz_pipeline_id: pilz_industrial_motion_planner
+      pilz_velocity_scaling: 0.1
+      pilz_acceleration_scaling: 0.1
+
+      # CCA
+      approach_gamma: 1.0           # m/rad; E3 sweeps gamma_sweep instead
+      gamma_sweep: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0]
+      approach_trajectory_density: 10
+      post_grasp_trajectory_density: 10
+      post_grasp_vir_screw_order: NONE  # rigid grasp: the EE moves with the affordance
+      cca_accuracy: 0.1
+      cca_closure_err_threshold_ang: 1.0e-4
+      cca_closure_err_threshold_lin: 1.0e-5
+      lc_ik_max_itr: 200            # LC-IK budget per point
+      projection_ik_max_itr: 10000  # baseline [2] budget per point; set to the value [2] used
+      projection_update_method: BEST
+
+      # Validation and metrics (all methods)
+      validation_max_joint_step: 0.05  # rad; paths are resampled to this step before limit/collision checks
+      metric_max_joint_step: 0.01      # rad; paths are resampled to this step before EE path lengths

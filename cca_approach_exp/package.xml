@@ -11,6 +11,16 @@
 
   <depend>rclcpp</depend>
   <depend>motion_planning_exp_utils</depend>
+  <depend>moveit_core</depend>
+  <depend>moveit_ros_planning</depend>
+  <depend>moveit_ros_planning_interface</depend>
+  <depend>random_numbers</depend>
+  <depend>tf2_eigen</depend>
+  <depend>cca_ros</depend>
+  <depend>yaml_cpp_vendor</depend>
+  <exec_depend>python3-pandas</exec_depend>
+  <exec_depend>python3-matplotlib</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
