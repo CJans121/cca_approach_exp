@@ -119,6 +119,8 @@ def load(results_dir, experiment):
     df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     df["failure"] = df["failure"].fillna("")
     df["time_ms"] = 1000.0 * df["time_s"]
+    if "plan_time_s" in df:  # planner call only (time_ms adds the shared validation); summary CSVs only
+        df["plan_time_ms"] = 1000.0 * df["plan_time_s"]
     df["label"] = df.apply(label, axis=1)
     return df
 
@@ -168,6 +170,8 @@ def analyze_pose_goal(df, out, min_success):
                 "included": lab in included, "metrics_over": "common" if lab in included else "own successes",
                 **{m: fmt_med(gc[m]) for m in METRICS},
                 **{f"{m}_med": gc[m].median() for m in METRICS},
+                **({"plan_time_ms": fmt_med(gc["plan_time_ms"]), "plan_time_ms_med": gc["plan_time_ms"].median()}
+                   if "plan_time_ms" in gc else {}),
                 **{f"fail_{f}": int(fail.get(f, 0)) for f in FAILURES},
             })
             fig_rows.append({"robot": robot, "method": lab, "rate": k / n, "lo": lo, "hi": hi})
@@ -287,6 +291,8 @@ def analyze_full_sequence(df, out, min_success, figure_include_lc=False):
                 "included": lab in included, "metrics_over": "common" if lab in included else "own successes",
                 **{m: fmt_med(gc[m]) for m in METRICS},
                 **{f"{m}_med": gc[m].median() for m in METRICS},
+                **({"plan_time_ms": fmt_med(gc["plan_time_ms"]), "plan_time_ms_med": gc["plan_time_ms"].median()}
+                   if "plan_time_ms" in gc else {}),
                 **{f"approach_fail_{f}": int(fail_app.get(f, 0)) for f in FAILURES},
                 **{f"post_fail_{f}": int(fail_post.get(f, 0)) for f in FAILURES},
             })

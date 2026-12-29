@@ -4,12 +4,13 @@
   ros__parameters:
     exp:
       seed: 1
-      output_dir: /tmp/cca_exp_results
+      # output_dir and query_file are launch arguments (output_dir:=..., query_file:=...), not set here.
+      # Defaults: output_dir /tmp/cca_exp_results, query_file <output_dir>/queries_<robot_name>.yaml
 
       # Sampling (mode: sample)
       num_starts: 5
-      pose_goals_per_start: 30      # E1 / E3
-      tasks_per_start: 30           # E2
+      pose_goals_per_start: 30     # E1 / E3
+      tasks_per_start: 30          # E2
       box_min: [-0.3, -0.3, -0.3]   # goal/grasp position offsets in the EE frame at the start configuration (m)
       box_max: [0.3, 0.3, 0.3]
       rpy_min: [-0.7853981634, -0.7853981634, -0.7853981634] # orientation offsets (rad), +-45 deg as before
@@ -37,7 +38,7 @@
       # Cartesian planners (E1)
       run_compute_cartesian_path: true
       cartesian_eef_step: 0.01      # m; MoveIt uses 3.5x this in rad for rotation
-      cartesian_jump_threshold: 0.0 # 0 disables the joint-space jump check; state the value used
+      cartesian_jump_threshold: 2.0 # relative: rejects a step more than 2x the mean step
       run_pilz_lin: true            # needs the Pilz pipeline loaded in move_group (see README)
       pilz_pipeline_id: pilz_industrial_motion_planner
       pilz_velocity_scaling: 0.1

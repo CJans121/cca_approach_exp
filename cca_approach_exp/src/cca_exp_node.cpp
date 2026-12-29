@@ -16,8 +16,8 @@
 //   gamma          E3: CCA-Approach on the E1 pose goals, swept over approach_gamma.
 //
 // Every trajectory from every method is checked by the same validator (joint limits and self-collision in a MoveIt
-// planning scene, on a path resampled to a fixed joint step) and timed with the same wall clock around the planner
-// call. The node writes raw, long-format results only (one row per query, method, planner and phase); all summaries
+// planning scene, on a path resampled to a fixed joint step). time_s is the wall clock around the planner call plus
+// that validation; plan_time_s is the planner call alone. The node writes raw, long-format results only (one row per query, method, planner and phase); all summaries
 // are computed in Python (scripts/analyze_experiments.py).
 //
 // CCA is called through the cc_affordance_planner library directly (not cca_ros::CcaRos::plan) so that the result
@@ -133,11 +133,16 @@ struct Params
     std::vector<std::string> aff_types; // subset of rotation, translation, screw
 };
 
+// Declares the parameter on first use (taking the launch file's value if given) and returns it. The node does not
+// auto-declare parameter overrides, because cca_ros::CcaRos::get_planning_group_info_map declares the
+// cca_planning_group_info.* parameters itself and would fail on already-declared ones.
 template <typename T> T param(const rclcpp::Node::SharedPtr &node, const std::string &name, const T &default_value)
 {
-    T value;
-    node->get_parameter_or<T>(name, value, default_value);
-    return value;
+    if (!node->has_parameter(name))
+    {
+        return node->declare_parameter<T>(name, default_value);
+    }
+    return node->get_parameter(name).get_value<T>();
 }
 
 Params loadParams(const rclcpp::Node::SharedPtr &node)
@@ -146,8 +151,14 @@ Params loadParams(const rclcpp::Node::SharedPtr &node)
     const std::string e = "exp.";
     p.mode = param<std::string>(node, e + "mode", "pose_goal");
     p.robot_name = param<std::string>(node, e + "robot_name", "robot");
-    p.query_file = param<std::string>(node, e + "query_file", "/tmp/cca_exp_queries.yaml");
+    // query_file and output_dir come only from the launch arguments (not the YAML configs), so the command line
+    // decides them; ROS gives the YAML files precedence over launch-file parameter overrides here.
     p.output_dir = param<std::string>(node, e + "output_dir", "/tmp/cca_exp_results");
+    p.query_file = param<std::string>(node, e + "query_file", "");
+    if (p.query_file.empty())
+    {
+        p.query_file = p.output_dir + "/queries_" + p.robot_name + ".yaml";
+    }
     p.results_tag = param<std::string>(node, e + "results_tag", "");
     p.seed = param<int>(node, e + "seed", 1);
 
@@ -348,7 +359,8 @@ struct PhaseResult
 {
     bool success = false;
     Failure failure = Failure::NOT_ATTEMPTED;
-    double time_s = std::nan("");
+    double time_s = std::nan("");      // planner call plus the shared joint-limit and collision validation
+    double plan_time_s = std::nan(""); // planner call only
     std::vector<Eigen::VectorXd> path; // MoveIt joint order
     Eigen::Isometry3d target = Eigen::Isometry3d::Identity();
     bool has_target = false;
@@ -763,7 +775,7 @@ class Planners
     }
 
     // Runs one CCA task from q_start (MoveIt order), validates, and fills a PhaseResult (path in MoveIt order,
-    // starting with q_start). The wall-clock time covers planning and validation, as for MoveIt.
+    // starting with q_start). time_s covers planning and validation, plan_time_s planning only.
     PhaseResult runCca(const Eigen::VectorXd &q_start, const cc_affordance_planner::TaskDescription &td,
                        const cc_affordance_planner::PlannerConfig &cfg) const
     {
@@ -783,14 +795,15 @@ class Planners
         catch (const std::invalid_argument &)
         {
             r.failure = Failure::PLANNER_EXCEPTION;
-            r.time_s = secondsSince(t0);
+            r.time_s = r.plan_time_s = secondsSince(t0);
             return r;
         }
+        r.plan_time_s = secondsSince(t0);
 
         if (!res.success || res.trajectory_description != cc_affordance_planner::TrajectoryDescription::FULL)
         {
             r.failure = Failure::IK_NONCONVERGENCE;
-            r.time_s = secondsSince(t0);
+            r.time_s = r.plan_time_s;
             return r;
         }
         r.path.reserve(res.joint_trajectory.size() + 1);
@@ -884,15 +897,17 @@ class Planners
         const auto t0 = Clock::now();
         const double fraction = mg_->computeCartesianPath({tf2::toMsg(goal)}, p_.cartesian_eef_step,
                                                           p_.cartesian_jump_threshold, traj, true);
-        r.time_s = secondsSince(t0);
+        r.plan_time_s = secondsSince(t0);
         if (fraction < 1.0 - 1e-9)
         {
             r.failure = Failure::PATH_INCOMPLETE;
+            r.time_s = r.plan_time_s;
             return r;
         }
         r.path = convert(traj.joint_trajectory, q_start);
         r.failure = robot_.validate(r.path, p_.validation_max_joint_step);
         r.success = r.failure == Failure::NONE;
+        r.time_s = secondsSince(t0);
         return r;
     }
 
@@ -917,16 +932,18 @@ class Planners
         MoveGroup::Plan plan;
         const auto t0 = Clock::now();
         const bool ok = mg_->plan(plan) == moveit::core::MoveItErrorCode::SUCCESS;
-        r.time_s = secondsSince(t0);
+        r.plan_time_s = secondsSince(t0);
         mg_->clearPoseTargets();
         if (!ok)
         {
             r.failure = Failure::PLAN_FAILED;
+            r.time_s = r.plan_time_s;
             return r;
         }
         r.path = convert(plan.trajectory_.joint_trajectory, Eigen::VectorXd()); // first point is the start state
         r.failure = robot_.validate(r.path, p_.validation_max_joint_step);
         r.success = r.failure == Failure::NONE;
+        r.time_s = secondsSince(t0);
         return r;
     }
 
@@ -972,7 +989,7 @@ class ResultsWriter
         const std::string tag = p.results_tag.empty() ? "" : "_" + p.results_tag;
         path_ = p.output_dir + "/" + experiment + "_" + p.robot_name + tag + ".csv";
         f_.open(path_);
-        f_ << "experiment,robot,start,query,method,planner,phase,gamma,success,failure,time_s,n_points,joint_dist,"
+        f_ << "experiment,robot,start,query,method,planner,phase,gamma,success,failure,time_s,plan_time_s,n_points,joint_dist,"
               "ee_pos_dist,ee_rot_dist,max_joint_step,final_pos_err,final_rot_err,q_end\n";
         f_ << std::setprecision(10);
     }
@@ -983,7 +1000,7 @@ class ResultsWriter
         const Metrics m = robot_.metrics(r, p_.metric_max_joint_step);
         f_ << experiment_ << "," << p_.robot_name << "," << start << "," << query << "," << method << "," << planner
            << "," << phase << "," << gamma << "," << (r.success ? 1 : 0) << "," << toString(r.failure) << ","
-           << r.time_s << "," << m.n_points << "," << m.joint_dist << "," << m.ee_pos_dist << "," << m.ee_rot_dist
+           << r.time_s << "," << r.plan_time_s << "," << m.n_points << "," << m.joint_dist << "," << m.ee_pos_dist << "," << m.ee_rot_dist
            << "," << m.max_joint_step << "," << m.final_pos_err << "," << m.final_rot_err << ","
            << (r.path.empty() ? "" : jointsToString(r.path.back())) << "\n";
         f_.flush();
@@ -1009,6 +1026,8 @@ PhaseResult combine(const PhaseResult &a, const PhaseResult &b)
     r.success = a.success && b.success;
     r.failure = !a.success ? a.failure : b.failure;
     r.time_s = (std::isnan(a.time_s) ? 0.0 : a.time_s) + (std::isnan(b.time_s) ? 0.0 : b.time_s);
+    r.plan_time_s =
+        (std::isnan(a.plan_time_s) ? 0.0 : a.plan_time_s) + (std::isnan(b.plan_time_s) ? 0.0 : b.plan_time_s);
     if (r.success)
     {
         r.path = a.path;
@@ -1223,8 +1242,15 @@ int main(int argc, char **argv)
 {
     using namespace cca_exp;
     rclcpp::init(argc, argv);
-    auto node = std::make_shared<rclcpp::Node>(
-        "cca_exp", rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true));
+    auto node = std::make_shared<rclcpp::Node>("cca_exp");
+    // MoveIt reads the robot model from these parameters of this node
+    for (const char *name : {"robot_description", "robot_description_semantic"})
+    {
+        if (!node->has_parameter(name))
+        {
+            node->declare_parameter<std::string>(name, "");
+        }
+    }
     std::jthread spinner([node]() { rclcpp::spin(node); });
     const auto log = node->get_logger();
 

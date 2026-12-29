@@ -3,7 +3,6 @@
   ros__parameters:
     exp:
       robot_name: kinova_gen3
-      query_file: /tmp/cca_exp_results/queries_kinova_gen3.yaml
       planning_group: manipulator
       cca_planning_group: arm   # must be listed in cca_planning_groups of cca_kinova_gen3_7dof_description.yaml
       moveit_namespace: ""
