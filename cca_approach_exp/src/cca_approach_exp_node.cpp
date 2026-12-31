@@ -104,6 +104,7 @@ const bool EXECUTE_MOTION = false;
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
+const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking the path between waypoints
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
@@ -122,7 +123,7 @@ struct SuccessInfo
     bool success = false;
     bool partial_success =
         false; // Specific to CCA, indicates traj was partially successful within CCA_PARTIAL_SUCCESS_TOLERANCE
-    bool validation_failure = false; // Specific to CCA, indicates traj failed joint limits or collision checking
+    bool validation_failure = false; // Indicates traj failed joint limits or collision checking
 };
 
 // Struct to hold metrics for a single planning attempt
@@ -144,7 +145,7 @@ struct AggregateRates
 {
     double success_rate = 0.0;
     double success_rate_inc_partial = 0.0; // Specific to CCA, includes partial successes
-    double validation_failure_rate = 0.0;  // Specific to CCA, of the fails, how many were due to validation failure
+    double validation_failure_rate = 0.0;  // Of the fails, how many were due to validation failure
 };
 
 // Struct to hold aggregate central tendencies across multiple poses
@@ -615,6 +616,10 @@ int main(int argc, char **argv)
     start_state->updateLinkTransforms();
     Eigen::Isometry3d T_rvt_pose_ref;
 
+    // Planning scene used to validate the trajectories of all planners
+    auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
+    planning_scene->setCurrentState(*start_state);
+
     if (VISUALIZE)
     {
         // Get transforms for visualization
@@ -704,12 +709,8 @@ int main(int argc, char **argv)
                             static_cast<int>(CCA_VISUALIZATION_TIME_SECS))); // sleep for trajectory visualization
                     }
                     metrics.planning_time = cca_response.result.cca_result.planning_time.count() / 1e6;
-                    robot_trajectory.joint_trajectory = cca_response.result.joint_trajectory.trajectory;
                 }
-                else
-                {
-                    common_success = false;
-                }
+                robot_trajectory.joint_trajectory = cca_response.result.joint_trajectory.trajectory;
             }
             else // MoveIt planners
             {
@@ -741,11 +742,21 @@ int main(int argc, char **argv)
                         move_group_ptr->execute(plan);
                     }
                 }
-                else
+            }
+
+            // Validate the trajectory, the same way for all planners and outside of the planning time
+            if (metrics.success_info.success || metrics.success_info.partial_success)
+            {
+                robot_trajectory::RobotTrajectory rt(move_group_ptr->getRobotModel(), PLANNING_GROUP);
+                rt.setRobotTrajectoryMsg(*start_state, robot_trajectory);
+                if (!motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
                 {
-                    common_success = false;
+                    metrics.success_info.success = false;
+                    metrics.success_info.partial_success = false;
+                    metrics.success_info.validation_failure = true;
                 }
             }
+            common_success = common_success && metrics.success_info.success;
 
             // Capture metrics here for all planners
             computeMetricsFromTrajectory(robot_trajectory, move_group_ptr, pose, metrics); // Returns metrics by ref

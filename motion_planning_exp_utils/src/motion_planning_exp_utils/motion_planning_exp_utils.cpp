@@ -133,6 +133,60 @@ CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajec
   return total;
 }
 
+// Resamples a trajectory along straight joint-space lines between waypoints
+robot_trajectory::RobotTrajectory interpolateTrajectory(const robot_trajectory::RobotTrajectory &rt,
+                                  double max_joint_step) {
+  robot_trajectory::RobotTrajectory result(rt.getRobotModel(), rt.getGroup());
+  if (rt.getWayPointCount() == 0)
+    return result;
+
+  const auto *joint_model_group = rt.getGroup();
+  result.addSuffixWayPoint(rt.getFirstWayPoint(), 0.0);
+
+  Eigen::VectorXd prev, curr;
+  for (size_t i = 1; i < rt.getWayPointCount(); ++i) {
+    rt.getWayPoint(i - 1).copyJointGroupPositions(joint_model_group, prev);
+    rt.getWayPoint(i).copyJointGroupPositions(joint_model_group, curr);
+    const double max_delta = (curr - prev).cwiseAbs().maxCoeff();
+    const int steps = std::max(1, static_cast<int>(std::ceil(max_delta / max_joint_step)));
+    for (int k = 1; k <= steps; ++k) {
+      moveit::core::RobotState state(rt.getWayPoint(i));
+      if (k < steps) {
+        const Eigen::VectorXd q = prev + (curr - prev) * (static_cast<double>(k) / steps);
+        state.setJointGroupPositions(joint_model_group, q);
+      }
+      state.update();
+      result.addSuffixWayPoint(state, 0.0);
+    }
+  }
+  return result;
+}
+
+// Checks joint limits at waypoints, and collisions at and between waypoints
+bool isTrajectoryValid(const planning_scene::PlanningSceneConstPtr &scene, const robot_trajectory::RobotTrajectory &rt,
+                       double max_joint_step) {
+  if (rt.getWayPointCount() == 0)
+    return false;
+
+  // Enough for the whole path, since joints move linearly between waypoints
+  for (size_t i = 0; i < rt.getWayPointCount(); ++i) {
+    if (!rt.getWayPoint(i).satisfiesBounds(rt.getGroup()))
+      return false;
+  }
+
+  const robot_trajectory::RobotTrajectory path = interpolateTrajectory(rt, max_joint_step);
+  for (size_t i = 0; i < path.getWayPointCount(); ++i) {
+    collision_detection::CollisionRequest request;
+    collision_detection::CollisionResult result;
+    moveit::core::RobotState state(path.getWayPoint(i));
+    state.update();
+    scene->checkCollision(request, result, state);
+    if (result.collision)
+      return false;
+  }
+  return true;
+}
+
 // Computes pose error between target and actual pose 
 CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
                                    const geometry_msgs::msg::Pose &actual) {

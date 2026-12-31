@@ -26,6 +26,7 @@
 #include <cmath>
 #include <geometry_msgs/msg/pose.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
+#include <moveit/planning_scene/planning_scene.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
 #include <moveit_visual_tools/moveit_visual_tools.h>
 #include <random>
@@ -166,6 +167,30 @@ computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory);
  */
 CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name);
+
+/**
+ * @brief Resamples a trajectory along straight joint-space lines between its waypoints. The original waypoints are kept.
+ *
+ * Joint values are interpolated as they are, i.e. continuous joints are not wrapped.
+ *
+ * @param rt Robot trajectory.
+ * @param max_joint_step Largest allowed motion of any joint between consecutive points of the result (radians).
+ * @return Resampled trajectory. Its waypoint durations are zero.
+ */
+robot_trajectory::RobotTrajectory interpolateTrajectory(const robot_trajectory::RobotTrajectory &rt,
+                                  double max_joint_step);
+
+/**
+ * @brief Checks a trajectory for joint-limit violations at its waypoints and for collisions at and between its
+ * waypoints.
+ *
+ * @param scene Planning scene to check against.
+ * @param rt Robot trajectory.
+ * @param max_joint_step Resolution of the collision check, see interpolateTrajectory (radians).
+ * @return True if the trajectory has waypoints and no violations.
+ */
+bool isTrajectoryValid(const planning_scene::PlanningSceneConstPtr &scene, const robot_trajectory::RobotTrajectory &rt,
+                       double max_joint_step);
 
 /**
  * @brief Computes the pose error between a target and actual pose.
