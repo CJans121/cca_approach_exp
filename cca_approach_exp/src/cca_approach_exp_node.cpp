@@ -10,7 +10,10 @@
 #include <fstream>
 #include <iomanip>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
+#include <moveit/kinematic_constraints/utils.h>
 #include <moveit/move_group_interface/move_group_interface.h>
+#include <moveit/planning_pipeline/planning_pipeline.h>
+#include <moveit/robot_state/conversions.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
 #include <moveit_visual_tools/moveit_visual_tools.h>
 #include <rclcpp/rate.hpp>
@@ -82,8 +85,8 @@ const std::vector<std::string> EXPANDED_PLANNER_IDS =
 // Robot-agnostic parameters
 // Visualization
 const bool VISUALIZE = false;
-const double EXEC_TO_VIZ_SCALE = 2.5;      // For move_group-generated trajectories
-const int CCA_VISUALIZATION_TIME_SECS = 4; // For CCA-generated trajectories
+const int MOVEIT_VISUALIZATION_TIME_SECS = 4; // For MoveIt-generated trajectories
+const int CCA_VISUALIZATION_TIME_SECS = 4;    // For CCA-generated trajectories
 const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
 
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
@@ -100,7 +103,6 @@ const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
 const int NUM_VALID_POSES = 30;
-const bool EXECUTE_MOTION = false;
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
@@ -212,6 +214,58 @@ class CcaSpot : public cca_ros::CcaRos
   private:
     std::shared_ptr<cca_ros::Status> motion_status_;
 };
+
+// Function to create a node with the same namespace and parameters as an existing node. Used where parameters need to be
+// declared automatically, which clashes with cca_ros on the main node.
+rclcpp::Node::SharedPtr createNodeWithSameParameters(const rclcpp::Node::SharedPtr &node, const std::string &name)
+{
+    std::vector<rclcpp::Parameter> parameters;
+    for (const auto &[param_name, value] : node->get_node_parameters_interface()->get_parameter_overrides())
+    {
+        parameters.emplace_back(param_name, value);
+    }
+    return std::make_shared<rclcpp::Node>(name, node->get_namespace(),
+                                          rclcpp::NodeOptions()
+                                              .use_global_arguments(false)
+                                              .parameter_overrides(parameters)
+                                              .automatically_declare_parameters_from_overrides(true));
+}
+
+// Function to plan to a pose with a MoveIt planner in this process. Fills in success, planning time and the trajectory.
+void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
+                    const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
+                    const geometry_msgs::msg::Pose &pose, PlanningMetrics &metrics,
+                    moveit_msgs::msg::RobotTrajectory &robot_trajectory)
+{
+    geometry_msgs::msg::PoseStamped goal;
+    goal.header.frame_id = BASE_FRAME;
+    goal.pose = pose;
+
+    planning_interface::MotionPlanRequest req;
+    req.group_name = PLANNING_GROUP;
+    req.planner_id = planner_id;
+    req.num_planning_attempts = 1;
+    req.allowed_planning_time = PLANNING_TIME;
+    req.max_velocity_scaling_factor = 1.0; // Unused without time parameterization
+    req.max_acceleration_scaling_factor = 1.0;
+    moveit::core::robotStateToRobotStateMsg(planning_scene->getCurrentState(), req.start_state);
+    req.goal_constraints.push_back(
+        kinematic_constraints::constructGoalConstraints(EE_LINK, goal, POSITION_TOLERANCE, ORIENTATION_TOLERANCE));
+
+    planning_interface::MotionPlanResponse res;
+    const auto start_time = std::chrono::steady_clock::now();
+    const bool planned = pipeline->generatePlan(planning_scene, req, res);
+    const auto end_time = std::chrono::steady_clock::now();
+
+    metrics.success_info.success = planned && res.error_code_.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS &&
+                                   res.trajectory_ && !res.trajectory_->empty();
+    if (metrics.success_info.success)
+    {
+        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+        res.trajectory_->unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
+        res.trajectory_->getRobotTrajectoryMsg(robot_trajectory);
+    }
+}
 
 // Function to compute metrics from a trajectory
 void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot_traj,
@@ -620,6 +674,14 @@ int main(int argc, char **argv)
     auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
     planning_scene->setCurrentState(*start_state);
 
+    // MoveIt planning pipeline without request adapters, i.e. without time parameterization. Solutions are not checked
+    // inside the pipeline since all planners go through the same validation later.
+    auto moveit_node = createNodeWithSameParameters(node, "cca_approach_exp_moveit");
+    auto pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
+        move_group_ptr->getRobotModel(), moveit_node, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
+    pipeline->displayComputedMotionPlans(VISUALIZE);
+    pipeline->checkSolutionPaths(false);
+
     if (VISUALIZE)
     {
         // Get transforms for visualization
@@ -715,32 +777,12 @@ int main(int argc, char **argv)
             else // MoveIt planners
             {
                 // Call MoveIt planners here
-                move_group_ptr->setPlannerId(planner_id);
-                move_group_ptr->setPoseTarget(pose);
+                planWithMoveIt(pipeline, planning_scene, planner_id, pose, metrics, robot_trajectory);
 
-                moveit::planning_interface::MoveGroupInterface::Plan plan;
-                metrics.success_info.success = (move_group_ptr->plan(plan) == moveit::core::MoveItErrorCode::SUCCESS);
-
-                if (metrics.success_info.success)
+                // Sleep for visualization when debugging
+                if (VISUALIZE && metrics.success_info.success)
                 {
-                    // Sleep for visualization when debugging
-                    if (VISUALIZE)
-                    {
-                        const auto &traj = plan.trajectory_.joint_trajectory;
-                        double exec_time =
-                            traj.points.back().time_from_start.sec + traj.points.back().time_from_start.nanosec * 1e-9;
-                        auto viz_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                            std::chrono::duration<double>(exec_time / EXEC_TO_VIZ_SCALE));
-                        rclcpp::sleep_for(viz_time);
-                    }
-
-                    metrics.planning_time = plan.planning_time_;
-                    robot_trajectory = plan.trajectory_;
-
-                    if (EXECUTE_MOTION)
-                    {
-                        move_group_ptr->execute(plan);
-                    }
+                    rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(MOVEIT_VISUALIZATION_TIME_SECS)));
                 }
             }
 
