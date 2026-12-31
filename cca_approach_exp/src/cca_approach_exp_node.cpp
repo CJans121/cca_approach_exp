@@ -215,9 +215,10 @@ class CcaSpot : public cca_ros::CcaRos
     std::shared_ptr<cca_ros::Status> motion_status_;
 };
 
-// Function to create a node with the same namespace and parameters as an existing node. Used where parameters need to be
-// declared automatically, which clashes with cca_ros on the main node.
-rclcpp::Node::SharedPtr createNodeWithSameParameters(const rclcpp::Node::SharedPtr &node, const std::string &name)
+// Function to create a node with the same namespace and parameters as an existing node. Used where code declares
+// parameters in a way that clashes with the declarations on the main node.
+rclcpp::Node::SharedPtr createNodeWithSameParameters(const rclcpp::Node::SharedPtr &node, const std::string &name,
+                                                     bool automatically_declare_parameters)
 {
     std::vector<rclcpp::Parameter> parameters;
     for (const auto &[param_name, value] : node->get_node_parameters_interface()->get_parameter_overrides())
@@ -228,7 +229,7 @@ rclcpp::Node::SharedPtr createNodeWithSameParameters(const rclcpp::Node::SharedP
                                           rclcpp::NodeOptions()
                                               .use_global_arguments(false)
                                               .parameter_overrides(parameters)
-                                              .automatically_declare_parameters_from_overrides(true));
+                                              .automatically_declare_parameters_from_overrides(automatically_declare_parameters));
 }
 
 // Function to plan to a pose with a MoveIt planner in this process. Fills in success, planning time and the trajectory.
@@ -264,6 +265,55 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
         res.trajectory_->unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
         res.trajectory_->getRobotTrajectoryMsg(robot_trajectory);
+    }
+}
+
+// Function to plan with CCA by calling the library directly, i.e. without the validation and visualization server. Fills
+// in success, partial success, planning time and the trajectory.
+void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit::core::RobotState &start_state,
+                 const cca_ros::PlanningRequest &cca_req, PlanningMetrics &metrics,
+                 moveit_msgs::msg::RobotTrajectory &robot_trajectory)
+{
+    const std::vector<std::string> &joint_names = robot_config.joint_names.robot;
+    const Eigen::Index nof_joints = static_cast<Eigen::Index>(joint_names.size());
+
+    affordance_util::RobotDescription robot_description;
+    robot_description.slist = robot_config.Slist;
+    robot_description.M = robot_config.M;
+    robot_description.joint_states.resize(nof_joints);
+    for (Eigen::Index i = 0; i < nof_joints; ++i)
+    {
+        robot_description.joint_states[i] = start_state.getVariablePosition(joint_names[i]);
+    }
+
+    const auto start_time = std::chrono::steady_clock::now();
+    cc_affordance_planner::CcAffordancePlannerInterface planner(cca_req.planner_config);
+    const cc_affordance_planner::PlannerResult result =
+        planner.generate_joint_trajectory(robot_description, cca_req.task_description);
+    const auto end_time = std::chrono::steady_clock::now();
+
+    metrics.success_info.success =
+        result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::FULL;
+
+    // See if there was partial success
+    const int planned_pts = static_cast<int>(result.joint_trajectory.size());
+    const int missing = cca_req.task_description.trajectory_density - planned_pts;
+    metrics.success_info.partial_success =
+        result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::PARTIAL &&
+        missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
+
+    if (metrics.success_info.success)
+    {
+        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+    }
+
+    // Keep the robot joints only; the remaining ones are the secondary joints of the closed-chain model
+    robot_trajectory.joint_trajectory.joint_names = joint_names;
+    for (const Eigen::VectorXd &q : result.joint_trajectory)
+    {
+        trajectory_msgs::msg::JointTrajectoryPoint point;
+        point.positions.assign(q.data(), q.data() + nof_joints);
+        robot_trajectory.joint_trajectory.points.push_back(point);
     }
 }
 
@@ -676,7 +726,7 @@ int main(int argc, char **argv)
 
     // MoveIt planning pipeline without request adapters, i.e. without time parameterization. Solutions are not checked
     // inside the pipeline since all planners go through the same validation later.
-    auto moveit_node = createNodeWithSameParameters(node, "cca_approach_exp_moveit");
+    auto moveit_node = createNodeWithSameParameters(node, "cca_approach_exp_moveit", true);
     auto pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
         move_group_ptr->getRobotModel(), moveit_node, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
     pipeline->displayComputedMotionPlans(VISUALIZE);
@@ -692,6 +742,13 @@ int main(int argc, char **argv)
         rclcpp::sleep_for(std::chrono::seconds(
             static_cast<int>(BOX_VISUALIZATION_TIME_SECS))); // sleep for to show the box for a little bit
     }
+
+    // Robot model used by CCA
+    const affordance_util::RobotConfig cca_robot_config =
+        cca_ros::CcaRos::get_planning_group_info_map(
+            createNodeWithSameParameters(node, "cca_approach_exp_cca", false).get())
+            .at(PLANNING_GROUP)
+            .robot_config;
 
     // Open CSV file and write start state and header
     std::ofstream csv(CSV_OUTPUT_PATH);
@@ -746,33 +803,15 @@ int main(int argc, char **argv)
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
                 // Call CCA planner
-                auto cca_response = cca->run(cca_req);
+                planWithCca(cca_robot_config, *start_state, cca_req, metrics, robot_trajectory);
 
-                metrics.success_info.success =
-                    cca_response.result.success && cca_response.result.cca_result.trajectory_description ==
-                                                       cc_affordance_planner::TrajectoryDescription::FULL;
-
-                // See if there was partial success
-                const int planned_pts = static_cast<int>(cca_response.result.cca_result.joint_trajectory.size());
-                const int missing = cca_req.task_description.trajectory_density - planned_pts;
-                metrics.success_info.partial_success = cca_response.result.success &&
-                                                       cca_response.result.cca_result.trajectory_description ==
-                                                           cc_affordance_planner::TrajectoryDescription::PARTIAL &&
-                                                       missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
-
-                metrics.success_info.validation_failure =
-                    cca_response.result.cca_result.success && !cca_response.result.success;
-
-                if (metrics.success_info.success)
+                // Plan again through cca_ros to visualize the trajectory
+                if (VISUALIZE && metrics.success_info.success)
                 {
-                    if (VISUALIZE)
-                    {
-                        rclcpp::sleep_for(std::chrono::seconds(
-                            static_cast<int>(CCA_VISUALIZATION_TIME_SECS))); // sleep for trajectory visualization
-                    }
-                    metrics.planning_time = cca_response.result.cca_result.planning_time.count() / 1e6;
+                    cca->run(cca_req);
+                    rclcpp::sleep_for(std::chrono::seconds(
+                        static_cast<int>(CCA_VISUALIZATION_TIME_SECS))); // sleep for trajectory visualization
                 }
-                robot_trajectory.joint_trajectory = cca_response.result.joint_trajectory.trajectory;
             }
             else // MoveIt planners
             {

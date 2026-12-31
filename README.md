@@ -38,7 +38,8 @@ ros2 launch spot_moveit_config move_group.launch.py kinematic_model:="mobile_man
 
 ## 👁️ 4. Launch CCA Validation and Visualization Server
 
-To visualize the robot and planned trajectories in RViz:
+Optional: only needed when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, since the node plans with and validates
+all planners in its own process. To visualize the robot and planned trajectories in RViz:
 
 ```bash
 ros2 launch cca_approach_exp cca_approach_exp_viz_spot.launch.py
@@ -73,7 +74,8 @@ This launches:
 
 ## 👁️ 4. Launch CCA Validation and Visualization Server
 
-To visualize the robot and planned trajectories in RViz:
+Optional: only needed when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, since the node plans with and validates
+all planners in its own process. To visualize the robot and planned trajectories in RViz:
 
 ```bash
 ros2 launch cca_kinova_gen3_7dof cca_kinova_gen3_7dof_val_and_viz.launch.py launch_rviz:=true
