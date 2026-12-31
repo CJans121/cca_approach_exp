@@ -106,7 +106,7 @@ const int NUM_VALID_POSES = 30;
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
-const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking the path between waypoints
+const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
@@ -335,7 +335,9 @@ void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot
 
     robot_trajectory::RobotTrajectory rt(move_group_ptr->getRobotModel(), PLANNING_GROUP);
     rt.setRobotTrajectoryMsg(*move_group_ptr->getCurrentState(), robot_traj);
-    auto cartesian_length = motion_planning_exp_utils::computeCartesianPathLength(rt, EE_LINK);
+    // Measure along the joint-interpolated path, since distances between waypoints alone favor sparse trajectories
+    auto cartesian_length = motion_planning_exp_utils::computeCartesianPathLength(
+        motion_planning_exp_utils::interpolateTrajectory(rt, PATH_RESOLUTION), EE_LINK);
     metrics.cartesian_length_pos = cartesian_length.position;
     metrics.cartesian_length_or = cartesian_length.orientation;
 

@@ -119,6 +119,15 @@ TEST_F(TrajectoryTests, InterpolateTrajectory)
   EXPECT_NEAR(path.getWayPoint(3).getVariablePosition("j1"), 0.25, 1e-9);
 }
 
+TEST_F(TrajectoryTests, CartesianLengthAlongInterpolatedPath)
+{
+  const auto rt = makeTrajectory({0.0, M_PI / 2.0});
+  EXPECT_NEAR(computeCartesianPathLength(rt, "tip").position, std::sqrt(2.0), 1e-6); // Chord between waypoints
+  const auto length = computeCartesianPathLength(interpolateTrajectory(rt, 0.01), "tip"); // Arc of radius 1
+  EXPECT_NEAR(length.position, M_PI / 2.0, 1e-4);
+  EXPECT_NEAR(length.orientation, M_PI / 2.0, 1e-6);
+}
+
 TEST_F(TrajectoryTests, ValidatesBetweenWaypoints)
 {
   EXPECT_TRUE(isTrajectoryValid(scene_, makeTrajectory({0.0, 1.0}), 0.01));
