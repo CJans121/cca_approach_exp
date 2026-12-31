@@ -186,17 +186,17 @@ class CcaSpot : public cca_ros::CcaRos
         {
             if (*motion_status_ == cca_ros::Status::UNKNOWN)
             {
-                RCLCPP_ERROR(this->get_logger(), "Motion was interrupted mid-execution.");
+                RCLCPP_ERROR(this->get_node()->get_logger(), "Motion was interrupted mid-execution.");
                 auto current_time = std::chrono::steady_clock::now();
                 if (std::chrono::duration_cast<std::chrono::seconds>(current_time - start_time).count() > 60)
                 {
-                    RCLCPP_ERROR(this->get_logger(), "Timeout waiting for motion to complete.");
+                    RCLCPP_ERROR(this->get_node()->get_logger(), "Timeout waiting for motion to complete.");
                     return;
                 }
             }
             if (!rclcpp::ok())
             {
-                RCLCPP_ERROR(this->get_logger(), "Exiting due to ROS signal");
+                RCLCPP_ERROR(this->get_node()->get_logger(), "Exiting due to ROS signal");
                 return;
             }
             loop_rate.sleep();
@@ -519,7 +519,8 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
-    auto node = std::make_shared<CcaSpot>("cca_approach_exp", rclcpp::NodeOptions());
+    auto cca = std::make_shared<CcaSpot>("cca_approach_exp", rclcpp::NodeOptions());
+    auto node = cca->get_node(); // CcaRos holds the ROS node
     RCLCPP_INFO(node->get_logger(), "cca_approach_exp node is active");
 
     // Declare MoveIt parameters
@@ -659,7 +660,7 @@ int main(int argc, char **argv)
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
                 // Call CCA planner
-                auto cca_response = node->run(cca_req);
+                auto cca_response = cca->run(cca_req);
 
                 metrics.success_info.success =
                     cca_response.result.success && cca_response.result.cca_result.trajectory_description ==
