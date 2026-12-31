@@ -42,7 +42,10 @@ const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
 // const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
 // "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS",
 // "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
-const std::vector<std::string> PLANNER_IDS = {"CCA_ROT"}; // From the robot moveit_config package, ompl_planning.yaml
+// CCA IDs use loop-closure IK (LC-IK); append CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ
+const std::vector<std::string> PLANNER_IDS = {
+    "CCA_ROT", "CCA_ROT_PROJ"}; // From the robot moveit_config package, ompl_planning.yaml
+const std::string CCA_PROJECTION_SUFFIX = "_PROJ";
 
 // Sampling box size centered at the tool
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
@@ -99,6 +102,8 @@ const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 const int NUM_VALID_POSES = 30;
 const bool EXECUTE_MOTION = false;
 const int CCA_TRAJECTORY_DENSITY = 10;
+const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
+const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
@@ -461,13 +466,27 @@ std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
 // planner ID
 cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id)
 {
-    cca_ros::PlanningRequest cca_req;          // Function output
-    cca_req.planner_config.ik_max_itr = 10000; // Keeping it high for Cartesian-style planning
+    cca_ros::PlanningRequest cca_req; // Function output
     cca_req.planning_group = PLANNING_GROUP;
 
     // Parse the planner ID to determine the CCA variant and approach gamma (if doing ablation)
-    const auto [base_id, approach_gamma] =
+    auto [base_id, approach_gamma] =
         CCA_ABLATION ? parseCcaPlannerId(planner_id) : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
+
+    // Select the IK solver
+    if (base_id.ends_with(CCA_PROJECTION_SUFFIX))
+    {
+        base_id.erase(base_id.size() - CCA_PROJECTION_SUFFIX.size());
+        cca_req.planner_config.ik_formulation = cc_affordance_planner::IkFormulation::PROJECTION;
+        cca_req.planner_config.update_method = cc_affordance_planner::UpdateMethod::BEST;
+        cca_req.planner_config.ik_max_itr = CCA_PROJECTION_IK_MAX_ITR;
+    }
+    else
+    {
+        cca_req.planner_config.ik_formulation = cc_affordance_planner::IkFormulation::LOOP_CLOSURE;
+        cca_req.planner_config.update_method = cc_affordance_planner::UpdateMethod::INVERSE;
+        cca_req.planner_config.ik_max_itr = CCA_LOOP_CLOSURE_IK_MAX_ITR;
+    }
 
     if (base_id == "CCA_DEFAULT")
     {

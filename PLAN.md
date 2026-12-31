@@ -35,7 +35,7 @@ decisions are in `CLAUDE.md`.
       (Spot files are named `ready`, `carry`, `namaste`, `unstowed`, `carry_namaste`; Kinova `home`, `rand1` to `rand4`).
       Then get the old node building against the current `cca_ros` devel. Node-style `CcaRos` is likely gone (the
       old node failed on `get_logger()` / `declare_parameter()` on `CcaSpot`); port it minimally.
-- [ ] 1. Switch CCA to LC-IK, keeping projection selectable (see the solver section in `CLAUDE.md`). The old node
+- [x] 1. Switch CCA to LC-IK, keeping projection selectable (see the solver section in `CLAUDE.md`). The old node
       already sweeps gamma through `CCA_ABLATION` and `parseCcaPlannerId`; keep that working.
 - [ ] 2. Measurement changes from the decisions in `CLAUDE.md`, one commit each: in-process MoveIt planning with
       wall-clock timing around the planner call only (CCA without the val-and-viz server); one validator for all
@@ -104,3 +104,25 @@ um. So the old Spot pose-goal CCA rows used a slightly wrong model; the new runs
 **Kinova: skipped for now.** `kinova_gen3_7dof_robotiq_2f_85_moveit_config` and `cca_kinova_gen3_7dof` are not on this
 machine, so nothing below has been run on Kinova. Needed before the Kinova runs: both packages, and the 15% margin check of
 `home` (joint_4 = -2.27).
+
+**Smoke tests from here on** run a scratch copy of the packages with 3 goals and a fixed goal seed (Spot, `ready`), so
+the committed constants are never the smoke-test ones.
+
+### Step 1
+
+- CCA IDs (`CCA_ROT`, ...) now use LC-IK (`ik_max_itr` 200, INVERSE). The suffix `_PROJ` (`CCA_ROT_PROJ`) selects
+  projection (`ik_max_itr` 10000, BEST). Both can run in one sweep, and `CCA_ABLATION` / `parseCcaPlannerId` work as
+  before (`CCA_ROT_PROJ_g0.001000`). `PLANNER_IDS` is now `CCA_ROT` and `CCA_ROT_PROJ`.
+- `cca_ros` passes the whole `planner_config` to the library, including `ik_formulation`. No change was needed there.
+- Smoke test, 7 gammas: LC-IK gives the same joint length, EE distances and final error at every gamma, as the notes
+  predict. Projection works up to gamma = 10 and fails at 100 and 1000. This sweep had only 2 goals (next point); both
+  solvers were then run on 3 goals at gamma = 1 and succeeded on all.
+- The old goal sampler gives up after 10 attempts per requested goal and then runs with fewer goals (2 of 3 here).
+  Step 3 should fix this; the smoke copy uses 100 attempts per goal.
+
+**Needs Janak's decision: on Spot, "RRT" is really RRTConnect.** `spot_moveit_config/config/ompl_planning.yaml` has no
+`RRT` entry, so MoveIt logs "Cannot find planning configuration for group 'arm' using planner 'RRT'. Will use
+defaults instead" and runs `geometric::RRTConnect`. That file was last changed on 2025-10-30, before the old Spot data
+(2025-11-05), so unless there were local edits the draft's Spot RRT row is a second RRTConnect run; the old numbers
+fit that. Suggested fix: add an `RRT` entry (`type: geometric::RRT`) there, or pass one from this package's launch
+file. Not changed, because it lives in another repo and changes a baseline. Kinova's config has to be checked too.
