@@ -37,7 +37,7 @@ decisions are in `CLAUDE.md`.
       old node failed on `get_logger()` / `declare_parameter()` on `CcaSpot`); port it minimally.
 - [x] 1. Switch CCA to LC-IK, keeping projection selectable (see the solver section in `CLAUDE.md`). The old node
       already sweeps gamma through `CCA_ABLATION` and `parseCcaPlannerId`; keep that working.
-- [ ] 2. Measurement changes from the decisions in `CLAUDE.md`, one commit each: in-process MoveIt planning with
+- [x] 2. Measurement changes from the decisions in `CLAUDE.md`, one commit each: in-process MoveIt planning with
       wall-clock timing around the planner call only (CCA without the val-and-viz server); one validator for all
       methods (joint limits at waypoints, collisions also between waypoints), run outside the timed section; EE
       distances along the joint-interpolated path; waypoint count recorded. Compare a few results against the
@@ -126,3 +126,55 @@ defaults instead" and runs `geometric::RRTConnect`. That file was last changed o
 (2025-11-05), so unless there were local edits the draft's Spot RRT row is a second RRTConnect run; the old numbers
 fit that. Suggested fix: add an `RRT` entry (`type: geometric::RRT`) there, or pass one from this package's launch
 file. Not changed, because it lives in another repo and changes a baseline. Kinova's config has to be checked too.
+
+### Build check (requested 2026-12-31)
+
+`~/ws_cca_ros` was built after the CCA library was installed, so nothing was rebuilt: `/usr/local`'s
+`libcc_affordance_planner.a` is from 2026-12-28 21:32 and `libcca_ros.dylib` from 21:51, both after the last library
+commit (12-27). Installed headers match the `loop-closure-ik-additive` source, and both contain the LC-IK solver.
+`/usr/local/lib/libaffordance_util.a` is older (12-18), but its machine code is identical to the 12-28 build.
+`cca_spot` was built after that (12-30).
+
+### Step 2
+
+Four commits, each smoke-tested on Spot:
+
+1. **Validator** (`isTrajectoryValid` in `motion_planning_exp_utils`): joint limits at waypoints, collisions at and
+   between waypoints (joint step at most 0.01 rad), the same for every planner and outside the timed section. The old
+   code validated CCA in the val-and-viz server at waypoints only. Unit tests cover a collision between waypoints.
+2. **MoveIt in-process:** `PlanningPipeline` with OMPL, no request adapters, the pipeline's own solution check off (our
+   validator does it), wall clock around `generatePlan`.
+3. **CCA direct:** calls the library, wall clock around planner construction and planning. The val-and-viz server is
+   only needed with `VISUALIZE = true`.
+4. **EE distances** along the joint-interpolated path (0.01 rad), not between waypoints.
+
+The waypoint count was already recorded (`trajectory_point_count`).
+
+**Old against new code, same 3 goals:** only the intended numbers changed.
+- CCA paths: same joint length, waypoint count and final error. Time went from 0.7-1.8 ms to 0.2-0.5 ms (LC-IK), since
+  server validation is no longer included.
+- CCA EE distances rise by 0.03 to 0.2% (position) and 0.3 to 0.7% (rotation).
+- RRTConnect, 20 repeats per goal: the same two solution branches at similar rates, with the same joint lengths. Median
+  time went from about 18 ms to 28 ms, because the wall clock covers the whole pipeline call and the old number was
+  MoveIt's own planning time.
+- MoveIt waypoint counts drop from about 150-240 to 16-26. The old counts came from time parameterization, which
+  resampled the path. **The paper's waypoint-count comparison changes accordingly.**
+
+**Wider check** (Spot `ready`, 30 goals requested, val-and-viz server stopped; my run limit cut it off after 26):
+RRTConnect 21, LC-IK 19, projection 19 successes; each CCA solver also had 3 partial paths and 2 validation failures.
+Median times 27.0, 0.16 and 11.5 ms. A check that the code works, not data for the paper. Gamma sweep on 10 goals:
+LC-IK had 8 successes at every gamma, projection 8 up to gamma = 10 and 0 at 100 and 1000.
+
+Decisions made along the way:
+- Removed `EXECUTE_MOTION` (it was `false`): in-process plans have no timing and cannot be executed.
+- `unwind()` is applied to MoveIt paths after timing. Time parameterization used to do this; without it, a continuous
+  Kinova joint crossing +-pi would count as a full turn. No effect on Spot, not tested on Kinova.
+- An invalid CCA request now stops the node with an exception instead of counting as a planner failure.
+- `move_group` must still run: `MoveGroupInterface` is used for the robot model, current state and goal sampling.
+- The Kinova launch file got the same one-line change as Spot's (`planning_pipelines` parameters), untested.
+
+Problems to handle in step 3:
+- The old sampler accepts goals whose IK solutions all collide. OMPL then spends its full 5 s and fails. Requiring an
+  IK solution that passes the start criteria should remove these.
+- The CSV is only complete once the node exits, so an interrupted run loses its last rows. Worth flushing per row
+  before the long runs.
