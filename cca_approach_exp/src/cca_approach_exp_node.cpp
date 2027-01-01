@@ -215,7 +215,8 @@ struct SuccessInfo
 struct PlanningMetrics
 {
     SuccessInfo success_info;
-    // none, no_path (none or incomplete), joint_jump (a step above MAX_JOINT_STEP) or invalid_path (joint limits or collision)
+    // none, no_path (none or incomplete), waypoint_check (CCA's own check of its waypoints, part of the planning), or from the
+    // validation: joint_jump (a step above MAX_JOINT_STEP) or invalid_path (joint limits or collision)
     std::string failure = "no_path";
     bool valid_without_jump_rule = false; // Passes everything except possibly the joint jump rule
     bool jump_rule_applies = true;
@@ -225,6 +226,7 @@ struct PlanningMetrics
     double max_joint_step = 0.0; // Largest change of any single joint between two waypoints, radians
     double median_ee_step = 0.0; // Median end-effector distance between two waypoints, meters
     double planning_time = 10000.0;
+    double waypoint_check_time = 0.0; // CCA only, included in the planning time
     size_t num_points = 0;
     double joint_length = 10000.0;
     double cartesian_length_pos = 10000.0;
@@ -356,6 +358,8 @@ void validateTrajectory(const planning_scene::PlanningSceneConstPtr &planning_sc
     rt.setRobotTrajectoryMsg(start_state, robot_trajectory);
     if (metrics.raw_num_points == 0)
         recordRawPath(rt, metrics);
+    if (!metrics.success_info.success) // Already failed CCA's waypoint check
+        return;
     metrics.valid_without_jump_rule =
         motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION);
     if (metrics.jump_rule_applies && metrics.max_joint_step > MAX_JOINT_STEP)
@@ -460,9 +464,29 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
     }
 }
 
-// Function to plan with CCA by calling the library directly, i.e. without the validation and visualization server. Fills
-// in success, partial success, planning time and the trajectory.
-void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit::core::RobotState &start_state,
+// Function to check joint limits and collisions at each waypoint of a CCA path. Uses the same collision check as
+// computeCartesianPath does at its waypoints. Stops at the first invalid one.
+bool areCcaWaypointsValid(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                          const moveit::core::RobotState &start_state, const std::vector<std::string> &joint_names,
+                          const std::vector<Eigen::VectorXd> &joint_trajectory)
+{
+    moveit::core::RobotState state(start_state);
+    const auto *joint_model_group = state.getJointModelGroup(PLANNING_GROUP);
+    return std::all_of(joint_trajectory.begin(), joint_trajectory.end(), [&](const Eigen::VectorXd &point) {
+        for (size_t i = 0; i < joint_names.size(); ++i)
+        {
+            state.setVariablePosition(joint_names[i], point[static_cast<Eigen::Index>(i)]);
+        }
+        state.update();
+        return state.satisfiesBounds(joint_model_group) && !planning_scene->isStateColliding(state, PLANNING_GROUP);
+    });
+}
+
+// Function to plan with CCA by calling the library directly, i.e. without the validation and visualization server, and to
+// check its waypoints, which the library does not. A path that fails the check counts as a failure of the planner. Fills in
+// success, partial success, planning time (including the check) and the trajectory.
+void planWithCca(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                 const affordance_util::RobotConfig &robot_config, const moveit::core::RobotState &start_state,
                  const cca_ros::PlanningRequest &cca_req, PlanningMetrics &metrics,
                  moveit_msgs::msg::RobotTrajectory &robot_trajectory)
 {
@@ -482,6 +506,16 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
     cc_affordance_planner::CcAffordancePlannerInterface planner(cca_req.planner_config);
     const cc_affordance_planner::PlannerResult result =
         planner.generate_joint_trajectory(robot_description, cca_req.task_description);
+    metrics.complete =
+        result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::FULL;
+    if (metrics.complete)
+    {
+        const auto check_start_time = std::chrono::steady_clock::now();
+        metrics.success_info.success =
+            areCcaWaypointsValid(planning_scene, start_state, joint_names, result.joint_trajectory);
+        metrics.waypoint_check_time =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - check_start_time).count();
+    }
     // Uniform timestamps, as in cca_ros, but with the time step at which the path's largest joint step stays within the same
     // fraction of the velocity limits that the MoveIt planners use. Keeps the robot joints only; the remaining ones are the
     // secondary joints of the closed-chain model.
@@ -496,8 +530,10 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
         motion_planning_exp_utils::computeUniformTimeStep(result.joint_trajectory, max_velocities));
     const auto end_time = std::chrono::steady_clock::now();
 
-    metrics.success_info.success =
-        result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::FULL;
+    if (metrics.complete && !metrics.success_info.success)
+    {
+        metrics.failure = "waypoint_check";
+    }
 
     // See if there was partial success
     const int planned_pts = static_cast<int>(result.joint_trajectory.size());
@@ -506,7 +542,6 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
         result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::PARTIAL &&
         missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
 
-    metrics.complete = metrics.success_info.success;
     if (metrics.success_info.success)
     {
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
@@ -665,7 +700,8 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &joint_na
             << "," << name << "_max_joint_step"
             << "," << name << "_valid_without_jump_rule"
             << "," << name << "_raw_point_count"
-            << "," << name << "_raw_median_ee_step";
+            << "," << name << "_raw_median_ee_step"
+            << "," << name << "_waypoint_check_time";
     }
     csv << ","
         << "common_success"
@@ -691,7 +727,8 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const moveit::core::RobotS
             << (m.success_info.validation_failure ? 1 : 0) << "," << m.planning_time << "," << m.num_points << ","
             << m.joint_length << "," << m.cartesian_length_pos << "," << m.cartesian_length_or << ","
             << m.final_position_error << "," << m.final_orientation_error << "," << m.failure << "," << m.max_joint_step
-            << "," << m.valid_without_jump_rule << "," << m.raw_num_points << "," << m.median_ee_step;
+            << "," << m.valid_without_jump_rule << "," << m.raw_num_points << "," << m.median_ee_step << ","
+            << m.waypoint_check_time;
     }
     csv << "," << (common_success ? 1 : 0) << "\n";
 }
@@ -709,7 +746,7 @@ void writeCSVAggregates(std::ofstream &csv, size_t nof_joints, const std::vector
             << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
             << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
             << "," << agg.central_tendencies.avg_final_position_error << ","
-            << agg.central_tendencies.avg_final_orientation_error << ",,,,,"; // No aggregates of the last columns
+            << agg.central_tendencies.avg_final_orientation_error << ",,,,,,"; // No aggregates of the last columns
     }
     csv << ","
         << "\n"; // <- comma placeholder for unused common success column
@@ -880,14 +917,14 @@ std::vector<motion_planning_exp_utils::PostGraspResult> checkPostGrasp(
         cca_req.planner_config.update_method = update_method;
         PlanningMetrics metrics;
         moveit_msgs::msg::RobotTrajectory trajectory;
-        planWithCca(robot_config, grasp_state, cca_req, metrics, trajectory);
-        if (!metrics.success_info.success)
+        planWithCca(planning_scene, robot_config, grasp_state, cca_req, metrics, trajectory);
+        if (!metrics.complete)
             return PostGraspResult::INCOMPLETE;
 
         validateTrajectory(planning_scene, grasp_state, trajectory, metrics);
         if (metrics.success_info.success)
             return PostGraspResult::SUCCESS;
-        if (metrics.failure == "joint_jump")
+        if (metrics.max_joint_step > MAX_JOINT_STEP)
             return PostGraspResult::JOINT_JUMP;
         robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
         rt.setRobotTrajectoryMsg(grasp_state, trajectory);
@@ -920,7 +957,7 @@ struct PhaseResult
 void finishPhase(const planning_scene::PlanningSceneConstPtr &planning_scene,
                  const moveit::core::RobotState &start_state, const Eigen::Isometry3d &target, PhaseResult &result)
 {
-    if (result.metrics.success_info.success)
+    if (result.metrics.complete)
     {
         validateTrajectory(planning_scene, start_state, result.trajectory, result.metrics);
     }
@@ -964,7 +1001,7 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
 
     cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
     setPostGraspTask(affordance, cca_req);
-    planWithCca(robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
+    planWithCca(planning_scene, robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
 
     // Measure the error against the affordance from where the approach actually ended
     const Eigen::Isometry3d T_base_ee = grasp_state.getGlobalLinkTransform(BASE_FRAME).inverse() *
@@ -988,6 +1025,7 @@ PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen:
     full.metrics.valid_without_jump_rule =
         approach.metrics.valid_without_jump_rule && post_grasp.metrics.valid_without_jump_rule;
     full.metrics.complete = approach.metrics.complete && post_grasp.metrics.complete;
+    full.metrics.waypoint_check_time = approach.metrics.waypoint_check_time + post_grasp.metrics.waypoint_check_time;
     full.metrics.raw_num_points = approach.metrics.raw_num_points + post_grasp.metrics.raw_num_points;
     for (const auto *phase : {&approach, &post_grasp}) // Largest step that the joint jump rule applies to
     {
@@ -1029,11 +1067,11 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     csv << "," << m.valid_without_jump_rule;
     if (m.complete)
     {
-        csv << "," << m.max_joint_step << "," << m.raw_num_points << "\n";
+        csv << "," << m.max_joint_step << "," << m.raw_num_points << "," << m.waypoint_check_time << "\n";
     }
     else
     {
-        csv << ",,\n";
+        csv << ",,,\n";
     }
 }
 
@@ -1059,7 +1097,8 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     csv << std::fixed << std::setprecision(10);
     csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
            "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
-           "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count\n";
+           "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
+           "waypoint_check_time\n";
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
     {
@@ -1094,7 +1133,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
             cca_req.task_description.affordance_info = getScrewInfo(affordance);
             cca_req.task_description.goal.affordance = 0.0; // theta_grasp
             cca_req.task_description.goal.canonical_pose = T_base_grasp.matrix();
-            planWithCca(robot_config, start_state, cca_req, approach.metrics, approach.trajectory);
+            planWithCca(planning_scene, robot_config, start_state, cca_req, approach.metrics, approach.trajectory);
             finishPhase(planning_scene, start_state, T_base_grasp, approach);
             const PhaseResult post_grasp = planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach);
             return std::make_pair(approach, post_grasp);
@@ -1362,7 +1401,7 @@ int main(int argc, char **argv)
             cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
             PlanningMetrics unused_metrics;
             moveit_msgs::msg::RobotTrajectory unused_trajectory;
-            planWithCca(cca_robot_config, *start_state, cca_req, unused_metrics, unused_trajectory);
+            planWithCca(planning_scene, cca_robot_config, *start_state, cca_req, unused_metrics, unused_trajectory);
         }
 
         // Test each planner
@@ -1387,7 +1426,7 @@ int main(int argc, char **argv)
                 cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
 
                 // Call CCA planner
-                planWithCca(cca_robot_config, *start_state, cca_req, metrics, robot_trajectory);
+                planWithCca(planning_scene, cca_robot_config, *start_state, cca_req, metrics, robot_trajectory);
 
                 // Plan again through cca_ros to visualize the trajectory
                 if (VISUALIZE && metrics.success_info.success)
@@ -1429,13 +1468,14 @@ int main(int argc, char **argv)
                 }
             }
 
-            if (metrics.success_info.success)
+            if (metrics.complete)
             {
                 validateTrajectory(planning_scene, *start_state, robot_trajectory, metrics);
             }
             else if (metrics.success_info.partial_success)
             {
                 PlanningMetrics partial_metrics;
+                partial_metrics.success_info.success = true;
                 validateTrajectory(planning_scene, *start_state, robot_trajectory, partial_metrics);
                 metrics.success_info.partial_success = partial_metrics.success_info.success;
                 metrics.success_info.validation_failure = partial_metrics.success_info.validation_failure;
