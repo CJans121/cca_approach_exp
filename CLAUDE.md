@@ -18,8 +18,10 @@ current task and its steps are in `PLAN.md`.
   and do not push unless Janak asks.
 - Build on the existing, tested code on `main` (`cca_approach_exp_node.cpp`, `motion_planning_exp_utils`). Do not
   rewrite it. Ask before any larger restructuring.
-- One change per commit. After each change: build, run a small smoke test (1 start, 3 goals), show Janak the diff
-  and the output, and commit only after he approves.
+- One change per commit. After each change: build, run a smoke test, show Janak the diff and the output, and commit only
+  after he approves.
+- A smoke test is at most 5 tasks (or goals) per robot, skips RRTstar and PRMstar unless the change touches them, and runs
+  both robots in parallel. Larger runs only when Janak asks.
 - Commit messages start with a lowercase verb ("add ...", "fix ...", "update ...").
 - Keep `PLAN.md` current: tick off steps as they are approved and note anything decided along the way.
 
