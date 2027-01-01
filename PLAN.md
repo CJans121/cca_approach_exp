@@ -278,7 +278,7 @@ paper): RRT and RRTConnect solve 30/30 from every start, so goals with only coll
 collision).
 
 Other changes:
-- One run per start; output files are named `planner_metrics_<robot>_<start>.csv`, like the old data.
+- One run per start; output files are named `planner_metrics_<experiment>_<robot>_<start>.csv`.
 - CSV rows are written as soon as they are finished.
 - The old sampler (`sampleIKValidPoses`) is removed.
 - To run both robots' stacks at the same time, give them different `ROS_DOMAIN_ID`s: both publish `/robot_description`,

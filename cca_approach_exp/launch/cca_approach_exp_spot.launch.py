@@ -18,6 +18,10 @@ def generate_launch_description():
                             description='The kinematic model to use for the Spot description',
                             choices=['none', 'body_assist', 'mobile_manipulation'],
                             default_value='mobile_manipulation'),
+        DeclareLaunchArgument('experiment',
+                              description='The experiment to run, which sets the planners that are compared',
+                              choices=['pose_goal', 'gamma'],
+                              default_value='pose_goal'),
         DeclareLaunchArgument('query_file',
                               description='Starts and goals to run',
                               default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
@@ -50,8 +54,8 @@ def generate_launch_description():
         'cca_spot_description.yaml'
     )
 
-    query_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
-                    for name in ('query_file', 'start', 'sample_to')}
+    exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
+                  for name in ('experiment', 'query_file', 'start', 'sample_to')}
 
     return LaunchDescription([
         *launch_args,
@@ -73,7 +77,7 @@ def generate_launch_description():
                         moveit_config.robot_description_kinematics,
                         moveit_config.planning_pipelines,
                         cca_spot_ros_setup,
-                        query_params,
+                        exp_params,
                     ],
                     remappings=[
                         ("/cca_ros_val_and_viz", "/spot/cca_ros_val_and_viz"),

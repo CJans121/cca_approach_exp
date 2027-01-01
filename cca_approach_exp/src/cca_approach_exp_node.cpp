@@ -41,8 +41,8 @@ const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = 
 // Neighboring links that are never START_SELF_CLEARANCE apart (at most 1.8 and 2.5 cm), so the criterion skips them
 const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {
     {"arm0_base_link", "arm0_shoulder_pitch"}, {"arm0_base_link", "arm0_shoulder_roll"}};
-// const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT",
-// "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
+// From the robot moveit_config package, ompl_planning.yaml (RRT is added in this package's launch file)
+const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar"};
 
 // Kinova Gen3 7Dof
 // const std::string ROBOT = "kinova";
@@ -55,12 +55,14 @@ const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNO
 // const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = {
 //     {"home", {0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57}}};
 // const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {};
-// const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
-// "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS",
-// "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
-// CCA IDs use loop-closure IK (LC-IK); append CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ
-const std::vector<std::string> PLANNER_IDS = {
-    "CCA_ROT", "CCA_ROT_PROJ"}; // From the robot moveit_config package, ompl_planning.yaml
+// // From the robot moveit_config package, ompl_planning.yaml
+// const std::vector<std::string> OMPL_PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
+//                                                    "RRTConnectkConfigDefault", "PRMkConfigDefault",
+//                                                    "PRMstarkConfigDefault"};
+
+// CCA planner IDs are CCA_DEFAULT, CCA_ROT, CCA_TRANS and CCA_SCREW. They use loop-closure IK (LC-IK); append
+// CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ, and then optionally an approach gamma, e.g.
+// CCA_ROT_PROJ_g10.0
 const std::string CCA_PROJECTION_SUFFIX = "_PROJ";
 
 // Sampling box size centered at the tool
@@ -68,10 +70,9 @@ const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
 const double BOX_Y_MIN = -0.3, BOX_Y_MAX = 0.3;
 const double BOX_Z_MIN = -0.3, BOX_Z_MAX = 0.3;
 
-// Parameters for CCA ablation
-const bool CCA_ABLATION = true;            // If true, runs each CCA variant with different approach gammas
-const double DEFAULT_APPROACH_GAMMA = 1.0; // Default approach gamma used if not doing ablation
-const std::vector<double> APPROACH_GAMMAS = {0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0};
+// Approach gammas for CCA
+const double DEFAULT_APPROACH_GAMMA = 1.0; // Used for planner IDs without a gamma
+const std::vector<double> APPROACH_GAMMAS = {0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0}; // For the gamma experiment
 
 // Expand CCA planner IDs with gamma suffixes; pass non-CCA IDs through unchanged
 std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector<std::string> &ids,
@@ -92,8 +93,22 @@ std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector
     }
     return expanded;
 }
-const std::vector<std::string> EXPANDED_PLANNER_IDS =
-    CCA_ABLATION ? expandCcaPlannerIDsWithApproachGammas(PLANNER_IDS, APPROACH_GAMMAS) : PLANNER_IDS;
+
+// Planners that each experiment compares
+std::vector<std::string> getPlannerIds(const std::string &experiment)
+{
+    if (experiment == "pose_goal")
+    {
+        std::vector<std::string> ids = {"CCA_ROT"};
+        ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
+        return ids;
+    }
+    if (experiment == "gamma")
+    {
+        return expandCcaPlannerIDsWithApproachGammas({"CCA_ROT", "CCA_ROT" + CCA_PROJECTION_SUFFIX}, APPROACH_GAMMAS);
+    }
+    throw std::runtime_error("Unknown experiment: " + experiment);
+}
 
 // Robot-agnostic parameters
 // Visualization
@@ -131,7 +146,7 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
-// Output files, each followed by _<robot>_<start>.csv
+// Output files, each followed by _<experiment>_<robot>_<start>.csv
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
     "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
@@ -578,13 +593,13 @@ void writeThresholdAggregateSummary(std::ofstream &csv, const std::vector<Aggreg
                           total_poses); // Reuse existing writer
 }
 // Function to parse the CCA planner ID (e.g. CCA_ROT_g0.001000) and extract the base ID and approach gamma.
-// If the planner ID doesn't have the expected format, throws an error.
+// IDs without a gamma suffix (e.g. CCA_ROT) use DEFAULT_APPROACH_GAMMA.
 std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
 {
     const std::string marker = "_g";
     auto pos = planner_id.rfind(marker);
     if (pos == std::string::npos)
-        throw std::runtime_error("CCA planner ID missing gamma suffix: " + planner_id);
+        return {planner_id, DEFAULT_APPROACH_GAMMA};
     std::string base = planner_id.substr(0, pos);
     double gamma = std::stod(planner_id.substr(pos + marker.size()));
     return {base, gamma};
@@ -597,9 +612,8 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id
     cca_ros::PlanningRequest cca_req; // Function output
     cca_req.planning_group = PLANNING_GROUP;
 
-    // Parse the planner ID to determine the CCA variant and approach gamma (if doing ablation)
-    auto [base_id, approach_gamma] =
-        CCA_ABLATION ? parseCcaPlannerId(planner_id) : std::make_pair(planner_id, DEFAULT_APPROACH_GAMMA);
+    // Parse the planner ID to determine the CCA variant and approach gamma
+    auto [base_id, approach_gamma] = parseCcaPlannerId(planner_id);
 
     // Select the IK solver
     if (base_id.ends_with(CCA_PROJECTION_SUFFIX))
@@ -677,6 +691,10 @@ int main(int argc, char **argv)
     }
     node->declare_parameter<std::string>("robot_description_semantic", "");
     node->declare_parameter<std::string>("robot_description_kinematics", "");
+
+    // Experiment to run, see getPlannerIds
+    const std::string experiment = node->declare_parameter<std::string>("experiment", "pose_goal");
+    const std::vector<std::string> planner_ids = getPlannerIds(experiment);
 
     // Query file to run and the start in it (first one if empty). If sample_to is set, sample a new query file to that
     // path instead and exit.
@@ -785,7 +803,7 @@ int main(int argc, char **argv)
     std::vector<geometry_msgs::msg::Pose> poses;
     for (const auto &goal : start_query->goals)
         poses.push_back(goal.pose);
-    const std::string output_suffix = "_" + ROBOT + "_" + start_query->name + ".csv";
+    const std::string output_suffix = "_" + experiment + "_" + ROBOT + "_" + start_query->name + ".csv";
     const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
     const std::string summary_csv_path = SUMMARY_CSV_OUTPUT_PATH + output_suffix;
     const std::string threshold_summary_csv_path = THRESHOLD_SUMMARY_CSV_OUTPUT_PATH + output_suffix;
@@ -827,25 +845,25 @@ int main(int argc, char **argv)
     std::ofstream csv(csv_path);
     csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
-    writeCSVHeader(csv, EXPANDED_PLANNER_IDS);
+    writeCSVHeader(csv, planner_ids);
 
     // Storage for all metrics
-    std::vector<std::vector<PlanningMetrics>> all_planner_metrics(EXPANDED_PLANNER_IDS.size());
-    std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(EXPANDED_PLANNER_IDS.size());
+    std::vector<std::vector<PlanningMetrics>> all_planner_metrics(planner_ids.size());
+    std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(planner_ids.size());
     for (auto &metrics_vec : all_planner_metrics)
     {
         metrics_vec.resize(poses.size());
     }
 
     RCLCPP_INFO(node->get_logger(), "Starting planning for %zu randomly-sampled poses with %zu planners", poses.size(),
-                EXPANDED_PLANNER_IDS.size());
+                planner_ids.size());
 
     // Main planning loop
     for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
     {
         const auto &pose = poses[pose_idx];
         std::vector<PlanningMetrics> current_pose_metrics;
-        current_pose_metrics.reserve(EXPANDED_PLANNER_IDS.size());
+        current_pose_metrics.reserve(planner_ids.size());
 
         // Visualize current pose
         if (VISUALIZE)
@@ -857,7 +875,7 @@ int main(int argc, char **argv)
         // Test each planner
         size_t planner_idx = 0;
         bool common_success = true;
-        for (const auto &planner_id : EXPANDED_PLANNER_IDS)
+        for (const auto &planner_id : planner_ids)
         {
             PlanningMetrics metrics;
             metrics.success_info.success = false;
@@ -928,7 +946,7 @@ int main(int argc, char **argv)
         // Store common success planner metrics
         if (common_success)
         {
-            for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
+            for (size_t planner_idx = 0; planner_idx < planner_ids.size(); ++planner_idx)
             {
                 common_success_planner_metrics[planner_idx].push_back(all_planner_metrics[planner_idx][pose_idx]);
             }
@@ -951,7 +969,7 @@ int main(int argc, char **argv)
     std::vector<AggregateMetrics>
         common_success_aggregate_metrics; // Central tendencies across common successful plans for that planner. Common
                                           // success across all planners.
-    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
+    for (size_t planner_idx = 0; planner_idx < planner_ids.size(); ++planner_idx)
     {
         auto agg_rates = computeAggregateRates(all_planner_metrics[planner_idx], poses.size());
         auto agg_central_tendencies = computeAggregateCentralTendencies(all_planner_metrics[planner_idx]);
@@ -971,13 +989,13 @@ int main(int argc, char **argv)
 
         RCLCPP_INFO(node->get_logger(),
                     "%s - Overall Success Rate: %.2f%%, Avg Planning Time Across Commonly Successful Cases: %.3fs",
-                    EXPANDED_PLANNER_IDS[planner_idx].c_str(), agg.rates.success_rate * 100.0,
+                    planner_ids[planner_idx].c_str(), agg.rates.success_rate * 100.0,
                     common_success_agg.central_tendencies.avg_planning_time);
     }
 
     // From all_planner_metrics filter planning metrics with common success such that the planners meet a minimum
     // success rate threshold
-    std::vector<std::vector<PlanningMetrics>> filtered_all_planner_metrics(EXPANDED_PLANNER_IDS.size());
+    std::vector<std::vector<PlanningMetrics>> filtered_all_planner_metrics(planner_ids.size());
     const bool any_planner_qualifies =
         std::any_of(aggregate_metrics.begin(), aggregate_metrics.end(), [](const AggregateMetrics &m) {
             return m.rates.success_rate >= SUCCESS_RATE_THRESHOLD_FOR_SUMMARY;
@@ -987,7 +1005,7 @@ int main(int argc, char **argv)
         for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
         {
             bool common_success = true;
-            for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
+            for (size_t i = 0; i < planner_ids.size(); ++i)
             {
                 if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY){
                     continue; // Skip planners that don't meet the threshold
@@ -999,7 +1017,7 @@ int main(int argc, char **argv)
                 }
             }
             if (common_success) // Found pose index where all planners within the success rate threshold have common success
-                for (size_t i = 0; i < EXPANDED_PLANNER_IDS.size(); ++i)
+                for (size_t i = 0; i < planner_ids.size(); ++i)
                 {
                     if (aggregate_metrics[i].rates.success_rate < SUCCESS_RATE_THRESHOLD_FOR_SUMMARY){ 
 			continue; // Skip planners that don't meet the threshold
@@ -1012,7 +1030,7 @@ int main(int argc, char **argv)
     // Compute aggregate metrics using planners that meet a minimum success rate threshold and have common successful
     // cases across those planners.
     std::vector<AggregateMetrics> threshold_aggregate_metrics;
-    for (size_t planner_idx = 0; planner_idx < EXPANDED_PLANNER_IDS.size(); ++planner_idx)
+    for (size_t planner_idx = 0; planner_idx < planner_ids.size(); ++planner_idx)
     {
         AggregateMetrics filtered_agg;
         filtered_agg.rates =
@@ -1033,7 +1051,7 @@ int main(int argc, char **argv)
     std::ofstream summary_csv(summary_csv_path);
     summary_csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
-    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS,
+    writeAggregateSummary(summary_csv, common_success_aggregate_metrics, planner_ids,
                           common_success_pose_count, NUM_VALID_POSES);
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", summary_csv_path.c_str());
@@ -1042,7 +1060,7 @@ int main(int argc, char **argv)
     std::ofstream threshold_summary_csv(threshold_summary_csv_path);
     threshold_summary_csv << std::fixed << std::setprecision(10);
     writeCSVStartStateRow(threshold_summary_csv, start_state, PLANNING_GROUP);
-    writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, EXPANDED_PLANNER_IDS,
+    writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, planner_ids,
                                    threshold_common_success_pose_count, NUM_VALID_POSES,
                                    SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
     threshold_summary_csv.close();

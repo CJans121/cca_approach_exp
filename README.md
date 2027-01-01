@@ -108,11 +108,16 @@ ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 
 The starts and goals of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
 methods and reruns get the same ones. Each run uses one start; the joint states published by the robot are not used.
-Results go to `/tmp/planner_metrics_<robot>_<start>.csv`.
+Results go to
+`/tmp/planner_metrics_<experiment>_<robot>_<start>.csv`.
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py start:=carry # first start in the file if not given
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_goal start:=carry # first start in the file if not given
 ```
+
+`experiment` sets the planners:
+- `pose_goal` (default): CCA with LC-IK at gamma = 1, and RRT, RRTstar, RRTConnect, PRM and PRMstar.
+- `gamma`: CCA with LC-IK and with projection, each at seven gammas.
 
 To sample a new query file (seed, criteria and nominal postures are set at the top of `cca_approach_exp_node.cpp`),
 start the robot's state publisher and move group as above and run the following. The published state provides the joints
