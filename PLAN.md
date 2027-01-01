@@ -527,3 +527,14 @@ Times below are medians over the goals that all variants with at least 50% succe
   All timed runs use `rviz:=false`. Before this, my Spot smoke tests and the step 7 gamma study had RViz open on the side.
 - An untimed warm-up call of the first method precedes each query: CCA in E1 and gamma, Unified (both phases) in E2, on the same
   query. On 5 goals per robot, LC-IK then takes the same median time at every gamma; before, the first variant was slower.
+
+### Step 9: full runs (2027-01-01)
+
+Machine, versions and conditions are in `cca_approach_exp/data/revision/README.md`; tables and figures in its `analysis/`.
+
+- E1, CCA: 126/150 Spot, 145/150 Kinova; median 0.051 and 0.062 ms. OMPL planners solve all goals, `computeCartesianPath` 145 and
+  149, Pilz LIN 123 and 120.
+- E2, Unified: 99/150 Spot, 117/150 Kinova; median 0.163 and 0.215 ms. MoveIt + CCA (projection): 98 to 119 and 105 to 125,
+  depending on the approach planner. Medians cover only the 62 tasks per robot that every method solves.
+- Gamma: LC-IK has identical outcomes and distances at every gamma on all 300 goals. Projection fails from gamma 100 on.
+- Unrestricted, CCA: 59/150 Spot, 99/150 Kinova. The criteria were dropped for starts and goals. Spot's rand3 solves 0 of 30.
