@@ -295,26 +295,29 @@ Other changes:
 ### Step 4 (2026-12-31)
 
 - `CartesianPath` calls MoveIt's `CartesianInterpolator::computeCartesianPath` in the node, like move_group's service does:
-  eef_step 0.01 m (MoveIt then allows 0.035 rad of rotation per step), relative jump threshold 2.0, collision check at
+  eef_step 0.01 m (MoveIt then allows 0.035 rad of rotation per step), absolute jump threshold 0.5 rad per joint step, collision check at
   each waypoint. Only fraction 1.0 counts as success. No TF is needed.
-- Checked against move_group's `/compute_cartesian_path` service on 180 queries (3 starts per robot): the same goals
-  succeed in both.
-- Smoke test, 30 goals from each start: Spot ready 28, carry 28, rand1 22, rand2 15, rand3 6; Kinova rand1 30, rand2 20,
-  rand3 23, rand4 0, rand5 11. About 1 ms per plan. All complete paths pass the validation. Counts can change by one
-  between runs because the IK solver restarts randomly.
-- **The jump threshold causes nearly all failures, and some of them are not branch flips (to decide).** Without the check,
-  all but 3 of the 300 paths are complete. Of the paths that only the check rejects (one run, largest step of any one
-  joint):
+- Checked against move_group's `/compute_cartesian_path` service on 180 queries (3 starts per robot), both with the
+  relative threshold of 2.0 used at first (the service has no absolute one): the same goals succeed in both.
+- **Jump threshold changed from relative (2.0) to absolute (0.5 rad), decided by Janak on 2027-01-01.** The relative one
+  compares each step with the mean step, so it also rejected smooth paths: of the 115 paths that only it rejected, 53 had a
+  joint step above 0.5 rad (branch flips), but 43 had none above 0.2 rad. On Kinova `rand4` it rejected all 30 paths
+  because of a first step of at most 0.29 rad.
+- Smoke test with the absolute threshold, 30 goals from each start: Spot ready 30, carry 28, rand1 22, rand2 22, rand3 20;
+  Kinova rand1 30, rand2 22, rand3 26, rand4 30, rand5 15. About 1 ms per plan. All complete paths pass the validation.
+  Counts can change by one between runs because the IK solver restarts randomly.
+- What the threshold still rejects (separate diagnostic run; joint steps from planning again without the check):
 
   | | Spot | Kinova |
   |---|---|---|
-  | rejected only by the jump check | 49 | 66 |
-  | largest joint step above 0.5 rad (flip) | 26 | 27 |
-  | largest joint step below 0.2 rad | 21 | 22 |
+  | success, relative 2.0 (before) | 99/150 | 84/150 |
+  | success, absolute 0.5 rad | 122/150 | 123/150 (122 in the diagnostic run) |
+  | rejected only by the threshold | 22 | 28 |
+  | their largest joint step | 0.75-3.13 rad | 1.54-3.23 rad, and one 0.09 rad (see below) |
+  | incomplete even without the check | 6 | 0 |
+  | largest joint step in accepted paths | 0.48 rad | 0.29 rad |
 
-  The threshold is relative to the mean step, so one somewhat larger step is enough. On Kinova `rand4` it rejects all 30
-  paths because of the first step, which is at most 0.29 rad. Accepted paths have steps up to 0.17 rad. An absolute
-  threshold (MoveIt's `JumpThreshold(revolute, prismatic)`) would separate the two cases better. Kept at 2.0 as decided.
+  The one 0.09 rad case (Kinova `rand3`) is a path that jumped in the checked run but not when planned again.
 
 ### Step 5 (2027-01-01)
 

@@ -135,7 +135,7 @@ const double ACCELERATION_SCALING = 0.1;
 
 // Parameters for computeCartesianPath
 const double CARTESIAN_PATH_EEF_STEP = 0.01;      // meters, MoveIt allows 3.5 times this in radians for rotation
-const double CARTESIAN_PATH_JUMP_THRESHOLD = 2.0; // Largest joint step relative to the average one
+const double CARTESIAN_PATH_JUMP_THRESHOLD = 0.5; // radians, largest step of any one joint between waypoints
 
 const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
@@ -341,8 +341,8 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
     const auto start_time = std::chrono::steady_clock::now();
     const double fraction = moveit::core::CartesianInterpolator::computeCartesianPath(
         &state, joint_model_group, path, state.getLinkModel(EE_LINK), waypoints, true,
-        moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP), moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD),
-        is_valid);
+        moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP),
+        moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD, 0.0), is_valid); // The arms have no prismatic joints
     const auto end_time = std::chrono::steady_clock::now();
 
     metrics.success_info.success = fraction >= 1.0 && !path.empty();
