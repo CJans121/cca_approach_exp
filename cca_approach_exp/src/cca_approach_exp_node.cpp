@@ -119,7 +119,10 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
     }
     if (experiment == "full_sequence")
     {
-        return OMPL_PLANNER_IDS;
+        std::vector<std::string> ids = OMPL_PLANNER_IDS;
+        ids.push_back(CARTESIAN_PATH_PLANNER_ID);
+        ids.push_back(PILZ_LIN_PLANNER_ID);
+        return ids;
     }
     throw std::runtime_error("Unknown experiment: " + experiment);
 }
@@ -972,10 +975,11 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
 // Function to run the full-sequence experiment from one start: approach, grasp (theta_grasp = 0) and post-grasp motion of
 // every task. Compares
 //   Unified         approach and post-grasp with CCA and LC-IK
-//   MoveIt+CCA_PROJ approach with each OMPL planner, post-grasp with CCA and projection
+//   MoveIt+CCA_PROJ approach with each OMPL planner, computeCartesianPath and Pilz LIN, post-grasp with CCA and projection
 //   MoveIt+CCA_LC   the same MoveIt approach paths, post-grasp with CCA and LC-IK
 void runFullSequence(const affordance_util::RobotConfig &robot_config,
                      const planning_pipeline::PlanningPipelinePtr &pipeline,
+                     const planning_pipeline::PlanningPipelinePtr &pilz_pipeline,
                      const planning_scene::PlanningSceneConstPtr &planning_scene,
                      const std::vector<motion_planning_exp_utils::TaskQuery> &tasks,
                      const std::vector<std::string> &approach_planner_ids, const std::string &csv_path,
@@ -1033,8 +1037,16 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         for (const auto &planner_id : approach_planner_ids)
         {
             PhaseResult approach;
-            planWithMoveIt(pipeline, planning_scene, planner_id, tasks[task_idx].grasp.pose, approach.metrics,
-                           approach.trajectory);
+            if (planner_id == CARTESIAN_PATH_PLANNER_ID)
+            {
+                planWithCartesianPath(planning_scene, tasks[task_idx].grasp.pose, approach.metrics,
+                                      approach.trajectory);
+            }
+            else
+            {
+                planWithMoveIt(planner_id == PILZ_LIN_PLANNER_ID ? pilz_pipeline : pipeline, planning_scene, planner_id,
+                               tasks[task_idx].grasp.pose, approach.metrics, approach.trajectory);
+            }
             finishPhase(planning_scene, start_state, T_base_grasp, approach);
             finish_method("MoveIt+CCA_PROJ", planner_id, approach,
                           planPostGrasp(robot_config, planning_scene, projection_id, affordance, approach));
@@ -1223,9 +1235,10 @@ int main(int argc, char **argv)
     {
         if (start_query->tasks.empty())
             throw std::runtime_error("No tasks for start " + start_query->name + " in " + query_file);
-        pipeline->displayComputedMotionPlans(false); // Shows the full sequences instead
-        runFullSequence(cca_robot_config, pipeline, planning_scene, start_query->tasks, planner_ids, csv_path,
-                        display_publisher, node->get_logger());
+        for (const auto &p : {pipeline, pilz_pipeline})
+            p->displayComputedMotionPlans(false); // Shows the full sequences instead
+        runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, start_query->tasks, planner_ids,
+                        csv_path, display_publisher, node->get_logger());
         RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
         rclcpp::shutdown();
         return 0;

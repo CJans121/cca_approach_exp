@@ -120,7 +120,7 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
   `computeCartesianPath` (`CartesianPath` in the results) and Pilz LIN (`LIN`).
 - `gamma`: CCA with LC-IK and with projection, each at seven gammas.
 - `full_sequence`: approach and post-grasp motion of the affordative tasks, with CCA and LC-IK for both (`Unified`), and
-  with each OMPL planner for the approach and CCA for the post-grasp motion, using projection (`MoveIt+CCA_PROJ`) or LC-IK
+  with each OMPL planner, `CartesianPath` and `LIN` for the approach and CCA for the post-grasp motion, using projection (`MoveIt+CCA_PROJ`) or LC-IK
   (`MoveIt+CCA_LC`) from the same approach path. The CSV has one row per task, method, approach planner and phase
   (`approach`, `post_grasp`, `full`). `failure` is `no_path` (none or incomplete), `invalid_path` (joint limits or
   collision) or `not_attempted` (the approach failed).

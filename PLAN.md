@@ -23,7 +23,7 @@ decisions are in `CLAUDE.md`.
   only if post-grasp succeeds from at least one IK solution at the grasp, with either solver (method-neutral).
   Methods: Unified (LC-IK); MoveIt approach + CCA post-grasp with projection (baseline, [2]'s iteration budget;
   the old code used 10000); MoveIt approach + LC-IK post-grasp, reusing the same MoveIt plans (ablation: isolates
-  the solver from the coupled planning). All 5 OMPL planners. Record approach, post-grasp and full results.
+  the solver from the coupled planning). Approach planners: all 5 OMPL planners, `computeCartesianPath` and Pilz LIN. Record approach, post-grasp and full results.
 - **Gamma:** CCA-Approach on the E1 goals, gamma in {1e-3, 1e-2, 1e-1, 1, 10, 1e2, 1e3} m/rad, both solvers.
 - **Unrestricted run:** E1 only, a few starts per robot drawn over the full joint ranges (collision-free only),
   for one sentence on how success changes without the start criteria.
@@ -470,3 +470,10 @@ E1 smoke test, 150 goals per robot, without RRTstar and PRMstar. Medians over su
   Checked on 5 goals per robot: CCA, OMPL and `computeCartesianPath` all peak at 10.0% of a joint limit.
 - Pilz is different: its scaling applies to the tool speed, and it checks joints against their full limits. It peaked at 7%
   (Spot) and 36% (Kinova) of a joint limit in the same check.
+
+### E2: Cartesian approach planners added (2027-01-01, decided by Janak)
+
+- `computeCartesianPath` and Pilz LIN now plan E2 approaches too, each followed by CCA post-grasp with projection and with
+  LC-IK from the same approach path, like the OMPL planners. Same timing: until the goal is built, summed over the phases.
+- Smoke test (5 tasks per robot, start `rand1`): all rows consistent. Full successes out of 5, Spot / Kinova:
+  `computeCartesianPath` 5 / 3, Pilz LIN 3 / 3, Unified 3 / 3, with either post-grasp solver.
