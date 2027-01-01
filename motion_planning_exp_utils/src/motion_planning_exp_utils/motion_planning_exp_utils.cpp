@@ -53,9 +53,9 @@ double computeJointTrajectoryLength(
 
 // Computes the time step at which the largest step relative to its joint's limit takes place at that limit
 double computeUniformTimeStep(const std::vector<Eigen::VectorXd> &trajectory,
-                              const Eigen::VectorXd &max_velocities) {
+                              const Eigen::VectorXd &max_velocities, double min_time_step) {
   const Eigen::Index nof_joints = max_velocities.size();
-  double time_step = 0.0;
+  double time_step = min_time_step;
   for (size_t i = 1; i < trajectory.size(); ++i) {
     const double step_time = ((trajectory[i].head(nof_joints) - trajectory[i - 1].head(nof_joints)).array().abs() /
                               max_velocities.array()).maxCoeff();

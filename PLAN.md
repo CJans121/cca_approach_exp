@@ -477,3 +477,9 @@ E1 smoke test, 150 goals per robot, without RRTstar and PRMstar. Medians over su
   LC-IK from the same approach path, like the OMPL planners. Same timing: until the goal is built, summed over the phases.
 - Smoke test (5 tasks per robot, start `rand1`): all rows consistent. Full successes out of 5, Spot / Kinova:
   `computeCartesianPath` 5 / 3, Pilz LIN 3 / 3, Unified 3 / 3, with either post-grasp solver.
+
+### Notes for later (Janak, 2027-01-01)
+
+- `computeUniformTimeStep` has a floor of 1 ms, so a path that does not move still gets increasing timestamps.
+- `Unified` stays as two sequential CCA calls (approach, then post-grasp) for now. A planning type that plans the unified motion
+  in a single call will be added to the CCA library later.

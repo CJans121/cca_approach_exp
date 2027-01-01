@@ -117,10 +117,12 @@ double computeJointTrajectoryLength(
  * @param trajectory Joint positions of each waypoint. Entries beyond the size
  * of max_velocities are ignored.
  * @param max_velocities Velocity limit of each joint.
+ * @param min_time_step Lower bound, so that timestamps still increase if the
+ * path does not move.
  * @return Time step, in seconds if the limits are per second.
  */
 double computeUniformTimeStep(const std::vector<Eigen::VectorXd> &trajectory,
-                              const Eigen::VectorXd &max_velocities);
+                              const Eigen::VectorXd &max_velocities, double min_time_step = 0.001);
 
 /**
  * @brief Computes Cartesian path length for a specified link.

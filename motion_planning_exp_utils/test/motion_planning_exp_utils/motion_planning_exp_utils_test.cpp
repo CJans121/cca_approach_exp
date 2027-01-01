@@ -50,7 +50,9 @@ TEST(TimingTests, UniformTimeStep)
   EXPECT_NEAR(computeUniformTimeStep(traj, Eigen::Vector2d(1.0, 0.5)), 1.0, 1e-9);
   // With a slower first joint, its 0.3 rad step sets the time
   EXPECT_NEAR(computeUniformTimeStep(traj, Eigen::Vector2d(0.1, 0.5)), 3.0, 1e-9);
-  EXPECT_EQ(computeUniformTimeStep({traj[0]}, Eigen::Vector2d(1.0, 0.5)), 0.0);
+  // A path that does not move still gets a positive time step
+  EXPECT_EQ(computeUniformTimeStep({traj[0], traj[0], traj[0]}, Eigen::Vector2d(1.0, 0.5)), 0.001);
+  EXPECT_EQ(computeUniformTimeStep({traj[0]}, Eigen::Vector2d(1.0, 0.5)), 0.001);
 }
 
 // ---- Pose error ----
