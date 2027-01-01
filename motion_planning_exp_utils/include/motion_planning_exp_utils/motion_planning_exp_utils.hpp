@@ -13,7 +13,6 @@
  *
  * Major functionalities include:
  *  - Random pose generation within spatial and rotational bounds
- *  - Sampling of IK-valid poses
  *  - Trajectory length and delta computations in joint and Cartesian spaces
  *  - Final pose error measurement
  *  - RViz visualization support for poses and spatial regions
@@ -65,9 +64,6 @@ struct MoveGroupConfig {
   std::string base_frame;     /**< Root frame for planning. */
   std::string planner_id;     /**< Identifier for the planner plugin. */
 
-  double ik_timeout;        /**< Timeout for inverse kinematics (seconds). */
-  unsigned int ik_attempts; /**< Number of IK attempts per target. */
-
   double position_tolerance;    /**< Position tolerance for motion (meters). */
   double orientation_tolerance; /**< Orientation tolerance (radians). */
   double planning_time;         /**< Maximum allowed planning time (seconds). */
@@ -91,50 +87,19 @@ struct RpyBounds {
 };
 
 /**
- * @brief Container for sampling IK-valid poses.
- *
- * Combines MoveIt interfaces and sampling parameters for multiple random
- * IK-valid pose generation.
- */
-struct IKValidPoseSamplingInfo {
-  std::shared_ptr<moveit::planning_interface::MoveGroupInterface>
-      move_group_ptr; /**< MoveGroup interface reference. */
-  motion_planning_exp_utils::MoveGroupConfig
-      config;            /**< Move group configuration parameters. */
-  motion_planning_exp_utils::Box box;              /**< Spatial bounds for position sampling. */
-  motion_planning_exp_utils::RpyBounds rpy_bounds; /**< Bounds for orientation sampling. */
-  int num_valid_poses;   /**< Target number of valid poses. */
-  int ik_attempt_scale =
-      10; /**< Scale factor for maximum IK sampling attempts. */
-};
-
-/**
  * @brief Uniformly samples a random pose within given spatial and orientation
  * bounds defined in the EE frame.
  *
  * @param box Spatial bounding region for position sampling.
  * @param rpy_bounds Roll, pitch, and yaw angle limits.
  * @param ee_transform Transform from the reference frame to the EE frame.
+ * @param gen Random number generator.
  * @return Randomly sampled pose in geometry_msgs format.
  */
 geometry_msgs::msg::Pose
 sampleRandomPose(const motion_planning_exp_utils::Box &box,
                  const motion_planning_exp_utils::RpyBounds &rpy_bounds,
-                 const Eigen::Isometry3d &ee_transform);
-
-/**
- * @brief Samples a given number of IK-valid end-effector poses.
- *
- * Performs multiple random pose samples within the specified box and rotation
- * bounds, checking for valid IK solutions using the provided MoveIt
- * MoveGroupInterface.
- *
- * @param info Structure containing MoveGroup interface, configuration, and
- * bounds.
- * @return Vector of poses with valid inverse kinematics solutions.
- */
-std::vector<geometry_msgs::msg::Pose>
-sampleIKValidPoses(const IKValidPoseSamplingInfo &info);
+                 const Eigen::Isometry3d &ee_transform, std::mt19937 &gen);
 
 /**
  * @brief Computes total joint-space path length of a trajectory.

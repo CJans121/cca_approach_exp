@@ -104,11 +104,28 @@ Finally, launch the node that performs sampled task planning through the Move Gr
 ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 ```
 
+# 🎯 Starts and Goals
+
+The starts and goals of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
+methods and reruns get the same ones. Each run uses one start; the joint states published by the robot are not used.
+Results go to `/tmp/planner_metrics_<robot>_<start>.csv`.
+
+```bash
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py start:=carry # first start in the file if not given
+```
+
+To sample a new query file (seed, criteria and nominal postures are set at the top of `cca_approach_exp_node.cpp`),
+start the robot's state publisher and move group as above and run the following. The published state provides the joints
+outside of the arm. Launch files use the installed copy, so rebuild after replacing the one in `queries/`.
+
+```bash
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/queries_spot.yaml
+```
+
 # 🧮 Other Notes
 
 - **IK Solver Configuration:**  
   The inverse kinematics solver settings (solver type, tolerances, etc.) are specified in the `kinematics.yaml` file within the MoveIt config package.
 - **Running Trials:**  
   When running long trials, set VISUALIZATION to `false` in the `cca_approach_exp_node.cpp` to disable RViz visualization for improved performance. Also launch the CCA validation and visualization server with `launch_rviz:=false` to avoid opening RViz.
-- **Start Configurations:**
-- For Spot, start configurations can be varied using the named configurations in the `offline_state_publisher.launch.py` file. For Kinova, use the MoveIt Motion Planning Plugin GUI for randomized start configurations.
+- **Start Configurations:** See *Starts and Goals*.

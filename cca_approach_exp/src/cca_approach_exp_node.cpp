@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iomanip>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
+#include <motion_planning_exp_utils/query_sampling.hpp>
 #include <moveit/kinematic_constraints/utils.h>
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/planning_pipeline/planning_pipeline.h>
@@ -26,22 +27,34 @@
 // ========== Parameters ==========
 // Robot-dependent parameters
 // Spot
+const std::string ROBOT = "spot";
 const std::string PLANNING_GROUP = "arm";
 const std::string EE_LINK = "arm0_tool0";
 const std::string BASE_FRAME = "arm0_base_link";
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 const std::string MOVEIT_NAMESPACE = "/spot_moveit";
 const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
+// Nominal postures, used as starts only if they meet the start criteria
+const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = {
+    {"ready", {-0.0003623962, -0.8995525837, 1.8030341864, 0.0075726509, -0.8988518715, -0.0024976730}},
+    {"carry", {-0.0041, -1.91044, 2.50288, 0.067544, -0.544375, -0.0605698}}};
+// Neighboring links that are never START_SELF_CLEARANCE apart (at most 1.8 and 2.5 cm), so the criterion skips them
+const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {
+    {"arm0_base_link", "arm0_shoulder_pitch"}, {"arm0_base_link", "arm0_shoulder_roll"}};
 // const std::vector<std::string> PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar", "CCA_DEFAULT",
 // "CCA_ROT", "CCA_TRANS", "CCA_SCREW"};// From the robot moveit_config package, ompl_planning.yaml
 
 // Kinova Gen3 7Dof
+// const std::string ROBOT = "kinova";
 // const std::string PLANNING_GROUP = "manipulator";
 // const std::string EE_LINK = "end_effector_link";
 // const std::string BASE_FRAME = "base_link";
 // const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
 // const std::string MOVEIT_NAMESPACE = "";
 // const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
+// const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = {
+//     {"home", {0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57}}};
+// const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {};
 // const std::vector<std::string> PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
 // "RRTConnectkConfigDefault", "PRMkConfigDefault", "PRMstarkConfigDefault", "CCA_DEFAULT", "CCA_ROT", "CCA_TRANS",
 // "CCA_SCREW"}; // From the robot moveit_config package, ompl_planning.yaml
@@ -91,9 +104,6 @@ const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the b
 
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
 
-const double IK_TIMEOUT = 0.2; // seconds
-const unsigned int IK_ATTEMPTS = 5;
-
 const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
@@ -102,7 +112,17 @@ const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
 const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
-const int NUM_VALID_POSES = 30;
+// Sampling of starts and goals
+const unsigned int SAMPLING_SEED = 1;
+const int NUM_STARTS = 5;       // Nominal and random ones
+const int NUM_VALID_POSES = 30; // Goals per start
+const double START_JOINT_MARGIN = 0.15;                // Fraction of the joint range, from both limits
+const double START_SELF_CLEARANCE = 0.03;              // meters, only link pairs that involve the arm
+const double START_MANIPULABILITY_PERCENTILE = 25.0;   // Of random collision-free configurations
+const int NUM_RANDOM_CONFIGS = 10000;                  // Collision-free ones to draw
+const int IK_ATTEMPTS = 100;                           // IK seeds per goal
+const int MAX_SAMPLES_PER_GOAL = 100;
+
 const int CCA_TRAJECTORY_DENSITY = 10;
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
@@ -111,11 +131,12 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
-const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics.csv"; // Detailed metrics for all planners and all poses
+// Output files, each followed by _<robot>_<start>.csv
+const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
-    "/tmp/planner_metrics_summary.csv"; // Considers all planners regardless of success rate
+    "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
 const std::string THRESHOLD_SUMMARY_CSV_OUTPUT_PATH =
-    "/tmp/planner_metrics_threshold_summary.csv"; // Only considers planners that meet the
+    "/tmp/planner_metrics_threshold_summary"; // Only considers planners that meet the
                                                   // SUCCESS_RATE_THRESHOLD_FOR_SUMMARY
 // =================================
 
@@ -319,7 +340,7 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
 
 // Function to compute metrics from a trajectory
 void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot_traj,
-                                  const std::shared_ptr<moveit::planning_interface::MoveGroupInterface> &move_group_ptr,
+                                  const moveit::core::RobotState &start_state,
                                   const geometry_msgs::msg::Pose &target_pose, PlanningMetrics &metrics)
 {
     if (!metrics.success_info.success)
@@ -333,8 +354,8 @@ void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot
     metrics.joint_length = motion_planning_exp_utils::computeJointTrajectoryLength(traj);
     metrics.max_joint_delta = motion_planning_exp_utils::computeMaxJointDelta(traj);
 
-    robot_trajectory::RobotTrajectory rt(move_group_ptr->getRobotModel(), PLANNING_GROUP);
-    rt.setRobotTrajectoryMsg(*move_group_ptr->getCurrentState(), robot_traj);
+    robot_trajectory::RobotTrajectory rt(start_state.getRobotModel(), PLANNING_GROUP);
+    rt.setRobotTrajectoryMsg(start_state, robot_traj);
     // Measure along the joint-interpolated path, since distances between waypoints alone favor sparse trajectories
     auto cartesian_length = motion_planning_exp_utils::computeCartesianPathLength(
         motion_planning_exp_utils::interpolateTrajectory(rt, PATH_RESOLUTION), EE_LINK);
@@ -657,6 +678,12 @@ int main(int argc, char **argv)
     node->declare_parameter<std::string>("robot_description_semantic", "");
     node->declare_parameter<std::string>("robot_description_kinematics", "");
 
+    // Query file to run and the start in it (first one if empty). If sample_to is set, sample a new query file to that
+    // path instead and exit.
+    const std::string query_file = node->declare_parameter<std::string>("query_file", "");
+    const std::string start_name = node->declare_parameter<std::string>("start", "");
+    const std::string sample_to = node->declare_parameter<std::string>("sample_to", "");
+
     // Spin the node
     std::jthread spinner_thread([node]() { rclcpp::spin(node); });
 
@@ -665,8 +692,6 @@ int main(int argc, char **argv)
     move_group_config.planning_group = PLANNING_GROUP;
     move_group_config.ee_link = EE_LINK;
     move_group_config.base_frame = BASE_FRAME;
-    move_group_config.ik_timeout = IK_TIMEOUT;
-    move_group_config.ik_attempts = IK_ATTEMPTS;
     move_group_config.position_tolerance = POSITION_TOLERANCE;
     move_group_config.orientation_tolerance = ORIENTATION_TOLERANCE;
     move_group_config.planning_time = PLANNING_TIME;
@@ -709,17 +734,63 @@ int main(int argc, char **argv)
     move_group_ptr->setGoalOrientationTolerance(move_group_config.orientation_tolerance);
     RCLCPP_INFO(node->get_logger(), "Set move group params");
 
-    // Sample valid poses
-    motion_planning_exp_utils::IKValidPoseSamplingInfo sampling_info;
-    sampling_info.move_group_ptr = move_group_ptr;
-    sampling_info.config = move_group_config;
-    sampling_info.box = sampling_box;
-    sampling_info.rpy_bounds = rpy_bounds;
-    sampling_info.num_valid_poses = NUM_VALID_POSES;
-    auto poses = motion_planning_exp_utils::sampleIKValidPoses(sampling_info);
+    // Sample starts and goals
+    if (!sample_to.empty())
+    {
+        // The current state provides the joints outside of the planning group, e.g. the legs
+        auto reference_state = move_group_ptr->getCurrentState(10.0);
+        if (!reference_state)
+            throw std::runtime_error("No joint states received");
+        reference_state->update();
 
-    const auto start_state = move_group_ptr->getCurrentState();
-    start_state->updateLinkTransforms();
+        motion_planning_exp_utils::QuerySamplingInfo sampling_info;
+        sampling_info.robot = ROBOT;
+        sampling_info.planning_group = PLANNING_GROUP;
+        sampling_info.base_frame = BASE_FRAME;
+        sampling_info.ee_link = EE_LINK;
+        sampling_info.seed = SAMPLING_SEED;
+        sampling_info.criteria.joint_margin = START_JOINT_MARGIN;
+        sampling_info.criteria.self_clearance = START_SELF_CLEARANCE;
+        sampling_info.criteria.self_clearance_ignored_pairs = START_SELF_CLEARANCE_IGNORED_PAIRS;
+        sampling_info.manipulability_percentile = START_MANIPULABILITY_PERCENTILE;
+        sampling_info.num_random_configs = NUM_RANDOM_CONFIGS;
+        sampling_info.nominal_starts = NOMINAL_STARTS;
+        sampling_info.num_starts = NUM_STARTS;
+        sampling_info.num_goals = NUM_VALID_POSES;
+        sampling_info.box = sampling_box;
+        sampling_info.rpy_bounds = rpy_bounds;
+        sampling_info.ik_attempts = IK_ATTEMPTS;
+        sampling_info.max_samples_per_goal = MAX_SAMPLES_PER_GOAL;
+
+        const planning_scene::PlanningScene scene(move_group_ptr->getRobotModel());
+        motion_planning_exp_utils::writeQueries(
+            motion_planning_exp_utils::sampleQueries(scene, *reference_state, sampling_info), sample_to);
+        RCLCPP_INFO(node->get_logger(), "Done. Wrote queries to %s", sample_to.c_str());
+        rclcpp::shutdown();
+        return 0;
+    }
+
+    // Get the start and the goals from the query file
+    const auto queries = motion_planning_exp_utils::readQueries(query_file);
+    if (queries.robot != ROBOT || queries.planning_group != PLANNING_GROUP || queries.base_frame != BASE_FRAME ||
+        queries.ee_link != EE_LINK)
+        throw std::runtime_error("Query file is for a different robot or frames: " + query_file);
+    const auto start_query =
+        std::find_if(queries.starts.begin(), queries.starts.end(),
+                     [&](const auto &start) { return start_name.empty() || start.name == start_name; });
+    if (start_query == queries.starts.end())
+        throw std::runtime_error("No start named " + start_name + " in " + query_file);
+    const auto start_state = std::make_shared<moveit::core::RobotState>(
+        motion_planning_exp_utils::getStartState(move_group_ptr->getRobotModel(), queries, *start_query));
+    std::vector<geometry_msgs::msg::Pose> poses;
+    for (const auto &goal : start_query->goals)
+        poses.push_back(goal.pose);
+    const std::string output_suffix = "_" + ROBOT + "_" + start_query->name + ".csv";
+    const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
+    const std::string summary_csv_path = SUMMARY_CSV_OUTPUT_PATH + output_suffix;
+    const std::string threshold_summary_csv_path = THRESHOLD_SUMMARY_CSV_OUTPUT_PATH + output_suffix;
+    RCLCPP_INFO(node->get_logger(), "Start %s from %s", start_query->name.c_str(), query_file.c_str());
+
     Eigen::Isometry3d T_rvt_pose_ref;
 
     // Planning scene used to validate the trajectories of all planners
@@ -753,7 +824,7 @@ int main(int argc, char **argv)
             .robot_config;
 
     // Open CSV file and write start state and header
-    std::ofstream csv(CSV_OUTPUT_PATH);
+    std::ofstream csv(csv_path);
     csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
     writeCSVHeader(csv, EXPANDED_PLANNER_IDS);
@@ -810,6 +881,11 @@ int main(int argc, char **argv)
                 // Plan again through cca_ros to visualize the trajectory
                 if (VISUALIZE && metrics.success_info.success)
                 {
+                    const auto &joint_names = cca_robot_config.joint_names.robot;
+                    cca_req.start_state.robot.resize(static_cast<Eigen::Index>(joint_names.size()));
+                    for (size_t i = 0; i < joint_names.size(); ++i)
+                        cca_req.start_state.robot[static_cast<Eigen::Index>(i)] =
+                            start_state->getVariablePosition(joint_names[i]);
                     cca->run(cca_req);
                     rclcpp::sleep_for(std::chrono::seconds(
                         static_cast<int>(CCA_VISUALIZATION_TIME_SECS))); // sleep for trajectory visualization
@@ -842,7 +918,7 @@ int main(int argc, char **argv)
             common_success = common_success && metrics.success_info.success;
 
             // Capture metrics here for all planners
-            computeMetricsFromTrajectory(robot_trajectory, move_group_ptr, pose, metrics); // Returns metrics by ref
+            computeMetricsFromTrajectory(robot_trajectory, *start_state, pose, metrics); // Returns metrics by ref
 
             all_planner_metrics[planner_idx][pose_idx] = metrics;
             current_pose_metrics.push_back(metrics);
@@ -860,6 +936,7 @@ int main(int argc, char **argv)
 
         // Write row to CSV
         writeCSVRow(csv, pose_idx, pose, current_pose_metrics, common_success);
+        csv.flush(); // Keep the finished rows if the run is interrupted
 
         RCLCPP_INFO(node->get_logger(), "Completed pose %zu/%zu", pose_idx + 1, poses.size());
     }
@@ -950,26 +1027,26 @@ int main(int argc, char **argv)
 
     writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
     csv.close();
-    RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", CSV_OUTPUT_PATH.c_str());
+    RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
 
     // Write aggregate summary to separate file
-    std::ofstream summary_csv(SUMMARY_CSV_OUTPUT_PATH);
+    std::ofstream summary_csv(summary_csv_path);
     summary_csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
     writeAggregateSummary(summary_csv, common_success_aggregate_metrics, EXPANDED_PLANNER_IDS,
                           common_success_pose_count, NUM_VALID_POSES);
     summary_csv.close();
-    RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", SUMMARY_CSV_OUTPUT_PATH.c_str());
+    RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", summary_csv_path.c_str());
 
     // Write aggregate summary considering only planners that meet a minimum success-rate threshold
-    std::ofstream threshold_summary_csv(THRESHOLD_SUMMARY_CSV_OUTPUT_PATH);
+    std::ofstream threshold_summary_csv(threshold_summary_csv_path);
     threshold_summary_csv << std::fixed << std::setprecision(10);
     writeCSVStartStateRow(threshold_summary_csv, start_state, PLANNING_GROUP);
     writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, EXPANDED_PLANNER_IDS,
                                    threshold_common_success_pose_count, NUM_VALID_POSES,
                                    SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
     threshold_summary_csv.close();
-    RCLCPP_INFO(node->get_logger(), "Done. Wrote threshold summary to %s", THRESHOLD_SUMMARY_CSV_OUTPUT_PATH.c_str());
+    RCLCPP_INFO(node->get_logger(), "Done. Wrote threshold summary to %s", threshold_summary_csv_path.c_str());
 
     rclcpp::shutdown();
     return 0;

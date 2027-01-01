@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
+#include "motion_planning_exp_utils/query_sampling.hpp"
+#include <filesystem>
 #include <trajectory_msgs/msg/joint_trajectory.hpp>
 #include <geometry_msgs/msg/pose.hpp>
 #include <Eigen/Geometry>
@@ -135,6 +137,99 @@ TEST_F(TrajectoryTests, ValidatesBetweenWaypoints)
   EXPECT_FALSE(isTrajectoryValid(scene_, makeTrajectory({0.0, M_PI}), 0.01)); // Collides only between waypoints
   EXPECT_FALSE(isTrajectoryValid(scene_, makeTrajectory({0.0, -4.1}), 0.01)); // Joint limit
   EXPECT_FALSE(isTrajectoryValid(scene_, makeTrajectory({}), 0.01));
+}
+
+// ---- Start criteria and query file ----
+// Two-joint planar arm on a base with two legs that are closer to each other than to the arm
+class StartCriteriaTests : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
+    const auto ball = [](const std::string &name) {
+      return "<link name='" + name + "'><collision><geometry><sphere radius='0.05'/></geometry></collision></link>";
+    };
+    const auto joint = [](const std::string &name, const std::string &type, const std::string &parent,
+                          const std::string &child, const std::string &xyz) {
+      return "<joint name='" + name + "' type='" + type + "'><parent link='" + parent + "'/><child link='" + child +
+             "'/><origin xyz='" + xyz + "'/><axis xyz='0 0 1'/><limit lower='-1' upper='3' effort='1' velocity='1'/></joint>";
+    };
+    const std::string urdf_xml = "<robot name='r'><link name='base'/><link name='l1'/><link name='l2'/>" + ball("leg1") +
+        ball("leg2") + ball("tip") + joint("f1", "fixed", "base", "leg1", "0 3 0") +
+        joint("f2", "fixed", "base", "leg2", "0 3.11 0") + joint("j1", "revolute", "base", "l1", "0 0 0") +
+        joint("j2", "continuous", "l1", "l2", "1 0 0") + joint("ft", "fixed", "l2", "tip", "1 0 0") + "</robot>";
+    const auto urdf_model = urdf::parseURDF(urdf_xml);
+    ASSERT_TRUE(urdf_model);
+    auto srdf_model = std::make_shared<srdf::Model>();
+    ASSERT_TRUE(srdf_model->initString(*urdf_model, "<robot name='r'><group name='g'><joint name='j1'/><joint name='j2'/></group></robot>"));
+    model_ = std::make_shared<moveit::core::RobotModel>(urdf_model, srdf_model);
+    scene_ = std::make_shared<planning_scene::PlanningScene>(model_);
+  }
+
+  moveit::core::RobotState makeState(double q1, double q2)
+  {
+    moveit::core::RobotState state(model_);
+    state.setToDefaultValues();
+    state.setJointGroupPositions("g", std::vector<double>{q1, q2});
+    state.update();
+    return state;
+  }
+
+  moveit::core::RobotModelPtr model_;
+  planning_scene::PlanningScenePtr scene_;
+};
+
+TEST_F(StartCriteriaTests, JointMarginIgnoresContinuousJoints)
+{
+  const auto *group = model_->getJointModelGroup("g");
+  EXPECT_NEAR(computeJointMargin(makeState(0.0, 3.1), group), 0.25, 1e-9);
+  EXPECT_NEAR(computeJointMargin(makeState(2.8, 0.0), group), 0.05, 1e-9);
+  EXPECT_LT(computeJointMargin(makeState(3.2, 0.0), group), 0.0);
+}
+
+TEST_F(StartCriteriaTests, SelfClearanceCountsOnlyPairsWithTheArm)
+{
+  // Tip at (0, 2), leg1 at (0, 3): 0.9 m between the spheres. The legs are 0.01 m apart.
+  EXPECT_NEAR(computeSelfClearance(*scene_, makeState(M_PI / 2.0, 0.0), "g"), 0.9, 1e-4);
+  EXPECT_NEAR(computeSelfClearance(*scene_, makeState(M_PI / 2.0, 0.0), "g", {{"leg1", "tip"}}), 1.01, 1e-4);
+}
+
+TEST_F(StartCriteriaTests, QueryFileRoundTrip)
+{
+  QuerySet queries;
+  queries.robot = "r";
+  queries.planning_group = "g";
+  queries.base_frame = "base";
+  queries.ee_link = "tip";
+  queries.seed = 7;
+  queries.criteria.manipulability = 1.0 / 3.0;
+  queries.criteria.self_clearance_ignored_pairs = {{"leg1", "tip"}};
+  queries.joint_names = {"j1", "j2"};
+  queries.reference_state = {{"j1", 0.0}, {"j2", 0.0}};
+  StartQuery start;
+  start.name = "rand1";
+  start.joints = {0.1, -1.0 / 3.0};
+  GoalQuery goal;
+  goal.pose.position.x = 2.0 / 3.0;
+  goal.pose.orientation.w = 1.0;
+  goal.ik_solution = {0.1, 0.2};
+  start.goals = {goal};
+  queries.starts = {start};
+
+  const std::string path = (std::filesystem::temp_directory_path() / "query_file_round_trip_test.yaml").string();
+  writeQueries(queries, path);
+  const QuerySet read = readQueries(path);
+  std::filesystem::remove(path);
+
+  EXPECT_EQ(read.robot, "r");
+  EXPECT_EQ(read.seed, 7u);
+  EXPECT_EQ(read.criteria.manipulability, 1.0 / 3.0); // Exact, so that reruns use the same numbers
+  EXPECT_EQ(read.criteria.self_clearance_ignored_pairs, queries.criteria.self_clearance_ignored_pairs);
+  ASSERT_EQ(read.starts.size(), 1u);
+  EXPECT_EQ(read.starts[0].joints, start.joints);
+  ASSERT_EQ(read.starts[0].goals.size(), 1u);
+  EXPECT_EQ(read.starts[0].goals[0].pose, goal.pose);
+  EXPECT_EQ(getStartState(model_, read, read.starts[0]).getVariablePosition("j2"), -1.0 / 3.0);
 }
 
 // Function not unit-tested here are verified using other approaches

@@ -1,5 +1,6 @@
 from launch import LaunchDescription
 from launch.actions import GroupAction
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.actions import SetRemap, SetParameter, PushRosNamespace, Node
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
@@ -17,6 +18,16 @@ def generate_launch_description():
                             description='The kinematic model to use for the Spot description',
                             choices=['none', 'body_assist', 'mobile_manipulation'],
                             default_value='mobile_manipulation'),
+        DeclareLaunchArgument('query_file',
+                              description='Starts and goals to run',
+                              default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
+                                                         'queries_spot.yaml')),
+        DeclareLaunchArgument('start',
+                              description='Name of the start to run, the first one in the query file if empty',
+                              default_value=''),
+        DeclareLaunchArgument('sample_to',
+                              description='If set, sample a new query file to this path instead of planning',
+                              default_value=''),
     ]
 
     xacro_args = get_accessories_from_env()
@@ -39,6 +50,9 @@ def generate_launch_description():
         'cca_spot_description.yaml'
     )
 
+    query_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
+                    for name in ('query_file', 'start', 'sample_to')}
+
     return LaunchDescription([
         *launch_args,
         GroupAction(
@@ -59,6 +73,7 @@ def generate_launch_description():
                         moveit_config.robot_description_kinematics,
                         moveit_config.planning_pipelines,
                         cca_spot_ros_setup,
+                        query_params,
                     ],
                     remappings=[
                         ("/cca_ros_val_and_viz", "/spot/cca_ros_val_and_viz"),

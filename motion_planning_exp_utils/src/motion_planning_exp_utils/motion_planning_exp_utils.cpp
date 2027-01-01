@@ -6,10 +6,7 @@ namespace motion_planning_exp_utils {
 // Random pose generator
 geometry_msgs::msg::Pose sampleRandomPose(const Box &box,
                                           const RpyBounds &rpy_bounds,
-                                          const Eigen::Isometry3d &ee_transform) {
-  // Use thread-local generator for thread safety and performance
-  static thread_local std::mt19937 gen(std::random_device{}());
-  
+                                          const Eigen::Isometry3d &ee_transform, std::mt19937 &gen) {
   // Distributions for local offsets relative to EE_LINK
   std::uniform_real_distribution<> dist_x(box.x_min, box.x_max);
   std::uniform_real_distribution<> dist_y(box.y_min, box.y_max);
@@ -32,46 +29,6 @@ geometry_msgs::msg::Pose sampleRandomPose(const Box &box,
   
   // Convert to ROS message
   return tf2::toMsg(global_transform);
-}
-
-// Sample IK-valid poses, ensuring they can be reached by the robot
-std::vector<geometry_msgs::msg::Pose>
-sampleIKValidPoses(const IKValidPoseSamplingInfo &info) {
-  std::vector<geometry_msgs::msg::Pose> valid_poses;
-  const int max_attempts = info.num_valid_poses * info.ik_attempt_scale;
-  int attempts = 0;
-
-  const auto robot_model = info.move_group_ptr->getRobotModel();
-  const auto *joint_model_group =
-      robot_model->getJointModelGroup(info.config.planning_group);
-
-  if (!joint_model_group) {
-    RCLCPP_WARN(rclcpp::get_logger("motion_planning_exp_utils"),
-                "Joint model group '%s' not found",
-                info.config.planning_group.c_str());
-    return valid_poses;
-  }
-
-  // Get current EE pose in base frame, we'll sample within a box defined wrt to the EE frame
-  auto current_state = info.move_group_ptr->getCurrentState();
-  const Eigen::Isometry3d ee_transform = motion_planning_exp_utils::getTransform(current_state, info.config.base_frame, info.config.ee_link);
-
-  while (static_cast<int>(valid_poses.size()) < info.num_valid_poses &&
-         attempts < max_attempts) {
-    const auto pose = sampleRandomPose(info.box, info.rpy_bounds, ee_transform);
-    auto kinematic_state = info.move_group_ptr->getCurrentState();
-
-    // Check IK solution for pose
-    const bool found_ik = kinematic_state->setFromIK(
-        joint_model_group, pose, info.config.ee_link,
-        info.config.ik_timeout);
-
-    if (found_ik) {
-      valid_poses.push_back(pose);
-    }
-    ++attempts;
-  }
-  return valid_poses;
 }
 
 // Computes total Euclidean length of joint trajectory in joint space

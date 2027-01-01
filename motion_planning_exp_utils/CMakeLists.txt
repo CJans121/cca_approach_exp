@@ -12,6 +12,7 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_visual_tools REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(Eigen3 REQUIRED)
+find_package(yaml-cpp REQUIRED)
 find_package(ament_cmake_gtest REQUIRED)
 
 # Include headers
@@ -20,7 +21,7 @@ include_directories(
 )
 
 # Add library
-add_library(${PROJECT_NAME} src/${PROJECT_NAME}/${PROJECT_NAME}.cpp)
+add_library(${PROJECT_NAME} src/${PROJECT_NAME}/${PROJECT_NAME}.cpp src/${PROJECT_NAME}/query_sampling.cpp)
 
 # Link against ROS libraries
 ament_target_dependencies(${PROJECT_NAME}
@@ -30,6 +31,7 @@ ament_target_dependencies(${PROJECT_NAME}
   tf2_eigen
   Eigen3
 )
+target_link_libraries(${PROJECT_NAME} yaml-cpp)
 
 # Install libraries 
 install(TARGETS ${PROJECT_NAME}

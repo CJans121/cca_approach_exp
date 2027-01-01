@@ -62,8 +62,13 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 
 - **Start criteria (main runs):** every joint at least 15% of its range from both limits, at least 3 cm
   self-collision clearance, manipulability above the 25th percentile of random valid configurations for that
-  robot. Also include the nominal postures (Spot `ready`/`carry`, Kinova `home`). Thresholds are fixed now and
-  must not be tuned after seeing results; no criterion may depend on any planner's outcome.
+  robot. The clearance is the self-clearance between non-adjacent links, and only for link pairs that involve the arm
+  (arm against arm, and arm against body or legs), not pairs like Spot's hips. Adjacent links are the pairs disabled
+  in the SRDF plus, on Spot, `arm0_base_link` with `arm0_shoulder_pitch` and with `arm0_shoulder_roll`, which are
+  never 3 cm apart; these two are still checked for collisions. Use only starts that meet the criteria. Nominal postures are included only if they
+  pass: Spot `ready` and `carry` can be among the starts, Kinova `home` is not (joint_4 is 5.8% from its limit).
+  Thresholds are fixed now and must not be tuned after seeing results; no criterion may depend on any planner's
+  outcome.
 - **Timing:** wall clock around the planner call only, in-process, for every method. Run MoveIt planners inside
   the node (MoveItCpp or a PlanningPipeline, request adapters such as time parameterization disabled) so no
   action round trip to move_group is counted. Call CCA directly, without the val-and-viz server.

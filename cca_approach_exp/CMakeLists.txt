@@ -58,7 +58,7 @@ install(TARGETS ${PROJECT_NAME}_node
 )
 
 # Install other directories
-install(DIRECTORY launch rviz
+install(DIRECTORY launch queries rviz
   DESTINATION share/${PROJECT_NAME}
 )
 

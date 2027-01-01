@@ -1,5 +1,7 @@
 from launch import LaunchDescription
-from launch.actions import GroupAction
+from launch.actions import DeclareLaunchArgument, GroupAction
+from launch.substitutions import LaunchConfiguration
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.actions import Node
 from moveit_configs_utils import MoveItConfigsBuilder
 from ament_index_python.packages import get_package_share_directory
@@ -18,7 +20,20 @@ def generate_launch_description():
     )
     print(cca_kinova_gen3_7dof_ros_setup)
 
+    query_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
+                    for name in ('query_file', 'start', 'sample_to')}
+
     return LaunchDescription([
+        DeclareLaunchArgument('query_file',
+                              description='Starts and goals to run',
+                              default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
+                                                         'queries_kinova.yaml')),
+        DeclareLaunchArgument('start',
+                              description='Name of the start to run, the first one in the query file if empty',
+                              default_value=''),
+        DeclareLaunchArgument('sample_to',
+                              description='If set, sample a new query file to this path instead of planning',
+                              default_value=''),
         GroupAction(
             actions=[
                 Node(
@@ -32,6 +47,7 @@ def generate_launch_description():
                         moveit_config.robot_description_kinematics,
                         moveit_config.planning_pipelines,
                         cca_kinova_gen3_7dof_ros_setup,
+                        query_params,
                     ],
                     remappings=[
                         ("/cca_ros_val_and_viz", "/kinova_gen3_7dof/cca_ros_val_and_viz"),

@@ -42,7 +42,7 @@ decisions are in `CLAUDE.md`.
       methods (joint limits at waypoints, collisions also between waypoints), run outside the timed section; EE
       distances along the joint-interpolated path; waypoint count recorded. Compare a few results against the
       old code's output to confirm only the intended numbers changed.
-- [ ] 3. Start and goal sampling with the start criteria in `CLAUDE.md`, seeded and saved to a query file so every
+- [x] 3. Start and goal sampling with the start criteria in `CLAUDE.md`, seeded and saved to a query file so every
       method and every rerun gets the same queries. Report how many samples each criterion rejects per robot.
 - [ ] 4. Add `computeCartesianPath` to E1.
 - [ ] 5. Add Pilz LIN to E1.
@@ -217,3 +217,69 @@ Spot.
 **For step 3:** the 3 cm self-clearance needs a definition. Over the whole robot, Spot's clearance is 1.4 cm because of
 its two front hips (checked in the default leg pose only), which the arm cannot change, so every start would likely be
 rejected. Suggested: count only link pairs that include an arm link.
+
+### Step 3 (2026-12-31)
+
+Janak's decisions: only starts that meet the criteria (Kinova `home` is out, nominal postures only if they pass); the
+3 cm self-clearance counts only link pairs that involve the arm.
+
+**How it works** (`query_sampling` in `motion_planning_exp_utils`; the node samples with `sample_to:=<path>` and
+otherwise reads `queries/queries_<robot>.yaml`):
+- Starts: random configurations, uniform over the joint limits (one turn for continuous joints), until 10000 are
+  collision-free. Their 25th manipulability percentile is the threshold. All samples are then checked against all
+  criteria. Nominal postures that pass come first, then the first random samples that pass, 5 starts per robot.
+- Goals: 30 per start in the same box as before, kept if KDL finds an IK solution that meets the start criteria from
+  the start configuration or 99 random seeds. The solution is stored with the goal.
+- Seed 1. Sampling twice gives identical files. The files also hold the joints outside of the arm (Spot's legs as in
+  `ready`), the criteria and the counts below.
+
+**Start samples rejected by each criterion** (a sample can fail several):
+
+| | Spot | Kinova |
+|---|---|---|
+| samples | 12674 | 10144 |
+| collision | 2674 (21.1%) | 144 (1.4%) |
+| joint margin below 15% | 11159 (88.0%) | 6612 (65.2%) |
+| self-clearance below 3 cm | 3112 (24.6%) | 238 (2.3%) |
+| manipulability below threshold | 3825 (30.2%) | 2522 (24.9%) |
+| **passed** | **1140 (9.0%)** | **2278 (22.5%)** |
+| manipulability threshold | 0.00464 | 0.01998 |
+
+The margin rates are as expected for uniform samples: 1 - 0.7^6 = 88.2% and, with three limited joints, 1 - 0.7^3 = 65.7%.
+
+**Goal samples rejected** (a criterion counts if every IK solution found fails it; all starts together):
+
+| | Spot | Kinova |
+|---|---|---|
+| samples | 554 | 391 |
+| no IK solution found | 268 | 206 |
+| collision | 6 | 0 |
+| joint margin | 136 | 34 |
+| self-clearance | 9 | 0 |
+| manipulability | 5 | 1 |
+| **passed** | **150** | **150** |
+
+**Starts:** Spot `ready`, `carry`, `rand1` to `rand3`; Kinova `rand1` to `rand5`. Nominal postures: `ready` (margin
+25.5%, clearance 6.3 cm, manipulability 0.056) and `carry` (20.3%, 6.3 cm, 0.014) pass, `home` fails the margin only.
+
+**Two adjacent Spot link pairs are left out of the clearance criterion (approved by Janak):** the rule is self-clearance
+between non-adjacent links. With every arm pair counted, no
+Spot configuration passes: `arm0_base_link` is always 1.8 cm from `arm0_shoulder_pitch` and at most 2.5 cm from
+`arm0_shoulder_roll` (3000 random configurations). They are neighbors that the SRDF does not mark as such. Both are still
+checked for collisions. All other pairs, on both robots, can be more than 3 cm apart.
+
+**End-to-end check** (30 goals, all 10 starts, `RRT`, `RRTConnect`, LC-IK and projection; a check that the code works, not
+data for the paper): RRT and RRTConnect solve 30/30 from every start, so goals with only colliding IK solutions are gone.
+LC-IK solves 123/150 on Spot and 148/150 on Kinova; every LC-IK failure is a complete path that fails validation (joint
+limits or collision). Projection: 123/150 and 148/150.
+
+Other changes:
+- One run per start; output files are named `planner_metrics_<robot>_<start>.csv`, like the old data.
+- CSV rows are written as soon as they are finished.
+- The old sampler (`sampleIKValidPoses`) is removed.
+- To run both robots' stacks at the same time, give them different `ROS_DOMAIN_ID`s: both publish `/robot_description`,
+  and the joint state publishers pick up the wrong robot.
+- `VISUALIZE = true` tested on Spot (start `carry` while the state publisher was at `ready`, 3 goals, RRTConnect and
+  CCA): all paths and markers were published to the topics RViz shows, starting at the saved start. An invalid CCA path
+  is shown only up to where the viz server rejects it. MoveIt paths have no time stamps now, so RViz needs a fixed
+  "State Display Time" (0.05 s in `spot_viz.rviz`), not a realtime factor such as `3x`. Not tested on Kinova.
