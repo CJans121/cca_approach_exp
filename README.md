@@ -70,6 +70,17 @@ This launches:
 - The `joint_state_publisher` to publish current joint states  
 - The `move_group` server for planning and execution
 
+Alternatively, to plan offline without the driver or its controllers, from a named configuration in the MoveIt config
+(`Home`, `Retract` or `Vertical`):
+
+```bash
+ros2 launch cca_approach_exp offline_state_publisher_kinova_gen3_7dof.launch.py configuration:=Home
+ros2 launch kinova_gen3_7dof_robotiq_2f_85_moveit_config move_group.launch.py
+```
+
+If launching fails with `Invalid parameter "isaac_joint_commands"`, the binary `robotiq_description` is too old; build
+that package from [the source pinned by ros2_kortex](https://github.com/aalmrad/ros2_robotiq_gripper).
+
 ---
 
 ## 👁️ 4. Launch CCA Validation and Visualization Server

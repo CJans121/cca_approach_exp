@@ -101,7 +101,7 @@ with the old table and evaluating with the URDF's FK reproduces the recorded err
 125 goals, median difference 0.002 to 0.003 mm). The gamma data (2026-03) and the current code have errors of a few
 um. So the old Spot pose-goal CCA rows used a slightly wrong model; the new runs replace them.
 
-**Kinova: skipped for now.** `kinova_gen3_7dof_robotiq_2f_85_moveit_config` and `cca_kinova_gen3_7dof` are not on this
+**Kinova: skipped for now** (since resolved, see "Kinova setup and Spot RRT"). `kinova_gen3_7dof_robotiq_2f_85_moveit_config` and `cca_kinova_gen3_7dof` are not on this
 machine, so nothing below has been run on Kinova. Needed before the Kinova runs: both packages, and the 15% margin check of
 `home` (joint_4 = -2.27).
 
@@ -120,7 +120,7 @@ the committed constants are never the smoke-test ones.
 - The old goal sampler gives up after 10 attempts per requested goal and then runs with fewer goals (2 of 3 here).
   Step 3 should fix this; the smoke copy uses 100 attempts per goal.
 
-**Needs Janak's decision: on Spot, "RRT" is really RRTConnect.** `spot_moveit_config/config/ompl_planning.yaml` has no
+**On Spot, "RRT" was really RRTConnect** (since fixed, see "Kinova setup and Spot RRT"). `spot_moveit_config/config/ompl_planning.yaml` has no
 `RRT` entry, so MoveIt logs "Cannot find planning configuration for group 'arm' using planner 'RRT'. Will use
 defaults instead" and runs `geometric::RRTConnect`. That file was last changed on 2025-10-30, before the old Spot data
 (2025-11-05), so unless there were local edits the draft's Spot RRT row is a second RRTConnect run; the old numbers
@@ -178,3 +178,42 @@ Problems to handle in step 3:
   IK solution that passes the start criteria should remove these.
 - The CSV is only complete once the node exits, so an interrupted run loses its last rows. Worth flushing per row
   before the long runs.
+
+### Kinova setup and Spot RRT (2026-12-31, before step 3)
+
+**Kinova now runs offline on this machine.** Where each package comes from:
+
+| Package | Source |
+|---|---|
+| `kortex_description` | pixi (`ros-humble-kortex-description` 0.2.3, which also brings the picknik controllers). Differs from upstream `humble` only in driver/`ros2_control` names |
+| `kinova_gen3_7dof_robotiq_2f_85_moveit_config` | source: `~/ws_spot/src/ros2_kortex`, `humble` 116d87a, sparse checkout of this package only (no driver) |
+| `robotiq_description` | source: `~/ws_spot/src/ros2_robotiq_gripper`, `main` e58bcda (the repo pinned by `ros2_kortex`), this package only. pixi's 0.0.1 is too old for pixi's own `kortex_description` (`Invalid parameter "isaac_joint_commands"`); joint origins and collision meshes are identical |
+| `cca_kinova_gen3_7dof` | `~/ws_spot/src`, needed the same `get_node()` port as the old node here. Local edit in that repo, not committed |
+
+- New launch file `offline_state_publisher_kinova_gen3_7dof.launch.py`, the counterpart of Spot's: publishes a named SRDF
+  state (default `Home`). The mock driver in the README starts at all zeros, and was not tried here (it also needs
+  `ros-humble-gripper-controllers`).
+- To run on Kinova, switch the constants block at the top of the node, as before.
+
+**FK:** CCA and MoveIt agree to 2e-15 m and 5e-15 rad over 2000 random states (Spot: 6e-16 m, 5e-16 rad).
+
+**Margins** (only joints 2, 4 and 6 have limits: +-2.24, +-2.57, +-2.09):
+- `home` has 5.8% (joint_4 = -2.27), so it **fails the 15% margin** and is included only by the nominal-posture rule. It
+  is collision-free with 16 cm self-clearance.
+- Old pose-goal starts: rand1 19.7%, rand2 24.9%, rand3 16.2% pass; rand4 8.5% fails.
+
+**Smoke test** (`Home`, 3 goals, seeded): 3/3 for all five OMPL planners, LC-IK and projection; final CCA error at most
+6 um; the largest joint step between waypoints is 0.34 rad although joint_3 starts next to +-pi, so continuous joints are
+unwound correctly. Gamma sweep on 8 goals: LC-IK 7 successes at every gamma with identical medians; projection 7 up to
+gamma = 1, 6 at 10, 0 at 100 and 1000 (1 validation failure each, except projection at 100 and 1000). Same pattern as
+Spot.
+
+**RRT:**
+- Spot: `cca_approach_exp_spot.launch.py` now adds an `RRT` entry (`geometric::RRT`, range 0.0, goal bias 0.05, as in
+  Kinova's config). The logs show RRT being used and no fallback warning; the old launch file warns on every goal. Only
+  the node needs the entry, since it plans in its own process; `spot_moveit_config` is unchanged.
+- Kinova: no fallback. Its config defines all five planner IDs under `manipulator`, including `RRTkConfigDefault`.
+
+**For step 3:** the 3 cm self-clearance needs a definition. Over the whole robot, Spot's clearance is 1.4 cm because of
+its two front hips (checked in the default leg pose only), which the arm cannot change, so every start would likely be
+rejected. Suggested: count only link pairs that include an arm link.
