@@ -119,9 +119,14 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
 - `pose_goal` (default): CCA with LC-IK at gamma = 1, RRT, RRTstar, RRTConnect, PRM, PRMstar,
   `computeCartesianPath` (`CartesianPath` in the results) and Pilz LIN (`LIN`).
 - `gamma`: CCA with LC-IK and with projection, each at seven gammas.
+- `full_sequence`: approach and post-grasp motion of the affordative tasks, with CCA and LC-IK for both (`Unified`), and
+  with each OMPL planner for the approach and CCA for the post-grasp motion, using projection (`MoveIt+CCA_PROJ`) or LC-IK
+  (`MoveIt+CCA_LC`) from the same approach path. The CSV has one row per task, method, approach planner and phase
+  (`approach`, `post_grasp`, `full`). `failure` is `no_path` (none or incomplete), `invalid_path` (joint limits or
+  collision) or `not_attempted` (the approach failed).
 
 A task is a grasp pose and an affordance (rotation, translation or screw) to move along after the grasp, for the
-full-sequence experiment (not implemented yet). Tasks are kept only if the post-grasp motion succeeds from at least one IK
+`full_sequence` experiment. Tasks are kept only if the post-grasp motion succeeds from at least one IK
 solution at the grasp, with LC-IK or with projection.
 
 To sample a new query file (seed, criteria, affordance ranges and nominal postures are set at the top of `cca_approach_exp_node.cpp`),

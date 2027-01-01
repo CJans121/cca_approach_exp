@@ -26,7 +26,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('experiment',
                               description='The experiment to run, which sets the planners that are compared',
-                              choices=['pose_goal', 'gamma'],
+                              choices=['pose_goal', 'gamma', 'full_sequence'],
                               default_value='pose_goal'),
         DeclareLaunchArgument('query_file',
                               description='Starts and goals to run',

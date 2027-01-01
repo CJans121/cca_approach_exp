@@ -10,6 +10,7 @@
 #include <fstream>
 #include <future>
 #include <iomanip>
+#include <map>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
 #include <motion_planning_exp_utils/query_sampling.hpp>
 #include <moveit/kinematic_constraints/utils.h>
@@ -98,7 +99,7 @@ std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector
     return expanded;
 }
 
-// Planners that each experiment compares
+// Planners that each experiment compares. For full_sequence, the ones that plan the approach for CCA.
 std::vector<std::string> getPlannerIds(const std::string &experiment)
 {
     if (experiment == "pose_goal")
@@ -112,6 +113,10 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
     if (experiment == "gamma")
     {
         return expandCcaPlannerIDsWithApproachGammas({"CCA_ROT", "CCA_ROT" + CCA_PROJECTION_SUFFIX}, APPROACH_GAMMAS);
+    }
+    if (experiment == "full_sequence")
+    {
+        return OMPL_PLANNER_IDS;
     }
     throw std::runtime_error("Unknown experiment: " + experiment);
 }
@@ -757,6 +762,32 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id
 }
 
 // Main
+// Function to get the CCA description of an affordance
+affordance_util::ScrewInfo getScrewInfo(const motion_planning_exp_utils::Affordance &affordance)
+{
+    affordance_util::ScrewInfo screw_info;
+    screw_info.axis = affordance.axis;
+    screw_info.location = affordance.location;
+    if (affordance.type == "rotation")
+    {
+        screw_info.type = affordance_util::ScrewType::ROTATION;
+    }
+    else if (affordance.type == "translation")
+    {
+        screw_info.type = affordance_util::ScrewType::TRANSLATION;
+    }
+    else if (affordance.type == "screw")
+    {
+        screw_info.type = affordance_util::ScrewType::SCREW;
+        screw_info.pitch = affordance.pitch;
+    }
+    else
+    {
+        throw std::runtime_error("Unknown affordance type: " + affordance.type);
+    }
+    return screw_info;
+}
+
 // Function to turn a CCA request into the post-grasp motion of an affordance, starting at the grasp. The grasp is rigid, i.e.
 // the end effector moves with the object.
 void setPostGraspTask(const motion_planning_exp_utils::Affordance &affordance, cca_ros::PlanningRequest &cca_req)
@@ -764,26 +795,8 @@ void setPostGraspTask(const motion_planning_exp_utils::Affordance &affordance, c
     cc_affordance_planner::TaskDescription task(cc_affordance_planner::PlanningType::AFFORDANCE);
     task.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     task.trajectory_density = CCA_POST_GRASP_TRAJECTORY_DENSITY;
-    task.affordance_info.axis = affordance.axis;
-    task.affordance_info.location = affordance.location;
+    task.affordance_info = getScrewInfo(affordance);
     task.goal.affordance = affordance.displacement;
-    if (affordance.type == "rotation")
-    {
-        task.affordance_info.type = affordance_util::ScrewType::ROTATION;
-    }
-    else if (affordance.type == "translation")
-    {
-        task.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
-    }
-    else if (affordance.type == "screw")
-    {
-        task.affordance_info.type = affordance_util::ScrewType::SCREW;
-        task.affordance_info.pitch = affordance.pitch;
-    }
-    else
-    {
-        throw std::runtime_error("Unknown affordance type: " + affordance.type);
-    }
     cca_req.task_description = task;
 }
 
@@ -822,6 +835,198 @@ std::vector<motion_planning_exp_utils::PostGraspResult> checkPostGrasp(
     auto transpose = std::async(std::launch::async, check, projection_id, UpdateMethod::TRANSPOSE);
     const PostGraspResult inverse = check(projection_id, UpdateMethod::INVERSE);
     return {check("CCA_ROT", UpdateMethod::INVERSE), std::max(inverse, transpose.get())};
+}
+
+// Struct to hold the result of one phase of a full sequence
+struct PhaseResult
+{
+    PlanningMetrics metrics;
+    std::string failure = "not_attempted"; // Or none, no_path (none or incomplete), invalid_path (validation failed)
+    moveit_msgs::msg::RobotTrajectory trajectory;
+};
+
+// Function to validate a planned phase, the same way as in the other experiments, and to compute its metrics
+void finishPhase(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                 const moveit::core::RobotState &start_state, const Eigen::Isometry3d &target, PhaseResult &result)
+{
+    if (!result.metrics.success_info.success)
+    {
+        result.failure = "no_path";
+        return;
+    }
+    robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+    rt.setRobotTrajectoryMsg(start_state, result.trajectory);
+    if (!motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
+    {
+        result.metrics.success_info.success = false;
+        result.failure = "invalid_path";
+        return;
+    }
+    result.failure = "none";
+    computeMetricsFromTrajectory(result.trajectory, start_state, tf2::toMsg(target), result.metrics);
+}
+
+// Function to get the end-effector pose after moving along an affordance with a rigid grasp
+Eigen::Isometry3d moveAlongAffordance(const motion_planning_exp_utils::Affordance &affordance,
+                                      const Eigen::Isometry3d &pose)
+{
+    Eigen::Isometry3d motion = Eigen::Isometry3d::Identity();
+    if (affordance.type == "translation")
+    {
+        motion.translation() = affordance.displacement * affordance.axis;
+    }
+    else
+    {
+        motion.linear() = Eigen::AngleAxisd(affordance.displacement, affordance.axis).toRotationMatrix();
+        motion.translation() = affordance.location - motion.linear() * affordance.location +
+                               affordance.pitch * affordance.displacement * affordance.axis;
+    }
+    return motion * pose;
+}
+
+// Function to plan the post-grasp motion from the end of an approach. Not attempted if the approach failed.
+PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
+                          const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
+                          const motion_planning_exp_utils::Affordance &affordance, const PhaseResult &approach)
+{
+    PhaseResult result;
+    if (!approach.metrics.success_info.success)
+    {
+        return result;
+    }
+    robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+    rt.setRobotTrajectoryMsg(planning_scene->getCurrentState(), approach.trajectory);
+    const moveit::core::RobotState &grasp_state = rt.getLastWayPoint();
+
+    cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+    setPostGraspTask(affordance, cca_req);
+    planWithCca(robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
+
+    // Measure the error against the affordance from where the approach actually ended
+    const Eigen::Isometry3d T_base_ee = grasp_state.getGlobalLinkTransform(BASE_FRAME).inverse() *
+                                        grasp_state.getGlobalLinkTransform(EE_LINK);
+    finishPhase(planning_scene, grasp_state, moveAlongAffordance(affordance, T_base_ee), result);
+    return result;
+}
+
+// Function to join the approach and the post-grasp motion. Succeeds if both do, and takes the time of both.
+PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen::Isometry3d &target,
+                       const PhaseResult &approach, const PhaseResult &post_grasp)
+{
+    PhaseResult full;
+    full.failure = approach.failure != "none" ? approach.failure : post_grasp.failure;
+    full.metrics.success_info.success = full.failure == "none";
+    if (full.metrics.success_info.success)
+    {
+        full.metrics.planning_time = approach.metrics.planning_time + post_grasp.metrics.planning_time;
+        robot_trajectory::RobotTrajectory rt(start_state.getRobotModel(), PLANNING_GROUP);
+        robot_trajectory::RobotTrajectory rt_post_grasp(start_state.getRobotModel(), PLANNING_GROUP);
+        rt.setRobotTrajectoryMsg(start_state, approach.trajectory);
+        rt_post_grasp.setRobotTrajectoryMsg(start_state, post_grasp.trajectory);
+        rt.append(rt_post_grasp, 0.0, 1); // Without its first waypoint, which is the last one of the approach
+        rt.getRobotTrajectoryMsg(full.trajectory);
+        computeMetricsFromTrajectory(full.trajectory, start_state, tf2::toMsg(target), full.metrics);
+    }
+    return full;
+}
+
+// Function to write one phase of a full sequence as a CSV row. Metrics are empty if the phase failed.
+void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string &affordance_type,
+                          const std::string &method, const std::string &approach_planner, const std::string &phase,
+                          const PhaseResult &result)
+{
+    const PlanningMetrics &m = result.metrics;
+    csv << task_idx << "," << affordance_type << "," << method << "," << approach_planner << "," << phase << ","
+        << m.success_info.success << "," << result.failure;
+    if (m.success_info.success)
+    {
+        csv << "," << m.planning_time << "," << m.num_points << "," << m.joint_length << "," << m.cartesian_length_pos
+            << "," << m.cartesian_length_or << "," << m.max_joint_delta << "," << m.final_position_error << ","
+            << m.final_orientation_error << "\n";
+    }
+    else
+    {
+        csv << ",,,,,,,,\n";
+    }
+}
+
+// Function to run the full-sequence experiment from one start: approach, grasp (theta_grasp = 0) and post-grasp motion of
+// every task. Compares
+//   Unified         approach and post-grasp with CCA and LC-IK
+//   MoveIt+CCA_PROJ approach with each OMPL planner, post-grasp with CCA and projection
+//   MoveIt+CCA_LC   the same MoveIt approach paths, post-grasp with CCA and LC-IK
+void runFullSequence(const affordance_util::RobotConfig &robot_config,
+                     const planning_pipeline::PlanningPipelinePtr &pipeline,
+                     const planning_scene::PlanningSceneConstPtr &planning_scene,
+                     const std::vector<motion_planning_exp_utils::TaskQuery> &tasks,
+                     const std::vector<std::string> &approach_planner_ids, const std::string &csv_path,
+                     const rclcpp::Publisher<moveit_msgs::msg::DisplayTrajectory>::SharedPtr &display_publisher,
+                     const rclcpp::Logger &logger)
+{
+    const std::string lc_id = "CCA_ROT", projection_id = "CCA_ROT" + CCA_PROJECTION_SUFFIX;
+    const moveit::core::RobotState &start_state = planning_scene->getCurrentState();
+    std::map<std::string, int> nof_successful; // Full sequences, by method and approach planner
+
+    std::ofstream csv(csv_path);
+    csv << std::fixed << std::setprecision(10);
+    csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
+           "joint_length,cartesian_length_pos,cartesian_length_or,max_joint_delta,final_position_error,"
+           "final_orientation_error\n";
+
+    for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
+    {
+        const auto &affordance = tasks[task_idx].affordance;
+        Eigen::Isometry3d T_base_grasp;
+        tf2::fromMsg(tasks[task_idx].grasp.pose, T_base_grasp);
+        const Eigen::Isometry3d T_base_goal = moveAlongAffordance(affordance, T_base_grasp);
+
+        const auto finish_method = [&](const std::string &method, const std::string &approach_planner,
+                                       const PhaseResult &approach, const PhaseResult &post_grasp) {
+            const PhaseResult full = joinPhases(start_state, T_base_goal, approach, post_grasp);
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "approach", approach);
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "post_grasp", post_grasp);
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "full", full);
+            nof_successful[method + " " + approach_planner] += full.metrics.success_info.success;
+            if (VISUALIZE && full.metrics.success_info.success)
+            {
+                moveit_msgs::msg::DisplayTrajectory display;
+                moveit::core::robotStateToRobotStateMsg(start_state, display.trajectory_start);
+                display.trajectory.push_back(full.trajectory);
+                display_publisher->publish(display);
+                rclcpp::sleep_for(std::chrono::seconds(static_cast<int>(MOVEIT_VISUALIZATION_TIME_SECS)));
+            }
+        };
+
+        // Unified
+        {
+            PhaseResult approach;
+            cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(lc_id);
+            cca_req.task_description.affordance_info = getScrewInfo(affordance);
+            cca_req.task_description.goal.affordance = 0.0; // theta_grasp
+            cca_req.task_description.goal.canonical_pose = T_base_grasp.matrix();
+            planWithCca(robot_config, start_state, cca_req, approach.metrics, approach.trajectory);
+            finishPhase(planning_scene, start_state, T_base_grasp, approach);
+            finish_method("Unified", "CCA", approach,
+                          planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach));
+        }
+
+        // MoveIt approach, then both post-grasp solvers from the same approach path
+        for (const auto &planner_id : approach_planner_ids)
+        {
+            PhaseResult approach;
+            planWithMoveIt(pipeline, planning_scene, planner_id, tasks[task_idx].grasp.pose, approach.metrics,
+                           approach.trajectory);
+            finishPhase(planning_scene, start_state, T_base_grasp, approach);
+            finish_method("MoveIt+CCA_PROJ", planner_id, approach,
+                          planPostGrasp(robot_config, planning_scene, projection_id, affordance, approach));
+            finish_method("MoveIt+CCA_LC", planner_id, approach,
+                          planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach));
+        }
+        csv.flush(); // Keep the finished rows if the run is interrupted
+        RCLCPP_INFO(logger, "Completed task %zu/%zu", task_idx + 1, tasks.size());
+    }
+    for (const auto &[method, count] : nof_successful)
+        RCLCPP_INFO(logger, "%s - Full sequences: %d/%zu", method.c_str(), count, tasks.size());
 }
 
 int main(int argc, char **argv)
@@ -993,6 +1198,18 @@ int main(int argc, char **argv)
     }
     const auto display_publisher = moveit_node->create_publisher<moveit_msgs::msg::DisplayTrajectory>(
         planning_pipeline::PlanningPipeline::DISPLAY_PATH_TOPIC, 10); // For planners outside of the pipeline
+
+    if (experiment == "full_sequence")
+    {
+        if (start_query->tasks.empty())
+            throw std::runtime_error("No tasks for start " + start_query->name + " in " + query_file);
+        pipeline->displayComputedMotionPlans(false); // Shows the full sequences instead
+        runFullSequence(cca_robot_config, pipeline, planning_scene, start_query->tasks, planner_ids, csv_path,
+                        display_publisher, node->get_logger());
+        RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
+        rclcpp::shutdown();
+        return 0;
+    }
 
     if (VISUALIZE)
     {

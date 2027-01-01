@@ -46,7 +46,7 @@ decisions are in `CLAUDE.md`.
       method and every rerun gets the same queries. Report how many samples each criterion rejects per robot.
 - [x] 4. Add `computeCartesianPath` to E1.
 - [x] 5. Add Pilz LIN to E1.
-- [ ] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
+- [x] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
 - [ ] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
 - [ ] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
       `experiment-rerun` is a reference; check how the old summaries were computed first.
@@ -403,3 +403,34 @@ A grasp can fail several criteria. Post-grasp failures are counted by the best r
   waypoints (at most 2.6 rad); the validator has no jump check, and Janak decided not to add one.
 - KDL draws from the global `std::rand()` when it is stuck, so all goals are sampled before the tasks. Otherwise the tasks
   would change the E1 goals of later starts.
+
+### Step 6b: full-sequence experiment (2027-01-01)
+
+- `experiment:=full_sequence` runs all tasks of a start with `Unified` (LC-IK for both phases), `MoveIt+CCA_PROJ` (projection,
+  BEST, 10000 iterations) and `MoveIt+CCA_LC`. For each OMPL planner, both post-grasp solvers start from the end of the same
+  approach path.
+- Output: one row per task, method, approach planner and phase, a different format from E1. `failure` is `no_path`,
+  `invalid_path` or `not_attempted`. Metrics are empty for failed phases.
+- The post-grasp motion is attempted only after a valid approach. The full sequence succeeds if both phases do; its time is
+  the sum, and its path is the joined one (39 waypoints for Unified). Approach: 10 waypoints, gamma = 1.
+- Final pose error: the approach against the grasp, the post-grasp motion against the affordance applied to where the
+  approach really ended, the full sequence against the affordance applied to the grasp. The target is computed apart from CCA.
+- Checked on all 6300 rows of the smoke test: times, lengths and waypoint counts of the phases add up, and both solvers share the
+  approach.
+
+Smoke test, full-sequence successes over all 150 tasks per robot, without RRTstar and PRMstar (not data for the paper):
+
+| Method | Spot | Kinova | Median time Spot, Kinova |
+|---|---|---|---|
+| Unified | 99 | 117 | 0.26, 0.33 ms |
+| RRT + projection / LC-IK | 115 / 115 | 112 / 111 | 24 / 21, 25 / 21 ms |
+| RRTConnect + projection / LC-IK | 108 / 109 | 123 / 123 | 34 / 31, 34 / 31 ms |
+| PRM + projection / LC-IK | 114 / 114 | 107 / 107 | 33 / 30, 33 / 29 ms |
+
+- **Unified does not have a higher success rate overall:** lowest on Spot, in the middle on Kinova. On Spot, 21 of its 51
+  failures are approach paths that fail validation, and 30 are post-grasp paths. MoveIt's approach never failed.
+- Projection and LC-IK have nearly the same success from the same approach (at most 1 task apart), so the ablation shows a
+  time difference only: post-grasp about 3 ms against 0.2 ms.
+- On tasks that all methods solve, Unified has shorter paths: joint distance 3.4 against 3.6-3.8 rad on Spot (67 tasks), and
+  3.7 against 6.2-6.5 rad on Kinova (77 tasks).
+- All five planners ran on 3 tasks per robot. `VISUALIZE = true` publishes the joined paths on both robots.
