@@ -319,6 +319,13 @@ Other changes:
 
   The one 0.09 rad case (Kinova `rand3`) is a path that jumped in the checked run but not when planned again.
 
+- **Jump threshold removed (0), decided by Janak on 2027-01-01**, superseding the 0.5 rad above. CCA has no jump rule either,
+  so every planner is judged by the shared validator and the metrics. Smoke test: Spot ready 30, carry 30, rand1 27, rand2
+  29, rand3 28 (144/150); Kinova rand1 30, rand2 28, rand3 30, rand4 30, rand5 27 (145/150). All complete paths pass the
+  validation. 22 (Spot) and 21 (Kinova) of them have a joint step above 0.5 rad between waypoints, up to 5.4 and 3.4 rad;
+  LC-IK has 4 and 13, up to 0.9 and 0.7 rad; the OMPL planners and Pilz none. Pilz still rejects jumps itself, because
+  they exceed its joint velocity limits.
+
 ### Step 5 (2027-01-01)
 
 - `LIN` runs Pilz in the node through a second `PlanningPipeline` without request adapters, timed like the OMPL planners.

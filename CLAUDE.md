@@ -87,9 +87,9 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 - Offline Spot: nothing publishes `odom -> base_footprint`, so `computeCartesianPath` fails with a TF error. Run
   `ros2 run tf2_ros static_transform_publisher --frame-id odom --child-frame-id base_footprint`.
 - Pilz is already loaded by Spot's move_group (default config builder); no extra config needed there.
-- `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; absolute jump
-  threshold 0.5 rad per joint step (`JumpThreshold(0.5, 0.0)`; 0 disables the check and lets IK branch flips through).
-  Not the relative threshold: it also rejects smooth paths whose steps are uneven.
+- `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; no jump check (`JumpThreshold(0.0)`), which
+  lets IK branch flips through. We set no jump rule for any planner in E1; all are judged only by the shared validator
+  and the metrics (`max_joint_delta` shows jumps). Pilz still rejects jumps itself, through its joint velocity limits.
 - RRTstar and PRMstar always use the full planning time; their time is a setting, not a result.
 - move_group crashes (GLUT on a non-main thread) when loading the depth-camera octomap updaters in
   `spot_moveit_config/config/sensors_3d.yaml`; rename that file locally (never commit the rename).
