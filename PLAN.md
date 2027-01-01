@@ -47,7 +47,7 @@ decisions are in `CLAUDE.md`.
 - [x] 4. Add `computeCartesianPath` to E1.
 - [x] 5. Add Pilz LIN to E1.
 - [x] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
-- [ ] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
+- [x] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
 - [ ] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
       `experiment-rerun` is a reference; check how the old summaries were computed first.
 - [ ] 9. Full runs, both robots, as if they were the final data: E1, E2, gamma, then the unrestricted run. Run the
@@ -483,3 +483,24 @@ E1 smoke test, 150 goals per robot, without RRTstar and PRMstar. Medians over su
 - `computeUniformTimeStep` has a floor of 1 ms, so a path that does not move still gets increasing timestamps.
 - `Unified` stays as two sequential CCA calls (approach, then post-grasp) for now. A planning type that plans the unified motion
   in a single call will be added to the CCA library later.
+
+### Step 7: gamma study (2027-01-01)
+
+All E1 goals (150 per robot), seven gammas, both solvers. CSVs in `cca_approach_exp/data/revision/`, plots and
+`approach_gamma_summary.csv` in its `analysis/`. Run with both robots in parallel, so step 9 repeats it for the final times.
+Times below are medians over the goals that all variants with at least 50% success solved (121 on Spot, 144 on Kinova).
+
+| | Spot: success of 150 | time | Kinova: success of 150 | time |
+|---|---|---|---|---|
+| LC-IK, every gamma | 126 | 0.06-0.07 ms | 145 | 0.07-0.08 ms |
+| Projection, 1e-3 to 1e-1 | 124 | 7.5-7.6 ms | 145 | 8.5-8.7 ms |
+| Projection, 1 | 126 | 4.1 ms | 145 | 5.5 ms |
+| Projection, 10 | 121 | 104 ms | 145 | 123 ms |
+| Projection, 100 | 2 | - | 0 | - |
+| Projection, 1000 | 0 | - | 0 | - |
+
+- **The prediction in `ik_solver_notes.pdf` holds:** LC-IK has the same outcome on all 300 goals at every gamma, and the same
+  joint distance to the last written digit. Projection behaves as in the draft: best at 1, slow at 10, failing from 100 on.
+- The success rates of the two solvers differ by at most 5 goals up to gamma = 10. Distances do not depend on gamma or solver.
+- LC-IK looks 10-20% slower at gamma = 1e-3 only because that variant runs first for each goal: with the order reversed, 1e3 is
+  the slow one (5 goals per robot). The same cold start counts against CCA in E1 and Unified in E2, which also run first.
