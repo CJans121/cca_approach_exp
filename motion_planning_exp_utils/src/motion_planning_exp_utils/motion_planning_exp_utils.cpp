@@ -51,22 +51,6 @@ double computeJointTrajectoryLength(
   return length;
 }
 
-// Computes maximum single-joint delta between trajectory points
-double
-computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory) {
-  double max_delta = 0.0;
-  for (size_t i = 1; i < trajectory.points.size(); ++i) {
-    const auto &prev = trajectory.points[i - 1].positions;
-    const auto &curr = trajectory.points[i].positions;
-    for (size_t j = 0; j < curr.size(); ++j) {
-      const double delta = std::abs(curr[j] - prev[j]);
-      if (delta > max_delta)
-        max_delta = delta;
-    }
-  }
-  return max_delta;
-}
-
 // Computes path length in Cartesian space (position + orientation)
 CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name) {

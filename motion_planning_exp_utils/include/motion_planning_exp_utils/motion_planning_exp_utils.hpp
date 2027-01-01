@@ -111,16 +111,6 @@ double computeJointTrajectoryLength(
     const trajectory_msgs::msg::JointTrajectory &trajectory);
 
 /**
- * @brief Computes maximum joint displacement between consecutive points.
- *
- * @param trajectory Joint trajectory.
- * @return Largest difference in position between adjacent waypoints for any
- * joint.
- */
-double
-computeMaxJointDelta(const trajectory_msgs::msg::JointTrajectory &trajectory);
-
-/**
  * @brief Computes Cartesian path length for a specified link.
  *
  * Includes both translational and rotational motion between trajectory

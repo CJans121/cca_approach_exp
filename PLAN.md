@@ -137,7 +137,8 @@ commit (12-27). Installed headers match the `loop-closure-ik-additive` source, a
 
 ### Step 2
 
-Four commits, each smoke-tested on Spot:
+Four commits, each smoke-tested on Spot. The timed section and the request adapters were changed later, see "Timing until
+the goal is built".
 
 1. **Validator** (`isTrajectoryValid` in `motion_planning_exp_utils`): joint limits at waypoints, collisions at and
    between waypoints (joint step at most 0.01 rad), the same for every planner and outside the timed section. The old
@@ -434,3 +435,35 @@ Smoke test, full-sequence successes over all 150 tasks per robot, without RRTsta
 - On tasks that all methods solve, Unified has shorter paths: joint distance 3.4 against 3.6-3.8 rad on Spot (67 tasks), and
   3.7 against 6.2-6.5 rad on Kinova (77 tasks).
 - All five planners ran on 3 tasks per robot. `VISUALIZE = true` publishes the joined paths on both robots.
+
+### Timing until the goal is built (decided by Janak on 2027-01-01)
+
+- Planning time now runs until the FollowJointTrajectory goal is built (see Timing in `CLAUDE.md`). Before, it covered the
+  planner call only, without time parameterization. Validation stays untimed.
+- OMPL loads the request adapters from each robot's MoveIt config; both list MoveIt's default ones. `computeCartesianPath`
+  uses the same class as the adapter (`TimeOptimalTrajectoryGeneration`) and the same scaling (0.1). CCA uses the goal builder
+  of `cca_ros` with its default time step, 0.3 s.
+- Validation and metrics use the trajectory in the goal. Time parameterization resamples to 0.1 s and rounds corners (path
+  tolerance 0.1), so **OMPL and `computeCartesianPath` have more waypoints again**, now set by the velocity scaling.
+- The joint-step metric (`max_joint_delta`) is removed from the code and the CSVs.
+
+E1 smoke test, 150 goals per robot, without RRTstar and PRMstar. Medians over successes:
+
+| Planner | Spot: success | time | waypoints | Kinova: success | time | waypoints |
+|---|---|---|---|---|---|---|
+| CCA, LC-IK | 126 | 0.07 ms | 10 | 145 | 0.08 ms | 10 |
+| RRT | 150 | 19.6 ms | 135 | 150 | 24.4 ms | 221 |
+| RRTConnect | 150 | 29.0 ms | 133 | 150 | 32.3 ms | 211 |
+| PRM | 150 | 28.6 ms | 147 | 150 | 32.3 ms | 217 |
+| `computeCartesianPath` | 143 | 5.8 ms | 131 | 149 | 4.2 ms | 87 |
+| Pilz LIN | 123 | 5.8 ms | 382 | 120 | 1.3 ms | 53 |
+
+- Full sequence, same conditions: Unified 0.18 ms (Spot) and 0.22 ms (Kinova), MoveIt + CCA 20-32 and 24-36 ms. Post-grasp
+  alone: LC-IK 0.12 and 0.16 ms, projection 1.9-2.0 and 2.3 ms. RRTstar and PRMstar: 5.01 s (3 tasks per robot).
+- Do not compare these with the earlier tables: the machine ran about 30% faster this time (CCA and Pilz got faster although they
+  do more). Split within one run (2 starts per robot), the steps after the planner call take 0.002 ms for CCA, at most 0.03 ms for
+  the OMPL planners (whose time parameterization is inside the call) and Pilz, and 4.3 (Spot) and 2.8 ms (Kinova) for
+  `computeCartesianPath`, against 0.7 ms for its planning.
+- Open point: CCA's uniform timestamps ignore velocity limits, while MoveIt's planners respect 10% of them. At 0.3 s per
+  waypoint, its largest steps in the earlier smoke test (0.92 rad on Spot, 0.73 rad on Kinova) would need 3.1 and 2.4 rad/s;
+  the limits are 1.0 and 1.2-1.4 rad/s.

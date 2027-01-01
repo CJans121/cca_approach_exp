@@ -15,6 +15,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(control_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
@@ -24,6 +25,7 @@ find_package(tf2_eigen REQUIRED)
 find_package(motion_planning_exp_utils REQUIRED)
 find_package(cca_ros REQUIRED)
 find_package(cca_ros_util REQUIRED)
+find_package(ros_cpp_util REQUIRED)
 
 # Non-ROS packages
 find_package(Eigen3 REQUIRED)
@@ -40,6 +42,7 @@ target_link_libraries(${PROJECT_NAME}_node affordance_util::affordance_util cc_a
 ament_target_dependencies(${PROJECT_NAME}_node
   rclcpp
   geometry_msgs
+  control_msgs
   tf2
   tf2_ros
   tf2_geometry_msgs
@@ -49,6 +52,7 @@ ament_target_dependencies(${PROJECT_NAME}_node
   motion_planning_exp_utils
   cca_ros
   cca_ros_util
+  ros_cpp_util
   # Eigen3
 )
 

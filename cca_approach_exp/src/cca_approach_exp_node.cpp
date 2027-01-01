@@ -7,6 +7,7 @@
 #include <cca_ros_util/cca_ros_util.hpp>
 #include <chrono>
 #include <cmath>
+#include <control_msgs/action/follow_joint_trajectory.hpp>
 #include <fstream>
 #include <future>
 #include <iomanip>
@@ -19,9 +20,11 @@
 #include <moveit/robot_state/cartesian_interpolator.h>
 #include <moveit/robot_state/conversions.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
+#include <moveit/trajectory_processing/time_optimal_trajectory_generation.h>
 #include <moveit_visual_tools/moveit_visual_tools.h>
 #include <rclcpp/rate.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <ros_cpp_util/ros_cpp_util.hpp>
 #include <stdexcept>
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
@@ -134,8 +137,9 @@ const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
 
-// Fraction of the velocity and acceleration limits, MoveIt's default. Only matters for Pilz, which times its path and puts
-// a waypoint every 0.1 s, so it sets the number of waypoints. It fails if a joint would exceed its limits.
+// Fraction of the velocity and acceleration limits, MoveIt's default. Pilz and MoveIt's time parameterization (OMPL,
+// computeCartesianPath) put a waypoint every 0.1 s, so it sets their number of waypoints. Pilz fails if a joint would exceed
+// its limits.
 const double VELOCITY_SCALING = 0.1;
 const double ACCELERATION_SCALING = 0.1;
 
@@ -217,7 +221,6 @@ struct PlanningMetrics
     double joint_length = 10000.0;
     double cartesian_length_pos = 10000.0;
     double cartesian_length_or = 10000.0;
-    double max_joint_delta = 10000.0;
     double final_position_error = 10000.0;
     double final_orientation_error = 10000.0;
 };
@@ -238,7 +241,6 @@ struct AggregateCentralTendencies
     double avg_joint_length = 0.0;
     double avg_cartesian_length_pos = 0.0;
     double avg_cartesian_length_or = 0.0;
-    double avg_max_joint_delta = 0.0;
     double avg_final_position_error = 0.0;
     double avg_final_orientation_error = 0.0;
 };
@@ -312,7 +314,23 @@ rclcpp::Node::SharedPtr createNodeWithSameParameters(const rclcpp::Node::SharedP
                                               .automatically_declare_parameters_from_overrides(automatically_declare_parameters));
 }
 
-// Function to plan to a pose with a MoveIt planner in this process. Fills in success, planning time and the trajectory.
+// The planning time of every planner runs from the planner call until the trajectory is a FollowJointTrajectory goal that
+// is ready to send, including its timestamps. The trajectory that is validated and measured later is the one in that goal.
+
+// Function to build a FollowJointTrajectory goal from a timed MoveIt trajectory
+control_msgs::action::FollowJointTrajectory::Goal buildGoal(robot_trajectory::RobotTrajectory &trajectory,
+                                                            const moveit::core::RobotState &start_state)
+{
+    trajectory.unwind(start_state); // Make continuous joints continuous along the path
+    moveit_msgs::msg::RobotTrajectory trajectory_msg;
+    trajectory.getRobotTrajectoryMsg(trajectory_msg);
+    control_msgs::action::FollowJointTrajectory::Goal goal;
+    goal.trajectory = std::move(trajectory_msg.joint_trajectory);
+    return goal;
+}
+
+// Function to plan to a pose with a MoveIt planner in this process, including the request adapters of the pipeline. Fills
+// in success, planning time and the trajectory.
 void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
                     const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
                     const geometry_msgs::msg::Pose &pose, PlanningMetrics &metrics,
@@ -336,21 +354,20 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
     planning_interface::MotionPlanResponse res;
     const auto start_time = std::chrono::steady_clock::now();
     const bool planned = pipeline->generatePlan(planning_scene, req, res);
-    const auto end_time = std::chrono::steady_clock::now();
-
     metrics.success_info.success = planned && res.error_code_.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS &&
                                    res.trajectory_ && !res.trajectory_->empty();
     if (metrics.success_info.success)
     {
+        const auto goal_msg = buildGoal(*res.trajectory_, planning_scene->getCurrentState());
+        const auto end_time = std::chrono::steady_clock::now();
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
-        res.trajectory_->unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
-        res.trajectory_->getRobotTrajectoryMsg(robot_trajectory);
+        robot_trajectory.joint_trajectory = goal_msg.trajectory;
     }
 }
 
 // Function to plan a straight end-effector path to a pose with MoveIt's computeCartesianPath in this process, the same way
-// move_group's Cartesian path service does. Only complete paths count as success. Fills in success, planning time and the
-// trajectory.
+// move_group's Cartesian path service does, and time it like the default request adapters do. Only complete paths count as
+// success. Fills in success, planning time and the trajectory.
 void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning_scene,
                            const geometry_msgs::msg::Pose &pose, PlanningMetrics &metrics,
                            moveit_msgs::msg::RobotTrajectory &robot_trajectory)
@@ -373,19 +390,23 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
         &state, joint_model_group, path, state.getLinkModel(EE_LINK), waypoints, true,
         moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP),
         moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD), is_valid);
-    const auto end_time = std::chrono::steady_clock::now();
-
-    metrics.success_info.success = fraction >= 1.0 && !path.empty();
-    if (metrics.success_info.success)
+    if (fraction >= 1.0 && !path.empty())
     {
-        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
         robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
         for (const auto &waypoint : path)
         {
             rt.addSuffixWayPoint(waypoint, 0.0);
         }
-        rt.unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
-        rt.getRobotTrajectoryMsg(robot_trajectory);
+        const trajectory_processing::TimeOptimalTrajectoryGeneration time_parameterization;
+        metrics.success_info.success =
+            time_parameterization.computeTimeStamps(rt, VELOCITY_SCALING, ACCELERATION_SCALING);
+        if (metrics.success_info.success)
+        {
+            const auto goal_msg = buildGoal(rt, planning_scene->getCurrentState());
+            const auto end_time = std::chrono::steady_clock::now();
+            metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+            robot_trajectory.joint_trajectory = goal_msg.trajectory;
+        }
     }
 }
 
@@ -411,6 +432,10 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
     cc_affordance_planner::CcAffordancePlannerInterface planner(cca_req.planner_config);
     const cc_affordance_planner::PlannerResult result =
         planner.generate_joint_trajectory(robot_description, cca_req.task_description);
+    // Uniform timestamps, as in cca_ros. Keeps the robot joints only; the remaining ones are the secondary joints of the
+    // closed-chain model.
+    const auto goal_msg = ros_cpp_util::follow_joint_trajectory_msg_builder(
+        result.joint_trajectory, Eigen::VectorXd::Zero(nof_joints), joint_names, cca_req.time_step.robot);
     const auto end_time = std::chrono::steady_clock::now();
 
     metrics.success_info.success =
@@ -428,14 +453,7 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
     }
 
-    // Keep the robot joints only; the remaining ones are the secondary joints of the closed-chain model
-    robot_trajectory.joint_trajectory.joint_names = joint_names;
-    for (const Eigen::VectorXd &q : result.joint_trajectory)
-    {
-        trajectory_msgs::msg::JointTrajectoryPoint point;
-        point.positions.assign(q.data(), q.data() + nof_joints);
-        robot_trajectory.joint_trajectory.points.push_back(point);
-    }
+    robot_trajectory.joint_trajectory = goal_msg.trajectory;
 }
 
 // Function to compute metrics from a trajectory
@@ -452,7 +470,6 @@ void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot
     const auto &traj = robot_traj.joint_trajectory;
     metrics.num_points = traj.points.size();
     metrics.joint_length = motion_planning_exp_utils::computeJointTrajectoryLength(traj);
-    metrics.max_joint_delta = motion_planning_exp_utils::computeMaxJointDelta(traj);
 
     robot_trajectory::RobotTrajectory rt(start_state.getRobotModel(), PLANNING_GROUP);
     rt.setRobotTrajectoryMsg(start_state, robot_traj);
@@ -518,7 +535,6 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
     double total_joint_length = 0.0;
     double total_cartesian_pos = 0.0;
     double total_cartesian_or = 0.0;
-    double total_max_delta = 0.0;
     double total_pos_error = 0.0;
     double total_or_error = 0.0;
     int success_count = 0;
@@ -534,7 +550,6 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
         total_joint_length += m.joint_length;
         total_cartesian_pos += m.cartesian_length_pos;
         total_cartesian_or += m.cartesian_length_or;
-        total_max_delta += m.max_joint_delta;
         total_pos_error += m.final_position_error;
         total_or_error += m.final_orientation_error;
         point_counts.push_back(m.num_points);
@@ -550,7 +565,6 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
     agg.avg_joint_length = total_joint_length / success_count_db;
     agg.avg_cartesian_length_pos = total_cartesian_pos / success_count_db;
     agg.avg_cartesian_length_or = total_cartesian_or / success_count_db;
-    agg.avg_max_joint_delta = total_max_delta / success_count_db;
     agg.avg_final_position_error = total_pos_error / success_count_db;
     agg.avg_final_orientation_error = total_or_error / success_count_db;
 
@@ -600,7 +614,6 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_
             << "," << name << "_joint_length"
             << "," << name << "_cartesian_length_pos"
             << "," << name << "_cartesian_length_or"
-            << "," << name << "_max_joint_delta"
             << "," << name << "_final_position_error"
             << "," << name << "_final_orientation_error";
     }
@@ -621,7 +634,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
         csv << "," << (m.success_info.success ? 1 : 0) << "," << (m.success_info.partial_success ? 1 : 0) << ","
             << (m.success_info.validation_failure ? 1 : 0) << "," << m.planning_time << "," << m.num_points << ","
             << m.joint_length << "," << m.cartesian_length_pos << "," << m.cartesian_length_or << ","
-            << m.max_joint_delta << "," << m.final_position_error << "," << m.final_orientation_error;
+            << m.final_position_error << "," << m.final_orientation_error;
     }
     csv << "," << (common_success ? 1 : 0) << "\n";
 }
@@ -638,8 +651,7 @@ void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> 
             << agg.rates.validation_failure_rate << "," << agg.central_tendencies.avg_planning_time << ","
             << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
             << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
-            << "," << agg.central_tendencies.avg_max_joint_delta << ","
-            << agg.central_tendencies.avg_final_position_error << ","
+            << "," << agg.central_tendencies.avg_final_position_error << ","
             << agg.central_tendencies.avg_final_orientation_error;
     }
     csv << ","
@@ -654,7 +666,7 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
     csv << "Common-success pose count: " << common_success_pose_count << "/" << total_poses << "\n";
     csv << "planner,success_rate,success_rate_inc_partial,validation_failure_rate,avg_planning_time,median_num_points,"
            "avg_joint_length,avg_cartesian_length_pos,"
-           "avg_cartesian_length_or,avg_max_joint_delta,avg_final_position_error,avg_final_orientation_error\n";
+           "avg_cartesian_length_or,avg_final_position_error,avg_final_orientation_error\n";
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
         const auto &agg = agg_list[i];
@@ -662,8 +674,7 @@ void writeAggregateSummary(std::ofstream &csv, const std::vector<AggregateMetric
             << agg.rates.validation_failure_rate << "," << agg.central_tendencies.avg_planning_time << ","
             << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
             << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
-            << "," << agg.central_tendencies.avg_max_joint_delta << ","
-            << agg.central_tendencies.avg_final_position_error << ","
+            << "," << agg.central_tendencies.avg_final_position_error << ","
             << agg.central_tendencies.avg_final_orientation_error << "\n";
     }
 }
@@ -941,12 +952,12 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     if (m.success_info.success)
     {
         csv << "," << m.planning_time << "," << m.num_points << "," << m.joint_length << "," << m.cartesian_length_pos
-            << "," << m.cartesian_length_or << "," << m.max_joint_delta << "," << m.final_position_error << ","
+            << "," << m.cartesian_length_or << "," << m.final_position_error << ","
             << m.final_orientation_error << "\n";
     }
     else
     {
-        csv << ",,,,,,,,\n";
+        csv << ",,,,,,,\n";
     }
 }
 
@@ -970,7 +981,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     std::ofstream csv(csv_path);
     csv << std::fixed << std::setprecision(10);
     csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
-           "joint_length,cartesian_length_pos,cartesian_length_or,max_joint_delta,final_position_error,"
+           "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
            "final_orientation_error\n";
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
@@ -1183,11 +1194,12 @@ int main(int argc, char **argv)
     auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
     planning_scene->setCurrentState(*start_state);
 
-    // MoveIt planning pipelines without request adapters, i.e. without time parameterization. Solutions are not checked
-    // inside the pipelines since all planners go through the same validation later.
+    // MoveIt planning pipelines. OMPL uses the request adapters in the robot's MoveIt config, which are MoveIt's default
+    // ones and include time parameterization. Pilz times its paths itself and has none. Solutions are not checked inside
+    // the pipelines since all planners go through the same validation later.
     auto moveit_node = createNodeWithSameParameters(node, "cca_approach_exp_moveit", true);
     auto pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
-        move_group_ptr->getRobotModel(), moveit_node, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
+        move_group_ptr->getRobotModel(), moveit_node, "ompl", "planning_plugin", "request_adapters");
     auto pilz_pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
         move_group_ptr->getRobotModel(), moveit_node, "pilz_industrial_motion_planner",
         "pilz_industrial_motion_planner/CommandPlanner", std::vector<std::string>{});

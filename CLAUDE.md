@@ -70,14 +70,17 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   pass: Spot `ready` and `carry` can be among the starts, Kinova `home` is not (joint_4 is 5.8% from its limit).
   Thresholds are fixed now and must not be tuned after seeing results; no criterion may depend on any planner's
   outcome.
-- **Timing:** wall clock around the planner call only, in-process, for every method. Run MoveIt planners inside
-  the node (MoveItCpp or a PlanningPipeline, request adapters such as time parameterization disabled) so no
-  action round trip to move_group is counted. Call CCA directly, without the val-and-viz server.
+- **Timing:** wall clock from the planner call until a `control_msgs` FollowJointTrajectory goal is built, in-process,
+  before sending, for every method. Run MoveIt planners inside the node (PlanningPipeline) so no action round trip to
+  move_group is counted. Call CCA directly, without the val-and-viz server. The time includes: for OMPL, MoveIt's default
+  request adapters (with time parameterization) and the conversion to the message; for `computeCartesianPath`, time
+  parameterization with the same method (TOTG) and the conversion; for Pilz, the conversion; for CCA, uniform timestamps and
+  building the message. The trajectory in the goal is the one that is validated and measured.
 - **Validation:** same validator for every method, not counted in planning time. Joint limits at waypoints
   (enough under linear joint interpolation); collisions also between waypoints.
 - **Metrics:** joint distance between waypoints; EE position and rotation distance summed along the
   joint-interpolated path (fine resampling, about 0.01 rad), not between waypoints only. Record the waypoint
-  count too (a separate CCA benefit). Final pose error.
+  count too (a separate CCA benefit). Final pose error. No joint-step metric.
 - **Reporting:** medians [IQR] in tables; success over all queries with 95% Wilson intervals.
 
 ## Known pitfalls (already hit; do not lose time on these)
@@ -89,7 +92,7 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 - Pilz is already loaded by Spot's move_group (default config builder); no extra config needed there.
 - `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; no jump check (`JumpThreshold(0.0)`), which
   lets IK branch flips through. We set no jump rule for any planner in E1; all are judged only by the shared validator
-  and the metrics (`max_joint_delta` shows jumps). Pilz still rejects jumps itself, through its joint velocity limits.
+  and the metrics. Pilz still rejects jumps itself, through its joint velocity limits.
 - RRTstar and PRMstar always use the full planning time; their time is a setting, not a result.
 - move_group crashes (GLUT on a non-main thread) when loading the depth-camera octomap updaters in
   `spot_moveit_config/config/sensors_3d.yaml`; rename that file locally (never commit the rename).

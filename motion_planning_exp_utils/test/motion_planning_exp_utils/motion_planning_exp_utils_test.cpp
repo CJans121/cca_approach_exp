@@ -39,20 +39,6 @@ TEST(MetricsTests, JointTrajectoryLength_MultiJoint)
   EXPECT_NEAR(computeJointTrajectoryLength(traj), expected, 1e-6);
 }
 
-// ---- Max joint delta ----
-TEST(MetricsTests, MaxJointDelta)
-{
-  trajectory_msgs::msg::JointTrajectory traj;
-  traj.joint_names = {"j1", "j2"};
-  trajectory_msgs::msg::JointTrajectoryPoint a, b, c;
-  a.positions = {0.0, 0.0};
-  b.positions = {1.0, 5.0};
-  c.positions = {2.0, 5.0};
-  traj.points = {a, b, c};
-
-  EXPECT_NEAR(computeMaxJointDelta(traj), 5.0, 1e-6);
-}
-
 // ---- Pose error ----
 TEST(MetricsTests, FinalPoseError)
 {
