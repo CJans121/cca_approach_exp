@@ -75,7 +75,8 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   move_group is counted. Call CCA directly, without the val-and-viz server. The time includes: for OMPL, MoveIt's default
   request adapters (with time parameterization) and the conversion to the message; for `computeCartesianPath`, time
   parameterization with the same method (TOTG) and the conversion; for Pilz, the conversion; for CCA, uniform timestamps and
-  building the message. The trajectory in the goal is the one that is validated and measured.
+  building the message. CCA's time step is the shortest at which the path's largest joint step stays within the velocity
+  scaling the MoveIt planners use (10% of each joint's limit); computing it is timed. The trajectory in the goal is the one that is validated and measured.
 - **Validation:** same validator for every method, not counted in planning time. Joint limits at waypoints
   (enough under linear joint interpolation); collisions also between waypoints.
 - **Metrics:** joint distance between waypoints; EE position and rotation distance summed along the

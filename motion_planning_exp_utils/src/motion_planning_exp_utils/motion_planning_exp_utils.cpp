@@ -51,6 +51,19 @@ double computeJointTrajectoryLength(
   return length;
 }
 
+// Computes the time step at which the largest step relative to its joint's limit takes place at that limit
+double computeUniformTimeStep(const std::vector<Eigen::VectorXd> &trajectory,
+                              const Eigen::VectorXd &max_velocities) {
+  const Eigen::Index nof_joints = max_velocities.size();
+  double time_step = 0.0;
+  for (size_t i = 1; i < trajectory.size(); ++i) {
+    const double step_time = ((trajectory[i].head(nof_joints) - trajectory[i - 1].head(nof_joints)).array().abs() /
+                              max_velocities.array()).maxCoeff();
+    time_step = std::max(time_step, step_time);
+  }
+  return time_step;
+}
+
 // Computes path length in Cartesian space (position + orientation)
 CartesianDistance computeCartesianPathLength(const robot_trajectory::RobotTrajectory &rt,
                                   const std::string &link_name) {

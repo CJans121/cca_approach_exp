@@ -111,6 +111,18 @@ double computeJointTrajectoryLength(
     const trajectory_msgs::msg::JointTrajectory &trajectory);
 
 /**
+ * @brief Computes the shortest uniform time step between waypoints that keeps
+ * every joint within its velocity limit under linear interpolation.
+ *
+ * @param trajectory Joint positions of each waypoint. Entries beyond the size
+ * of max_velocities are ignored.
+ * @param max_velocities Velocity limit of each joint.
+ * @return Time step, in seconds if the limits are per second.
+ */
+double computeUniformTimeStep(const std::vector<Eigen::VectorXd> &trajectory,
+                              const Eigen::VectorXd &max_velocities);
+
+/**
  * @brief Computes Cartesian path length for a specified link.
  *
  * Includes both translational and rotational motion between trajectory

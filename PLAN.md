@@ -464,6 +464,9 @@ E1 smoke test, 150 goals per robot, without RRTstar and PRMstar. Medians over su
   do more). Split within one run (2 starts per robot), the steps after the planner call take 0.002 ms for CCA, at most 0.03 ms for
   the OMPL planners (whose time parameterization is inside the call) and Pilz, and 4.3 (Spot) and 2.8 ms (Kinova) for
   `computeCartesianPath`, against 0.7 ms for its planning.
-- Open point: CCA's uniform timestamps ignore velocity limits, while MoveIt's planners respect 10% of them. At 0.3 s per
-  waypoint, its largest steps in the earlier smoke test (0.92 rad on Spot, 0.73 rad on Kinova) would need 3.1 and 2.4 rad/s;
-  the limits are 1.0 and 1.2-1.4 rad/s.
+- CCA's fixed 0.3 s per waypoint ignored the velocity limits: its largest steps in the earlier smoke test (0.92 rad on Spot,
+  0.73 rad on Kinova) needed 3.1 and 2.4 rad/s, against limits of 1.0 and 1.2-1.4 rad/s. **Fixed on 2027-01-01, decided by
+  Janak:** the time step now scales with each path (`computeUniformTimeStep`) to stay within 10% of each joint's limit.
+  Checked on 5 goals per robot: CCA, OMPL and `computeCartesianPath` all peak at 10.0% of a joint limit.
+- Pilz is different: its scaling applies to the tool speed, and it checks joints against their full limits. It peaked at 7%
+  (Spot) and 36% (Kinova) of a joint limit in the same check.

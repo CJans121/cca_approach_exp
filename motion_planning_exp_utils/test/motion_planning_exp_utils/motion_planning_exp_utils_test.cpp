@@ -39,6 +39,20 @@ TEST(MetricsTests, JointTrajectoryLength_MultiJoint)
   EXPECT_NEAR(computeJointTrajectoryLength(traj), expected, 1e-6);
 }
 
+// ---- Uniform time step ----
+TEST(TimingTests, UniformTimeStep)
+{
+  // The third entry is a secondary joint without a limit
+  const std::vector<Eigen::VectorXd> traj = {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(0.3, 0.1, 9.0),
+                                             Eigen::Vector3d(0.2, -0.4, 0.0)};
+
+  // The second joint moves most for its limit, 0.5 rad at 0.5 rad/s, although backwards
+  EXPECT_NEAR(computeUniformTimeStep(traj, Eigen::Vector2d(1.0, 0.5)), 1.0, 1e-9);
+  // With a slower first joint, its 0.3 rad step sets the time
+  EXPECT_NEAR(computeUniformTimeStep(traj, Eigen::Vector2d(0.1, 0.5)), 3.0, 1e-9);
+  EXPECT_EQ(computeUniformTimeStep({traj[0]}, Eigen::Vector2d(1.0, 0.5)), 0.0);
+}
+
 // ---- Pose error ----
 TEST(MetricsTests, FinalPoseError)
 {

@@ -139,7 +139,7 @@ const double PLANNING_TIME = 5.0;          // seconds
 
 // Fraction of the velocity and acceleration limits, MoveIt's default. Pilz and MoveIt's time parameterization (OMPL,
 // computeCartesianPath) put a waypoint every 0.1 s, so it sets their number of waypoints. Pilz fails if a joint would exceed
-// its limits.
+// its limits. CCA's uniform time step follows the velocity limits only.
 const double VELOCITY_SCALING = 0.1;
 const double ACCELERATION_SCALING = 0.1;
 
@@ -432,10 +432,18 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
     cc_affordance_planner::CcAffordancePlannerInterface planner(cca_req.planner_config);
     const cc_affordance_planner::PlannerResult result =
         planner.generate_joint_trajectory(robot_description, cca_req.task_description);
-    // Uniform timestamps, as in cca_ros. Keeps the robot joints only; the remaining ones are the secondary joints of the
-    // closed-chain model.
+    // Uniform timestamps, as in cca_ros, but with the time step at which the path's largest joint step stays within the same
+    // fraction of the velocity limits that the MoveIt planners use. Keeps the robot joints only; the remaining ones are the
+    // secondary joints of the closed-chain model.
+    Eigen::VectorXd max_velocities(nof_joints);
+    for (Eigen::Index i = 0; i < nof_joints; ++i)
+    {
+        max_velocities[i] =
+            VELOCITY_SCALING * start_state.getRobotModel()->getVariableBounds(joint_names[i]).max_velocity_;
+    }
     const auto goal_msg = ros_cpp_util::follow_joint_trajectory_msg_builder(
-        result.joint_trajectory, Eigen::VectorXd::Zero(nof_joints), joint_names, cca_req.time_step.robot);
+        result.joint_trajectory, Eigen::VectorXd::Zero(nof_joints), joint_names,
+        motion_planning_exp_utils::computeUniformTimeStep(result.joint_trajectory, max_velocities));
     const auto end_time = std::chrono::steady_clock::now();
 
     metrics.success_info.success =
