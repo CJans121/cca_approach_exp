@@ -18,14 +18,16 @@ decisions are in `CLAUDE.md`.
 - **E1, pose goals:** CCA-Approach vs. 5 OMPL planners (RRT, RRTstar, RRTConnect, PRM, PRMstar; 5 s limit) plus
   `computeCartesianPath` and Pilz LIN, on the same queries. Goals in a +-0.3 m, +-45 deg box around the start EE
   (as before), each with an IK solution that passes the start criteria.
-- **E2, full sequence:** 5 starts x 30 tasks per robot, theta_grasp = 0. Random affordance per grasp (rotation,
+- **Queries:** 150 independent ones per robot, each with its own start, one goal (E1, gamma) and one task (E2).
+- **E2, full sequence:** 150 tasks per robot, 50 of each type, theta_grasp = 0. Random affordance per grasp (rotation,
   translation or screw) with ranges based on the paper's real tasks (door, valve, drawer, cabinet). Keep a task
   only if post-grasp succeeds from at least one IK solution at the grasp, with either solver (method-neutral).
   Methods: Unified (LC-IK); MoveIt approach + CCA post-grasp with projection (baseline, [2]'s iteration budget;
   the old code used 10000); MoveIt approach + LC-IK post-grasp, reusing the same MoveIt plans (ablation: isolates
   the solver from the coupled planning). Approach planners: all 5 OMPL planners, `computeCartesianPath` and Pilz LIN. Record approach, post-grasp and full results.
+  `Unified_free` also plans the rotation and screw tasks with the first of 8 grasps that works.
 - **Gamma:** CCA-Approach on the E1 goals, gamma in {1e-3, 1e-2, 1e-1, 1, 10, 1e2, 1e3} m/rad, both solvers.
-- **Unrestricted run:** E1 only, a few starts per robot drawn over the full joint ranges (collision-free only),
+- **Unrestricted run:** E1 only, 150 start and goal pairs per robot drawn without the criteria (collision-free only),
   for one sentence on how success changes without the start criteria.
 - Both robots: Spot arm and Kinova Gen3 (7-DoF).
 
@@ -545,3 +547,52 @@ Main results unchanged; numbers in `cca_approach_exp/data/revision/diagnostics/`
 Kinova), 17/145 (E2 approach Spot) and 28/150 (E2 approach Kinova) have a single-joint step above 1 rad. Counting these as
 failures gives 123, 123, 128 and 122 of 150; CCA solves 126, 145, 129 and 141. With MoveIt's jump check at 0.5 rad: 122, 124, 128
 and 120.
+
+### Six changes before the final runs (2027-01-01, decided by Janak)
+
+These replace the 5 x 30 design, the missing jump rule and the 10-waypoint approaches described in the steps above.
+
+1. **One launch for all queries** (`95cc16b`). The node loops over the starts of a query file. The results of 5 starts in one launch were the
+   same as in separate launches.
+2. **150 independent queries per robot** (`8245891`), seed 1 as before. Starts: the first 150 random samples that pass the criteria, all
+   different; no named presets. Tasks alternate between the types, 50 each, with the same ranges. The unrestricted file is sampled with
+   `sample_unrestricted:=true`. CSVs have one file per experiment and robot, with the start in each row (E1, gamma) or in the
+   query file (E2).
+3. **CCA approaches have 30 waypoints** (`3343c8c`), including the start.
+4. **Path continuity rule** (`f47998c`): `joint_jump` if a joint moves more than 1 rad between two raw waypoints.
+   - Raw output: for `computeCartesianPath` the path before TOTG, for Pilz and CCA their own waypoints. For OMPL the pipeline
+     includes TOTG, so the recorded step is that of the timed path; the rule does not apply there.
+   - Continuous joints are unwound first, so crossing +-pi is not a jump.
+   - After an approach that fails only this rule, the post-grasp motion is still planned and its steps are recorded, but it counts as
+     `not_attempted`. This allows evaluating other thresholds without rerunning.
+   - The task filter uses the rule and the waypoint check too. Resampling with them gave the same 150 tasks on both robots.
+5. **Waypoint check in CCA's planning time** (`cb68550`): failure `waypoint_check`, time in its own column. It rejects paths that the
+   shared validation would reject anyway, so successes do not change.
+   - **What Pilz LIN checks** (source of MoveIt 2.5.10): position limits and zero velocity of the start; the IK solution of the goal, with
+     self-collision; for each path sample only that an IK solution exists (within the IK solver's joint limits) and that joint
+     velocity, acceleration and deceleration stay within the limits. **It does not check the path for self-collision**: the function has
+     an option for it, which is off by default and which LIN does not set. It never checks collisions with the scene. MoveIt's
+     check of the finished path is off for all planners in our node, because the shared validation does it.
+6. **Free grasp** (`32c7fd0`): `Unified_free` in E2, rotation and screw tasks only.
+   - `theta_grasp` is CCA's own input (`goal.affordance` of the approach), with the fixed grasp as reference. The approach ends at the
+     fixed grasp moved by theta_grasp along the affordance (for screws including the pitch); checked to about 1e-6 m.
+   - The CCA library can only cancel a plan through a lower-level class, not through the interface used here. So the other threads
+     finish, and are joined before the next query, outside of the planning time.
+   - Which candidate is first can differ between runs, so the chosen grasp is not reproducible.
+   - Phase times of `Unified_free` are those of the chosen thread; only the time of `full` is the wall clock of the whole method.
+   - The time of failed plans is recorded as well (`elapsed_time`), for the worst case.
+
+The analysis (`1bd492b`) has new outputs: `table_free_grasp.tex`, `free_grasp_summary.csv`, `path_rule_summary.csv` (rejections, largest
+accepted step, success at 0.5, 1 and 2 rad) and `waypoint_summary.csv` (raw waypoints, their spacing, time of the waypoint check).
+
+**Task samples of the new query files** (all queries together):
+
+| | Spot rot. | Spot transl. | Spot screw | Kinova rot. | Kinova transl. | Kinova screw |
+|---|---|---|---|---|---|---|
+| samples | 1653 | 958 | 2536 | 401 | 259 | 393 |
+| grasp passed the criteria | 174 | 100 | 375 | 133 | 84 | 146 |
+| post-grasp: no complete path | 80 | 33 | 215 | 80 | 33 | 88 |
+| post-grasp: joint jump | 2 | 0 | 5 | 0 | 0 | 0 |
+| post-grasp: joint limits | 38 | 13 | 104 | 3 | 1 | 8 |
+| post-grasp: collision | 4 | 4 | 1 | 0 | 0 | 0 |
+| **kept** | **50** | **50** | **50** | **50** | **50** | **50** |

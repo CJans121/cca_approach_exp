@@ -41,7 +41,7 @@ queries:
     goal:
       pose: [-0.17328382603229825, 0.42819076548869556, 0.80362504029809689, 0.11515668860134627, -0.57329334261350928, -0.4210474723698866, 0.69339217359033711]
       ik_solution: [-1.6323500259151147, 1.2011911122933692, -3.1415926535897931, 1.2578693281187281, 1.996458434334889, 1.2721185906895069, -2.4520560725810934]
-    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.066320901270075408, 0.27651260714037312, 0.6578291568471305, 0.54211680813374097, -0.46708129409931765, -0.51931845664089138, 0.46717531145546942]
@@ -65,7 +65,7 @@ queries:
     goal:
       pose: [-0.24436514674170762, 0.41090283707830233, 0.50969197183053139, 0.88147904353575712, 0.21459368723248298, -0.3901151517706069, 0.157335353834576]
       ik_solution: [-1.2717333686417418, 0.81637025364002092, -1.4532194225837822, 1.1956748536405355, 3.1415926357287511, -1.4624441340661951, -2.0389461553975008]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 6, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 6, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.47886012737178102, 0.0011899711848378236, 0.49602248896269341, 0.94417533400541187, -0.22049788517285529, -0.19425354810896772, 0.14892676165533508]
@@ -89,7 +89,7 @@ queries:
     goal:
       pose: [0.10569844574285298, -0.43485319276363077, 0.7499113797007847, 0.26795060256295233, -0.27915146192646306, 0.92009402028019671, 0.060859918954060281]
       ik_solution: [-1.1612068839834795, -0.088234995002358388, 2.5910724212651712, 1.7232331939621994, 0.47371761575537441, -1.1206629115965807, 1.8017767845837791]
-    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.23753979172609777, -0.37921545473317003, 0.9207227855647071, -0.43506685720300647, -0.26513504167513513, 0.86047063267187096, -0.0032449574255958495]
@@ -113,7 +113,7 @@ queries:
     goal:
       pose: [-0.10335345667522935, 0.22975287537279565, 0.94912574908369363, 0.0044025012488089982, -0.069801288665629277, 0.69010953239419282, 0.72031745180999274]
       ik_solution: [-1.3380475469812056, 0.93262549467956257, -2.6643330303994279, 1.4021864028552524, 0.76718070451864739, -0.50861122498013001, 2.0044103146779677]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.28379754401856061, 0.1542934067973139, 0.81958005784950838, 0.072170441512824604, -0.0035477877105500252, 0.31878889110722725, 0.94506744917007379]
@@ -137,7 +137,7 @@ queries:
     goal:
       pose: [0.65905350814022201, 0.11426449312982767, 0.81867479483075911, -0.22518910715659129, 0.47727126584232504, -0.35993511842071008, 0.76938203471796263]
       ik_solution: [0.11076669362872833, 0.73788995664600776, 1.9350873588014006, -0.64452160054613672, 2.4690784556110597, -0.5042043818876224, 2.5872251295809789]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.38743858277386534, 0.37822636592924186, 0.78544153668690631, 0.10867182563495208, 0.51457535002642818, -0.45686852185175342, 0.71740769245899505]
@@ -161,7 +161,7 @@ queries:
     goal:
       pose: [-0.36628371925556602, -0.41920765375257235, 0.71488595535285138, 0.44431019403093075, 0.42285387463121077, 0.043770556497372604, 0.78858556325453977]
       ik_solution: [2.6679677962537687, 1.2471357226320601, 0.39811470976121532, -0.6789349381510893, -2.321307944195746, 1.3293108520278383, -0.19509508201024101]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.22608708747466322, -0.44912672516416807, 0.98536112306083024, 0.072054610997526677, -0.37341481612640298, 0.28523791419298988, 0.87977772217652395]
@@ -185,7 +185,7 @@ queries:
     goal:
       pose: [0.60098387908636797, -0.0093157813741123197, 0.50349940030960194, -0.25141860182953618, 0.33032532224579658, -0.15826121582922792, 0.89589466774925453]
       ik_solution: [-2.2896735723930099, -1.2163527508192202, 1.6173042234997521, 1.677535436694428, -2.2486765227377243, 0.84963120196763275, -1.875232507167033]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.51791520423947235, -0.28657715990514709, 0.58976647091969148, 0.0844732851938923, 0.64861457505910514, -0.18823692470874834, 0.7326187666758488]
@@ -209,7 +209,7 @@ queries:
     goal:
       pose: [0.22130078116432478, 0.52339386664320742, 0.81432428066075113, 0.27294511118867348, 0.62806793946616546, 0.6842292335653839, -0.25072292601087731]
       ik_solution: [2.7521337072477481, -0.69872348680381846, -1.8457056602345618, -0.92216956433657526, 1.1806646912131971, -0.60294871124650595, 0.57570903289884401]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.2752908122277955, 0.26140263692440063, 0.81303113964547835, -0.080814596855994153, -0.20221171008925801, -0.59148849637771217, 0.77635094119258641]
@@ -233,7 +233,7 @@ queries:
     goal:
       pose: [0.68162629135223063, 0.17185494977861193, 0.47342646725595927, 0.27582902631813677, 0.79841906621422576, 0.53496344127724726, 0.016107744807963401]
       ik_solution: [0.25878161020395568, 1.2853532513985928, -2.009964336685818, 0.76078488158818003, -2.1203569196822447, -1.146771397130145, 1.9083549344392732]
-    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.6869247912723756, 0.040869508192054177, 0.26711698277376283, 0.79262542835872141, 0.52517382584332362, 0.30966796771893729, 0.0065675518318145717]
@@ -257,7 +257,7 @@ queries:
     goal:
       pose: [0.25491935644078584, 0.26672780324250878, 0.63411062085476788, -0.57579127315718237, 0.11829556423188357, 0.62049120508065525, 0.51909655523481257]
       ik_solution: [0.18123466353805009, 1.3645315667840454, 0.80494652141635703, -1.7111489666593636, 0.20664317981450003, -0.56603642797293952, -1.9243593077448846]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.2771791934300637, 0.21974219975574516, 0.71098986376974971, -0.16738343066816952, -0.42288066549041381, 0.76533704953802839, 0.45542719560492323]
@@ -281,7 +281,7 @@ queries:
     goal:
       pose: [-0.61788616876163527, -0.40016151358813412, 0.73194261989496001, 0.20816696995737607, -0.2180217187876195, 0.47460955320691478, 0.8269696577023794]
       ik_solution: [-0.49594506591118903, -1.139056211007681, 2.3154484072108734, -0.059135044081871264, -1.6380422104473336, 0.77434054002214592, -0.99790787607043052]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.5074349538756282, -0.32220999652520171, 0.58355336036120276, 0.37724534067084292, -0.65644109263069927, 0.26553958841846315, 0.59687500519833081]
@@ -305,7 +305,7 @@ queries:
     goal:
       pose: [-0.40714021586187921, 0.51732236936899256, 0.61653293009380139, -0.49895963301468449, 0.20688927344959041, 0.82912759544403247, 0.14416498751968065]
       ik_solution: [-1.6182387044208502, 0.7648475294328676, -1.1259218656444252, 1.3168713102233796, -2.6635054473566808, 0.54854246231136439, -3.141592621253662]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.40939762551636244, 0.48027532273930018, 0.72705459179679433, -0.4806869826298224, -0.028744687201660967, 0.65845251083137279, 0.57840648221452162]
@@ -329,7 +329,7 @@ queries:
     goal:
       pose: [0.47993520151243874, 0.68398284435586842, 0.3717728064097342, 0.78362261397982236, -0.18819550820662231, 0.32400751087527152, -0.49551708592811711]
       ik_solution: [-0.84428565257933974, 1.1441904987702889, 2.5353823163655247, -0.66729628707446187, 1.7192242252912548, -0.47046582638818318, -2.4965610203580044]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 2, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 2, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.40682878866881117, 0.41846062585116434, 0.5297031701776459, -0.73357861074094743, 0.40084401178831852, -0.10581879745892456, 0.53850615797888168]
@@ -353,7 +353,7 @@ queries:
     goal:
       pose: [0.11053475470372967, -0.23072030182903913, 0.60688834866233266, -0.46119927235679509, 0.60501142237699634, 0.19991612141260043, 0.61748680501713527]
       ik_solution: [2.0604464238484077, 1.2802175621182117, 0.72385718678993893, -1.6290612849795136, 3.1415812614425414, 1.3379959268186192, 1.036031895787791]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.16305221509917767, 0.12087012861209961, 0.72331539107791432, -0.16220572146886869, 0.84534017362519942, 0.4816046954010495, 0.16476107594254313]
@@ -377,7 +377,7 @@ queries:
     goal:
       pose: [0.57171780424616303, 0.19739466323930244, 0.36744270156605263, 0.0031768177842553024, 0.84362171018205956, 0.53682407503690643, 0.01059388498301523]
       ik_solution: [3.0457842567008915, -0.7709293568483484, 0.11057644717220906, -1.2931382314715942, -1.2661254615257209, -1.3716664471949265, -2.6763866551567834]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 1, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.62783765321967844, 0.19648417510267685, 0.56131014244942068, 0.30578835354844602, 0.8293610406123969, 0.46682750076642943, 0.026941263456321252]
@@ -401,7 +401,7 @@ queries:
     goal:
       pose: [-0.5490161094308903, -0.15927446649754384, 0.03486973444741126, -0.64073696304931937, -0.20628137181201586, 0.65984563507699412, 0.33392795285140092]
       ik_solution: [2.3133675940165928, 1.5424126753541791, 0.44554818936675239, 1.6737148113997691, 2.2080639919134852, 1.3400022708038646, -2.6762704220774265]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.76723847602029094, -0.17377953089239939, 0.42156163303694166, 0.71323714898376012, 0.22662380061174286, -0.55387201979475087, -0.36491123303385781]
@@ -425,7 +425,7 @@ queries:
     goal:
       pose: [0.22727812260472471, 0.81484519243904208, 0.48235585126911884, -0.6231631451998183, -0.11787982084669096, -0.56129151541001632, 0.53171785472236166]
       ik_solution: [1.6053138450871751, -1.2222478458456192, 1.0739948318147094, -0.47008704414902325, 1.0952390213023064, -0.20098172832091707, -2.6199745602859039]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.37958819968323432, 0.51244226148656447, 0.3682066048930458, -0.62324075655380851, -0.079985581687667118, -0.40830454810668754, 0.66216362183958466]
@@ -449,7 +449,7 @@ queries:
     goal:
       pose: [-0.02307993272993164, 0.65917368435407886, 0.21706969780178798, -0.017130839886662051, 0.9542213785573348, 0.29682150262572976, 0.03263572594445463]
       ik_solution: [-1.8874441683996326, 0.91039811049556429, -2.6554896774275942, -1.3997011040835978, 2.3572236578709576, 0.36635651357964322, -0.98964956483356936]
-    rejected_task_samples: {grasp: {samples: 27, no_ik: 17, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 10}, post_grasp_incomplete: 9, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 27, no_ik: 17, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 10}, post_grasp_incomplete: 9, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.1068081620100807, 0.59965650371868073, 0.07275974733064676, 0.13652059229031108, -0.76536661701706798, -0.36843447487252023, 0.50973729230061482]
@@ -473,7 +473,7 @@ queries:
     goal:
       pose: [0.0080811030654237004, -0.56759968005431538, 0.25716666594498694, -0.56931198958909057, -0.41686297548191786, 0.59269429012090746, 0.38835885034404438]
       ik_solution: [0.6987867255109238, 1.5430769039220513, -1.6656404144433608, -1.3395354234515551, 0.10232846583519827, -1.0572281069418872, 2.6818125137449043]
-    rejected_task_samples: {grasp: {samples: 12, no_ik: 5, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 12, no_ik: 5, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.095228198384424034, -0.75981353570462318, 0.28246240408521106, 0.30579515459465795, 0.85926564806389305, -0.40978432773655216, 0.015121978219465201]
@@ -497,7 +497,7 @@ queries:
     goal:
       pose: [-0.44735230426819661, -0.20305073940504892, 0.29848354060146237, 0.24070435113077898, -0.39196887987978069, 0.85676846138012042, 0.23317293182709373]
       ik_solution: [0.52142692267901702, -1.5047410090391486, 1.8847961551508887, 1.7043855668038792, 2.1523615522504573, -1.1394711579146442, 1.662207490573925]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 1, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 1, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.27642381694688523, -0.47703410558222148, 0.53469594414080812, -0.48229609787383437, 0.81431438044620941, -0.32043061357833347, 0.040084730958215145]
@@ -521,7 +521,7 @@ queries:
     goal:
       pose: [-0.62915462731028804, 0.32096676663118151, 0.73430913355689376, -0.13655046188394093, 0.0013625600000880698, 0.80624690592570469, 0.57560232928190758]
       ik_solution: [-2.8440774870878776, 1.0391021248674261, 0.76176549356666678, 0.41262349219259087, 2.4728568833194946, 1.0811304525892396, -2.4815464132862979]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.41841070891226634, -0.0037569614372338078, 0.90332861188416358, -0.43451813935584854, -0.071199936467509772, 0.88643342128952762, 0.14268968161257262]
@@ -545,7 +545,7 @@ queries:
     goal:
       pose: [-0.24210898581524942, -0.26139320090318546, 0.90701333314191412, 0.034876644644195841, 0.37238262117651738, 0.91585030626965713, 0.14605827470514918]
       ik_solution: [-1.1954169164545958, -0.99338776457027234, -0.68402425234127817, 0.76111024651065085, 0.65749164222281098, 1.1287157556991185, -2.0546979212122825]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.44751642032269356, 0.097595232969679563, 0.92230169896367153, 0.68713482469930165, -0.19955468095226744, -0.67813764489168993, -0.16778854721419928]
@@ -569,7 +569,7 @@ queries:
     goal:
       pose: [-0.5485658005617593, 0.42691935547491566, 0.77859332250085334, 0.030501927858376819, -0.42275978198261582, -0.40898412410427198, 0.80813104467381747]
       ik_solution: [1.1223097234190402, -0.95002138230410538, -1.5481790579703443, -0.73877142029738674, 0.8023746629203462, 0.27984029434542657, 0.90512861505324738]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.6546516391286008, 0.055864838134203357, 0.34212242111512203, -0.26272901175580604, -0.44855977556835475, -0.42608308068874967, 0.74041934231533268]
@@ -593,7 +593,7 @@ queries:
     goal:
       pose: [-0.46041686740606008, 0.13041342488289551, 0.48486915256806246, 0.36138969235819179, -0.39572733364180079, 0.47886241835242122, 0.69533312301059969]
       ik_solution: [1.2149702354180671, -1.5482105566301243, -1.9190054018587055, -1.5993239747339145, -0.32597423998841518, -0.87549364500762838, 1.6102078575092817]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.35236567545968167, -0.063807356330233961, 0.93951573242917874, 0.36965477330999869, -0.51959231416401808, 0.39954646732641552, 0.65859076525395976]
@@ -617,7 +617,7 @@ queries:
     goal:
       pose: [-0.58184600392739472, -0.058261892386062691, 0.48336817065929438, 0.37896764675904165, 0.82053080921764976, 0.062111691852106181, -0.42338499214050185]
       ik_solution: [2.3991666935558094, 0.52865421098016518, -2.3358949546799965, -1.3710986508003604, 0.26835303493338269, -0.69252628110678072, -1.1617309358883827]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.70439636357992363, -0.1256968006114681, 0.2067628392629175, -0.18935663928787516, -0.80658452413687942, 0.10791448287809909, 0.54947241328900109]
@@ -641,7 +641,7 @@ queries:
     goal:
       pose: [-0.25825360467556768, 0.29564201158408893, 0.99772001276891287, 0.19605367042784433, 0.58035790994107173, 0.62329742233622498, -0.48605347235630308]
       ik_solution: [0.15428738044833265, -0.40491533942508423, -1.2155862470061642, 0.44090936776509426, 2.2141415422727784, -0.84458175057035678, 0.57562133303920648]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.45113701695951308, 0.47125678845623009, 0.61670519223130094, -0.36385873970524141, -0.58131386405421626, -0.43399211385929765, 0.58423612872400221]
@@ -665,7 +665,7 @@ queries:
     goal:
       pose: [0.035656375992521611, -0.38910165508329514, 0.78116127371458455, 0.20091604857330403, 0.11146219009368467, 0.45520784929197139, 0.8602294667983581]
       ik_solution: [-2.2579309507638206, -1.0705812848753571, -0.98669559230908188, 1.6766341452367939, -0.5975104357938773, -1.4489155437034773, 2.350580080053446]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.31507370346872621, -0.44896205445600046, 0.80941241934039532, -0.04158416115095126, -0.14565215996611586, 0.58288414542531986, 0.798312143744771]
@@ -689,7 +689,7 @@ queries:
     goal:
       pose: [0.36069736676723457, 0.58334948993075153, 0.46362881829061503, 0.52009793617300293, 0.65049420820931958, 0.51572720898932445, -0.20094991361728898]
       ik_solution: [-0.64954229742951974, 0.6741281792662922, -0.63746523093717611, 1.2788818159197954, 0.47514587195839686, 0.13973647546890289, -2.7014610647740431]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.27546265467007192, 0.46529165084137875, 0.70509304732645228, 0.37414695648238816, 0.52849937800424396, 0.75815237472107966, -0.076859866698307869]
@@ -713,7 +713,7 @@ queries:
     goal:
       pose: [-0.68857580754910996, 0.049406715791285638, 0.47237563814095684, -0.13595375240348828, 0.27963690137206237, 0.88914957733703548, -0.33575706950087336]
       ik_solution: [-0.48500046091652349, -1.5241711131923783, 1.7093519130460118, -1.1270530905316052, -1.6814367783971782, 0.79855069280012581, 1.8188962356995846]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.50530708629903243, 0.24623584591489342, 0.59596661208947332, -0.55801944336010678, 0.34720388718492151, 0.70371160456488635, -0.26991431817610334]
@@ -737,7 +737,7 @@ queries:
     goal:
       pose: [0.016256989336370486, 0.094717262961200144, 0.81209316560875811, -0.043471317945272411, -0.50612996247154762, 0.24002702165455028, 0.82724224655193823]
       ik_solution: [0.031552442255884855, 0.96754296754294289, 0.50679810074156162, -1.6965361297512258, -1.0569101663990521, -0.76213801304399797, 0.69622350453639259]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.19989880779420188, 0.12206947601865281, 0.78766263363994171, 0.28986052765842685, -0.6309364417883363, 0.055728184295519574, 0.71749177723802327]
@@ -761,7 +761,7 @@ queries:
     goal:
       pose: [-0.67547620400829078, -0.43781293277021466, 0.17199310907726589, 0.65469633020842366, 0.69573519244252335, -0.26447103325388965, -0.13183447871557974]
       ik_solution: [2.5392377392843635, 1.3255770909244002, 3.1415926535897931, -0.49163633706449333, 0.20568473573897672, -0.74953072490009176, -2.2218161902975107]
-    rejected_task_samples: {grasp: {samples: 15, no_ik: 8, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 15, no_ik: 8, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.62234893274591518, -0.50391779696725625, 0.2374136121646172, 0.23824926308309402, 0.70444859267966076, -0.63433769139622953, 0.21119934229563952]
@@ -785,7 +785,7 @@ queries:
     goal:
       pose: [-0.074121006538250767, -0.25312517111091976, 0.63616451592270573, 0.79755050660313809, -0.10144720706806008, 0.50008641986660507, 0.32176890194698771]
       ik_solution: [0.38641293907640623, -0.88729472429229872, 0.67669792833674314, 1.7969218771572408, -3.1272649291840513, -0.87251770027512199, 0.96478227539652339]
-    rejected_task_samples: {grasp: {samples: 12, no_ik: 6, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 12, no_ik: 6, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.3904544022199174, -0.29843271709117286, 0.63686573953498271, 0.3903396352438534, 0.21486652421614222, 0.76387501355245568, 0.46686433746775496]
@@ -809,7 +809,7 @@ queries:
     goal:
       pose: [-0.10394867678045931, 0.24664641239026591, 0.010460477558875421, 0.63496984131534973, 0.38821070647448191, -0.44796642613653398, 0.49541076800268025]
       ik_solution: [-1.7221031870435519, 1.433660639491531, 3.1102405005454794, -1.7080821768129189, 2.8029196013394992, 1.4523585831897405, 2.8252581517614614]
-    rejected_task_samples: {grasp: {samples: 8, no_ik: 1, collision: 1, joint_margin: 4, self_clearance: 1, translational_manipulability: 3, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 0, post_grasp_joint_limits: 2, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 8, no_ik: 1, collision: 1, joint_margin: 4, self_clearance: 1, translational_manipulability: 3, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 2, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.099812316576512475, 0.5310135007695006, 0.0066403812016217895, 0.9853126915842344, 0.11944232269299228, -0.070029854566759822, 0.099941236844926409]
@@ -833,7 +833,7 @@ queries:
     goal:
       pose: [-0.46832607060464465, 0.1622543030892655, 0.75795265584514038, -0.039371313717754299, -0.48407769357057528, -0.027331320254651681, 0.87371144274106238]
       ik_solution: [1.4469928526771714, -0.70943892223823235, -1.8879514840262976, -1.5961184766807808, 3.0086116307186597, -0.59000508154062781, -2.1910222172728879]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.18217913450078649, 0.35060014608134771, 0.83486971076098593, -0.25593032172539693, -0.45026680346066689, -0.55212039830320869, 0.65339309906086007]
@@ -857,7 +857,7 @@ queries:
     goal:
       pose: [0.59369486301336982, 0.41358916385190553, 0.65067546425583866, 0.54422431842773866, 0.53558790579569659, 0.64437968844329496, -0.041716945225726734]
       ik_solution: [-0.5384291275771117, 0.65257468842159649, -3.1415926535897931, -0.72895107260522907, -0.71413788350215723, -0.46691965487577308, 1.4234055518333479]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.15330206173172017, 0.63761138588964039, 0.57437921403236614, 0.75193222176241636, 0.35772513875753564, 0.3186731974903923, -0.45285544291483165]
@@ -881,7 +881,7 @@ queries:
     goal:
       pose: [0.14144671482077792, -0.42866709231986855, 0.61426098882737368, -0.031927957887590015, 0.42491233112319687, -0.10329494114347675, 0.8987548450488293]
       ik_solution: [-0.77897229970226445, -0.70283567523073598, 1.7793841534384669, 1.7773098552329867, 1.3335804744075044, -1.2193732469003704, -0.60598634827269593]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.27731396826702148, -0.40652363121193735, 0.58901127942491116, 0.44514954970530934, 0.7352662867296974, 0.038249472725233977, 0.50966885703574782]
@@ -905,7 +905,7 @@ queries:
     goal:
       pose: [0.13451924682281952, 0.1095600854068918, 0.91347732162316153, -0.38627896373502651, 0.31960730010337385, 0.40224860721389238, 0.76605208301453664]
       ik_solution: [-2.8493918592389713, -0.79319887064565953, 3.1415926535897931, -1.4445545064618295, -1.2965131839144235, 1.1153550125754721, -0.34175579213120555]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 3, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 3, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.53105298182739857, 0.088891153522411587, 0.53224121724338502, 0.042296211822592529, 0.15628222591661892, 0.7344564328058546, 0.65906042563493794]
@@ -929,7 +929,7 @@ queries:
     goal:
       pose: [0.27742048908782779, 0.41946239576806377, 0.75572874554060754, -0.19083732430029496, 0.41063780519331783, 0.53961420351110789, 0.70977054036427312]
       ik_solution: [-1.213101168011816, 1.3926132161187854, -0.2308359187832697, -1.5851112699948562, 3.1415926535897931, -1.1176997969022628, -3.0739854459428178]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.231325568155827, 0.29484286298078533, 0.75696252291558819, 0.20184203058390504, 0.57467803236820392, 0.14241834576743606, 0.78020636282463329]
@@ -953,7 +953,7 @@ queries:
     goal:
       pose: [-0.24800741867019471, -0.04720885132426289, 0.77305869179901443, -0.041183114006146784, 0.5453538727517504, 0.73502700967881196, -0.40078472979649443]
       ik_solution: [-1.4081305611276431, -1.0756655592141795, 2.6963640028498372, -1.7136584036121494, -0.76267396116758035, -0.39306849912868969, 1.2883628295267657]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.56140614284828039, 0.14105309172145306, 0.70307178797994274, 0.25635629537363913, -0.75586378284562739, -0.16816411813049811, 0.57850861789431829]
@@ -977,7 +977,7 @@ queries:
     goal:
       pose: [-0.75068179505117627, -0.12113855191997233, 0.51996779699830142, 0.83010338925226446, 0.20039579060144588, -0.40762873350717305, -0.32343269142197689]
       ik_solution: [-0.40807966695076298, -0.95670803074944744, 0.7470839813254172, -0.46902830715240612, -3.1415926535897931, 0.88037356055857985, 0.23260112108230765]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.65155757251873869, 0.18382604793319055, 0.12634640768825167, -0.58238756138827275, -0.29360800401554293, 0.75178450378963002, 0.097155175775715849]
@@ -1001,7 +1001,7 @@ queries:
     goal:
       pose: [0.38897061020198204, -0.15634431918018124, 0.763330121608919, 0.48275656478118045, -0.26642410693574398, 0.78322032568343869, 0.28728072653851022]
       ik_solution: [-1.1858545358233084, 0.55685299707786862, -1.0000313963680947, -1.6751393491680096, -0.13648038028047124, 0.21872192541001997, -0.50993452280310381]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.29958279118249159, -0.23630449927050562, 0.76642077112337903, 0.60487734292811079, -0.050545974819424931, 0.44062895569694555, 0.66137328933303829]
@@ -1025,7 +1025,7 @@ queries:
     goal:
       pose: [-0.25320102254867644, -0.47618699406888437, 0.70628386129704745, 0.84662946367965308, 0.25304682681466034, -0.46507390920100167, -0.053778375291871981]
       ik_solution: [-1.62167797248871, -0.54354386703924928, -2.2881337753485038, 0.64709008335528084, 0.26189646220492951, 1.3879990494541177, -0.37167258582803442]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 4, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 4, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.057469157869529913, -0.2472837935799872, 0.69528952788390019, 0.72343103780574269, 0.30716108402473646, -0.61151714322888151, -0.091358554811486609]
@@ -1049,7 +1049,7 @@ queries:
     goal:
       pose: [-0.24406047397066391, 0.41360053732881341, 0.71258102160153047, -0.31967785293955286, -0.48707078422078509, -0.62184918777896525, 0.52332753525602782]
       ik_solution: [1.8862287562591924, -0.77109395712368189, -1.9809542936190705, -1.6707660045894468, 2.5914850267972303, -1.4453388770014661, -1.1041362175748666]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.18148169478757559, 0.47675121813631505, 0.79592376172244861, 0.013039580642406377, 0.50752500432471648, 0.85984196553817349, -0.054038260716991998]
@@ -1073,7 +1073,7 @@ queries:
     goal:
       pose: [0.56054064481750632, -0.031481177509006086, 0.48430310924160891, 0.85402437374526519, -0.21724381976191018, 0.28588685789048129, 0.3764521168884174]
       ik_solution: [2.3949393146054088, -1.1610359965383188, 1.9324939680139874, -1.2586102418180227, -0.79142524416005244, -1.1403242695839833, 0.16570258896305848]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.63078644441971354, -0.1077693217343059, 0.46216921174035697, 0.78274909750225918, 0.47921170474316532, 0.29571994930702916, 0.26497113801015526]
@@ -1097,7 +1097,7 @@ queries:
     goal:
       pose: [-0.40047447801924996, -0.20287572595595568, 0.80572899084060445, 0.61068467368809476, 0.56886118554305454, -0.49228684712989823, 0.24721416029006282]
       ik_solution: [-2.9186186307655282, 0.7390665013533978, 0.81399170828601042, -0.7413847980414896, -2.0419708875390215, 1.441252516539905, 0.37332953601674729]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.29021017069072613, -0.34351279877404356, 0.67633999133858924, -0.56943763957443705, 0.14219426194413831, 0.63813370299886008, -0.49830406741568828]
@@ -1121,7 +1121,7 @@ queries:
     goal:
       pose: [0.36559946604730831, 0.40840881234172743, 0.62791828546719008, -0.26009386027764014, 0.75849045499705869, 0.58317003150109792, -0.13021569753005835]
       ik_solution: [-0.21429771901272185, 0.62051846624567986, -0.84952166312329791, 0.93572662512579996, -0.75825790198167675, 1.3161432291957185, -0.1573451532496554]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.21109117581670953, 0.51601235755666952, 0.45649491398421782, -0.37698522569344323, 0.88978018192233987, 0.25723164863429693, -0.0022905038733518329]
@@ -1145,7 +1145,7 @@ queries:
     goal:
       pose: [0.68083595754725879, -0.18180698288891711, 0.59064627989298157, -0.33077567672868768, 0.76027786461577884, -0.23480323142415274, 0.50737802748318406]
       ik_solution: [-2.391500015281085, -0.7451473669244858, 2.0322198323641714, 0.90927807159409579, 0.80358372478381812, 0.60450190029733009, 0.70363784171822996]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.57276388629555008, 0.14293482362633653, 0.41459829187257302, 0.020558731627679103, 0.94206777236911288, -0.066936504324586574, 0.32803224720469704]
@@ -1169,7 +1169,7 @@ queries:
     goal:
       pose: [0.0092551101543088821, 0.53084317508160661, 0.71272235388372707, -0.23905201532195938, -0.46569891898022581, -0.26279850698169149, 0.81050329768567453]
       ik_solution: [-0.71067403369947424, 1.1426322752480287, 1.0326991658529323, -1.39030695487718, -2.1343661729839698, 0.094709254711097493, -3.1415624476577215]
-    rejected_task_samples: {grasp: {samples: 12, no_ik: 2, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 3, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 12, no_ik: 2, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 3, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.043702148392939261, 0.19194779466267398, 1.0436782422600348, -0.41426007185635122, -0.24759386480375647, -0.17516208461595265, 0.85813991580050875]
@@ -1193,7 +1193,7 @@ queries:
     goal:
       pose: [0.7883681252484227, 0.04069592035673994, 0.52875556949996305, 0.41456873851033738, -0.22657063512282336, 0.83982127719122512, -0.26739246572573433]
       ik_solution: [2.7395071296798648, -1.1696574422573995, 1.1507906271927226, -0.81918592371991228, 2.3426070353648738, -0.60797313980758283, 2.0929648574919639]
-    rejected_task_samples: {grasp: {samples: 15, no_ik: 9, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 15, no_ik: 9, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.65879796215852848, 0.084530682171838872, 0.47035822478292666, 0.48147629072994524, -0.25996273853894108, 0.83339644081777065, 0.077783857377608151]
@@ -1217,7 +1217,7 @@ queries:
     goal:
       pose: [0.14399634168543088, 0.575941424869713, 0.25716027148931281, -0.13892574234761262, -0.79426691783369241, -0.23897427605888558, 0.54104620572578055]
       ik_solution: [2.096606005133816, -0.94210152171516348, 0.062095169893052228, -1.4237090654665234, 1.7332274162452883, 1.3718310282382453, -0.55494577680691259]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.31169193134470702, 0.34069837596394531, -0.037807739482610792, -0.0063884948697353625, 0.86719314299808103, 0.13379651033509002, -0.4796183208474859]
@@ -1241,7 +1241,7 @@ queries:
     goal:
       pose: [0.57157204438820586, -0.0045049154458329799, 0.59854240271973724, 0.058788506083675723, 0.28165966508126378, 0.62827054626100787, 0.72283322095740432]
       ik_solution: [-2.3810843311779415, -0.86714351268266543, -1.1393561070259133, -1.6046765141113142, 0.80693990843151131, 1.3350010893447495, 2.2564379980207794]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.67146077881323785, -0.31252255175668897, 0.38796396503446701, 0.23379577203971677, 0.48465294752089427, 0.55923383015567218, 0.63064140416331682]
@@ -1265,7 +1265,7 @@ queries:
     goal:
       pose: [-0.24086716223416102, -0.074662199374677773, 0.78505928964371408, -0.63274735046565667, -0.12898518419394578, 0.67617893086436964, 0.35464865175588123]
       ik_solution: [1.1646216429017622, 0.81833275383943249, -0.32401597898989781, -1.7016909938020386, -1.1556481378867181, -0.64104657995398051, -1.791885855085606]
-    rejected_task_samples: {grasp: {samples: 12, no_ik: 5, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 12, no_ik: 5, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.3969422748356507, -0.12792615489920828, 0.7421652110635073, -0.55350327172703995, -0.20311506972981933, 0.73055342326816242, 0.34448525714068434]
@@ -1289,7 +1289,7 @@ queries:
     goal:
       pose: [0.56123657848691022, 0.40381540548576111, 0.68194872516602567, 0.59493248959008393, -0.17621804889781201, 0.63007422972504479, -0.46691433594309906]
       ik_solution: [-0.23481116270675645, 0.82483576759374055, 1.8549276857951245, -0.98636958579091794, -0.63852681700131908, 0.82147140013421593, 0.70979125255066344]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.44050434018271556, 0.36394874922960729, 0.76660422063633615, 0.65253856861047732, 0.54585585254490532, 0.41316359096952271, -0.32485481651875497]
@@ -1313,7 +1313,7 @@ queries:
     goal:
       pose: [-0.068497566209571537, -0.58134751979575183, 0.67418682842072197, -0.13869424485616189, -0.05290452917872121, 0.95126314102756215, -0.27030252266402149]
       ik_solution: [2.1263140791399051, 1.3219561251593226, -1.9689173656408572, 1.2309661479972955, 1.1296295548570572, -1.1727847473669886, 1.9041015426044088]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.40527155837424123, -0.34690188778694275, 0.61725270265598653, 0.22968275014198813, 0.563667357782492, -0.4536212519538585, 0.65096290511328836]
@@ -1337,7 +1337,7 @@ queries:
     goal:
       pose: [-0.60053777721177348, -0.19649419056878781, 0.39267412763584264, 0.085149719823099115, 0.83584531634241344, 0.21556256825578021, -0.49763933880820904]
       ik_solution: [2.5521203914739803, 0.678255898440427, 0.032706340642356696, 1.3931320644092509, -1.7789443922431409, -0.94435811379230139, -1.592095257585872]
-    rejected_task_samples: {grasp: {samples: 8, no_ik: 2, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 8, no_ik: 2, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.44468560760813292, -0.28333147893258648, 0.40939866089095489, -0.14362856993469678, -0.79799034004496872, -0.13199380187686804, 0.57022792579767645]
@@ -1361,7 +1361,7 @@ queries:
     goal:
       pose: [0.69283565323864993, 0.16020570995013331, 0.37091128100230181, 0.60370216814819311, 0.24195625664540607, 0.66345448202446689, 0.3699040582704658]
       ik_solution: [2.8861821070949736, -0.87768110519946718, 3.0029832325628778, 1.421683622238604, -0.53040556080754375, -1.0163641940661809, -1.757685732816147]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.8169511410555903, 0.090956846202040004, 0.40633289197281486, 0.55190730611318994, 0.031299315914450995, 0.7500594335755526, 0.36308335735267572]
@@ -1385,7 +1385,7 @@ queries:
     goal:
       pose: [0.58553668700201789, -0.19627415315513522, 0.43804769123252718, 0.66221173184026327, 0.64649169921618121, 0.12566427884396805, 0.35739696988127923]
       ik_solution: [0.92067456252889224, 0.94254629025488068, -1.5545013843818123, 1.3531225322463247, -1.5536196509239513, -1.2249253196149108, 1.0048679881237257]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.44532284748614448, -0.028106960968065337, 0.6168649941177029, 0.41006978356452828, 0.64256554575676494, 0.11242088880936581, 0.63742751413236376]
@@ -1409,7 +1409,7 @@ queries:
     goal:
       pose: [0.29810437425375991, -0.51168537118684676, 0.79254240267117293, 0.68408084044743134, -0.26367578124799695, 0.5652577398042683, 0.37814305984291907]
       ik_solution: [1.0207808986535876, 1.0424884638259728, 3.0372834658994643, 0.84396793772102985, 3.1378261207424214, 1.4503456001184829, -2.8288423411876717]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.45708076621720894, -0.59413151560423905, 0.3047217734209241, 0.49100624793521069, -0.49814282390603221, 0.70095912087507017, 0.13936607313675717]
@@ -1433,7 +1433,7 @@ queries:
     goal:
       pose: [-0.18307299084039205, 0.22583522146752266, 0.64893003703669838, -0.49803143581455317, 0.51574781973747119, -0.35491898908456571, 0.60000115546866295]
       ik_solution: [0.36039268843670219, -1.4227170946470982, -0.24943961425998831, 1.5095846135306685, -0.55559793314122619, 1.390961459258514, 1.1406548116372666]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 0, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 0, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.082901820744457316, 0.11310308634407742, 1.0007976229755777, -0.14479828624828273, 0.17628482837486248, -0.075264838161750461, 0.97071742526900784]
@@ -1457,7 +1457,7 @@ queries:
     goal:
       pose: [-0.076310834287100032, 0.50337695180481834, 0.70887806763591898, 0.2280500983932516, -0.35043660300669827, -0.69487352045313655, 0.58509668471887522]
       ik_solution: [-1.4699899533490708, 1.5600771941123146, -3.1392463248493665, 1.405732717111108, -1.5118834835072734, -0.84090692575244874, 1.6510977269123355]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.028780693425345782, 0.59213732641671213, 0.63203857548490272, 0.18222867817644903, -0.50268970500726073, -0.58110132266793046, 0.61352833848434418]
@@ -1481,7 +1481,7 @@ queries:
     goal:
       pose: [-0.1008919795149997, 0.41193338018424491, 0.80610099884277719, -0.63214931686767761, 0.0081517688827491674, 0.24667984585781519, 0.73448610844275075]
       ik_solution: [0.70162761403934082, -0.90745013362994187, -0.63473238778125474, 1.443554538717752, 0.68424894297728112, -1.4490582522877757, -1.1158105743485132]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.077488749479524027, 0.31411232030353103, 0.95897005224616505, -0.25940234355360287, -0.097036441950859323, 0.21642915256845244, 0.93619056554257063]
@@ -1505,7 +1505,7 @@ queries:
     goal:
       pose: [-0.64305624979952836, -0.13864531559988735, 0.55270788977028307, -0.50553732252553607, -0.071783244828808698, 0.75390319181420029, -0.41341160925634546]
       ik_solution: [0.40335935866121075, -0.77704300035486307, -0.84110823653634226, -1.4503418080007555, -2.4068019915232486, -0.89452712803779144, -0.50272583590124387]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 1, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 1, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.38976573629211825, 0.098018230462113554, 0.74102972073481366, -0.23523467916870833, -0.13882689780493432, 0.9528222921315489, -0.13236849239692558]
@@ -1529,7 +1529,7 @@ queries:
     goal:
       pose: [-0.17863542350134676, -0.34351280425048258, 0.94793572748319366, 0.33672786659159287, -0.38854149848348607, 0.31464858323193762, 0.79790106961140039]
       ik_solution: [-0.6885060535338815, 0.082675805043757655, -0.25331253286052097, -1.0965948114718653, 2.0052673504791474, 0.13367427201340154, -1.7590839166482755]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.052993930674502837, -0.33973481829284213, 0.73511094253962028, 0.51291923089920677, 0.3427855997409715, 0.028306763546403133, 0.78651803686979582]
@@ -1553,7 +1553,7 @@ queries:
     goal:
       pose: [-0.13259453061865578, 0.25500004277561528, 1.0121639330647008, -0.013129482927452571, 0.018315334399711267, -0.55552753713322411, 0.83119270971934034]
       ik_solution: [3.1415926535897931, 0.49783710713613721, 2.0605673499005679, 1.1148316729826138, -0.6029371866862645, -0.93180031444912703, 2.581242585323861]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.30332287546840986, 0.37533689945381543, 0.88248427230980098, 0.16270648041762106, 0.15446509374155748, -0.037456674603421621, 0.97378854664304626]
@@ -1577,7 +1577,7 @@ queries:
     goal:
       pose: [-0.12556177581976269, -0.64911498587666028, 0.27392776005303232, 0.53506092125178495, 0.71880973001046944, -0.44301414384430743, 0.027583526702789733]
       ik_solution: [2.2482862510191026, 1.2527500897838737, 1.790062378363136, -1.4543227713300566, -0.97869967405165981, 1.2450696919300219, -0.66884722370326077]
-    rejected_task_samples: {grasp: {samples: 20, no_ik: 17, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 20, no_ik: 17, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.060906198304665427, -0.69425154289138813, 0.29784314096818598, 0.54568032542236211, 0.50510161714372037, -0.1648682309837888, 0.64801528162383681]
@@ -1601,7 +1601,7 @@ queries:
     goal:
       pose: [-0.45375219757631685, -0.41064371417378998, 0.29603233180803235, 0.23240888782382102, -0.58043702554920562, 0.46509895322762035, 0.62670721388752026]
       ik_solution: [-3.1415926535897931, 1.3158950578010038, 2.0061014704328097, -1.7977428375623856, 0.54726122143224698, 0.9558709754151723, 0.49803305481487165]
-    rejected_task_samples: {grasp: {samples: 15, no_ik: 7, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 15, no_ik: 7, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.21060290960794908, -0.56977774157471817, 0.30907118413742973, -0.0078225104945061994, -0.60687900340600309, 0.19407814215493649, 0.77069472444813636]
@@ -1625,7 +1625,7 @@ queries:
     goal:
       pose: [-0.16200882090012408, -0.25598432952464334, 0.88681535274468071, 0.24708626827355062, -0.0086733579946576302, -0.75023730771457298, 0.61320235730543105]
       ik_solution: [-2.4922037666121182, -0.57387164541801272, 2.3326881018906667, -1.6122409333785725, -0.14823697418980328, 0.7826327721809555, 1.8420221121657148]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 5, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.41575580981717741, -0.48128489774104183, 0.5422902038529005, 0.35766256840520072, -0.27879111355567671, -0.60215929480565333, 0.65708232805588385]
@@ -1649,7 +1649,7 @@ queries:
     goal:
       pose: [-0.53791334548003622, 0.019844917312789319, 0.2233847159231484, 0.75225319531934876, -0.31098145659575416, -0.4609084163820969, -0.3535096823193975]
       ik_solution: [-0.92897125611958764, -1.5171850465900982, 1.5249429757355919, -1.7400647348227818, 2.2965713300605493, 0.36161465301103635, -0.46446721890309978]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 4, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 4, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.63082548650829851, -0.3792474344631761, -0.010326095097381124, 0.86804907109376528, -0.3692228565651417, -0.28461328974195915, 0.1707646557850549]
@@ -1673,7 +1673,7 @@ queries:
     goal:
       pose: [-0.71487915540113445, -0.30252339639901993, 0.43318192276896894, 0.52973988867192523, 0.71560067641819203, -0.36508007043249391, -0.2720438649054383]
       ik_solution: [-0.13489230443822076, -0.98659720233645531, -0.84769586599777147, -0.75968063121406892, -1.9968402237493192, 0.73795163727664159, 0.98276711815733064]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.59334844599741565, -0.089656733008333378, 0.021915174131645565, 0.37327631365046937, 0.80747234386648914, -0.070135498635464213, -0.45136927164953328]
@@ -1697,7 +1697,7 @@ queries:
     goal:
       pose: [-0.10809873114285071, 0.5469056283442465, 0.82451800322117397, -0.024127139143828316, 0.31055011995575932, 0.5199324503969468, 0.79539094235251695]
       ik_solution: [-1.6884517743714829, 0.57228515816206815, -0.64842820871144624, 0.91027348135282193, 2.8374535615885423, 1.4097799145604577, -1.993897555215755]
-    rejected_task_samples: {grasp: {samples: 18, no_ik: 7, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 5, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 18, no_ik: 7, collision: 0, joint_margin: 5, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 5, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.10523782267594961, 0.35523731764345934, 0.98954119080620639, 0.15681713347568996, 0.54434862690965979, 0.61622647937285058, 0.54713607553311494]
@@ -1721,7 +1721,7 @@ queries:
     goal:
       pose: [-0.63377657069048043, -0.30181059667552868, 0.4585918291521115, 0.63419315664092724, 0.72692996729960069, -0.087488120145483225, -0.24843045615428919]
       ik_solution: [2.4518233250414947, 0.9737076375568684, 0.61320540865223572, 0.41793196574060365, -0.12615749168189519, 1.4419954547735925, 1.2824734624254255]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.57588101629954203, -0.089383591549537997, 0.60630359805990131, 0.41019805856813263, 0.66134949908163498, -0.59202062479739637, -0.20944205075845412]
@@ -1745,7 +1745,7 @@ queries:
     goal:
       pose: [-0.16995188543838316, 0.71652219567852138, 0.6316679487625958, 0.16054180360545209, 0.83417274117224716, 0.50627474411424644, -0.14855319132331768]
       ik_solution: [1.379391211075051, -0.79375317236614829, 2.7379350096820856, 0.37528345294579851, 0.60090936959189156, 0.91755157984512992, -2.3397261329801706]
-    rejected_task_samples: {grasp: {samples: 11, no_ik: 7, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 11, no_ik: 7, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.024780786404299537, 0.19394412733066407, 0.64043039333740981, 0.051729101755055823, 0.9447318496910958, 0.27626585353469368, 0.16876910375303739]
@@ -1769,7 +1769,7 @@ queries:
     goal:
       pose: [0.77712854317930669, -0.18679837626142451, 0.66301048812101993, 0.44788037803909303, 0.16918720045943561, 0.84629248587452111, 0.23359770230158947]
       ik_solution: [-2.67516251940906, -1.10395071123189, 1.8383611595084461, 0.33404046583768998, -1.2993336683822958, 0.28909977151360233, -0.14405023126145045]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.57076660631024267, -0.43371017222579411, 0.57484933354330048, 0.25017145471258578, 0.39192557486115243, 0.38263774540719819, 0.79837143160714408]
@@ -1793,7 +1793,7 @@ queries:
     goal:
       pose: [-0.41159056470556943, 0.6664114467232044, 0.37699312236330018, -0.14402272205312164, -0.53216427377195807, -0.28278306901623113, 0.78491552228946004]
       ik_solution: [0.7944889551786527, -1.2735868514680284, 0.992492079466338, -0.98959672442702973, -3.1415926535897931, -1.1923952248775038, 2.1670915674425313]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.30950242046482201, 0.60985342632022099, 0.012107632206042607, -0.46657628359229175, -0.63093322033547783, -0.2187914120796193, 0.57996565507495013]
@@ -1817,7 +1817,7 @@ queries:
     goal:
       pose: [0.2002963194266259, -0.17793939794546687, 0.66470971409933777, -0.08993007168984847, 0.85414610769080124, -0.16992805648547962, 0.48318884976950915]
       ik_solution: [2.7679608550424208, 0.6090499150285309, 0.60587528034805282, -1.7114619803951558, 0.30957080480406202, -0.85438719937635776, -2.6498308432492697]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.31902361768926002, -0.43443118733212061, 0.59043829630973299, -0.4033329178910498, 0.72052837172972373, -0.30283163938893537, 0.47587227389606923]
@@ -1841,7 +1841,7 @@ queries:
     goal:
       pose: [-0.53677348384674695, -0.37616419535240952, 0.30071283244510305, 0.7861008517102106, 0.57583139396862848, -0.2186909755466652, -0.051360625727074151]
       ik_solution: [2.229651975171195, 0.82811240209392645, 0.47331834684707247, 1.2269104624878691, -0.35602380150059781, 0.7179977186717057, 0.82684264590619605]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 1, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 1, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.73990600497129366, -0.19548217593424569, 0.16664065488734803, 0.30518084693691727, 0.77087861396052992, -0.42509159856876688, -0.36319133528680059]
@@ -1865,7 +1865,7 @@ queries:
     goal:
       pose: [-0.46779120329037788, -0.024490178133366847, -0.0022011495193387798, 0.9254727573468825, 0.15678744944601836, 0.3393647246491604, 0.061232791613406452]
       ik_solution: [-0.28534354301871889, -1.3918846885047564, 0.57766028605714348, -1.2429090600607671, -0.54111163600285916, -1.4000879713821663, -2.4203474183924878]
-    rejected_task_samples: {grasp: {samples: 13, no_ik: 4, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 2, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 13, no_ik: 4, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 2, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.4709500349655466, -0.03823019698099725, -0.023339371482073767, 0.9843165002467581, -0.10747152793936465, 0.12401632964411086, 0.064736759309964018]
@@ -1889,7 +1889,7 @@ queries:
     goal:
       pose: [-0.75999822326527944, 0.41139896084687011, 0.36220190301727501, 0.50958938445233093, 0.60368066592494907, -0.36678077839950263, -0.49128420841561815]
       ik_solution: [0.66136334313282186, -1.3109365454082571, -0.34137505982302113, -0.25344876063629235, -0.73561383590277563, -0.57973763495921493, -0.21583283553990742]
-    rejected_task_samples: {grasp: {samples: 11, no_ik: 6, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 11, no_ik: 6, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.54779317646337022, 0.018036585154224377, 0.68328173156661076, -0.60909018301074491, -0.062666253640962399, 0.63841348913492124, 0.46638000225687232]
@@ -1913,7 +1913,7 @@ queries:
     goal:
       pose: [0.65977648720151938, 0.12613793646598642, 0.325941478307544, 0.78820979578539374, -0.074496620406515349, 0.5289568132072322, 0.30558184032694963]
       ik_solution: [-0.39328899369371695, 0.8661258828708045, 3.1415926535897931, -1.3484121566525029, 1.6984238135228562, -0.97299705884385457, -1.7502412119173654]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.43134938713682486, 0.59890772460499653, 0.069977695080496394, 0.77126927666200407, 0.066574896014994861, 0.63172086970152719, -0.04049973927581061]
@@ -1937,7 +1937,7 @@ queries:
     goal:
       pose: [0.10015878256561253, 0.23915111806878314, 0.81469787632734858, 0.015704316228697324, -0.50032449830885661, 0.11408167109042516, 0.858145758694289]
       ik_solution: [-0.48701871019955317, 1.1699271845719088, 0.47653895677604963, -1.3634715488246762, 2.985643545685607, 0.81451368443097927, -2.6959486870559846]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.16740018106037505, 0.0005672417024473464, 0.79940818570281424, 0.30213074525215072, -0.19194536826289291, -0.35072209403632709, 0.86537159713650014]
@@ -1961,7 +1961,7 @@ queries:
     goal:
       pose: [0.19991690792470601, 0.37534725669726215, 0.787672731800238, 0.001573088749002294, -0.34886346000908081, -0.36154004901108039, 0.86462743689021715]
       ik_solution: [-0.85939768051916021, 1.4197533460815535, 0.047172729916121252, -1.312517027608689, 1.1057837833425646, -0.71102646305767614, 0.57938648103257562]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.15890281382676513, 0.60465295004254194, 0.36271170070969577, 0.15908791032358208, -0.47929685258229848, -0.21453936382662706, 0.83602537357573381]
@@ -1985,7 +1985,7 @@ queries:
     goal:
       pose: [-0.11823039146572467, -0.52687962521048071, 0.79073071607086465, 0.81364275300023214, -0.2437500138170233, 0.18993466038885559, 0.49243905819641787]
       ik_solution: [1.5261063800827956, 0.39161698990876986, -2.2352767357578998, -0.61267606151037246, 2.1482128478695466, 1.2812931576882096, -1.7136166205583991]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.12342390689985112, -0.5896587014285154, 0.25608563437768417, 0.66500509675061403, -0.54603228111221225, 0.50930623707580669, -0.014970843489386518]
@@ -2009,7 +2009,7 @@ queries:
     goal:
       pose: [0.69594542776146362, 0.048586604440873829, 0.70180181093770311, 0.090558514371736162, 0.785586910660097, 0.32327558365063758, 0.51975499833060712]
       ik_solution: [-2.8620144102272693, -0.73891676835814002, 2.1052733210837791, 0.48528391197151877, -2.739171452505321, -0.80434983463317766, 2.7631563665094268]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.56952308544034258, -0.085117650129288666, 0.91154911532901306, 0.43258584657488103, 0.29893643312253709, 0.2229940897486718, 0.82084111144132543]
@@ -2033,7 +2033,7 @@ queries:
     goal:
       pose: [0.21218760789404567, -0.05862602266351763, 1.0101853831154115, 0.55086176288383448, -0.20246760917679696, 0.63678672892821786, 0.50006084358570591]
       ik_solution: [1.9727661493530471, -0.43987352324952755, 2.6917116489126438, -0.70298319391296227, -0.5727867351717465, -0.90101073003445753, 0.31649345442257631]
-    rejected_task_samples: {grasp: {samples: 11, no_ik: 3, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 11, no_ik: 3, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.078180529010102529, -0.10363347329795389, 0.78984791293604206, 0.81706742241990704, 0.023340927756716316, 0.25978916140735653, 0.51416497345386047]
@@ -2057,7 +2057,7 @@ queries:
     goal:
       pose: [-0.49735156547887782, -0.50308055002498664, 0.56485965522368276, -0.12279791169468451, 0.12850445215241854, 0.98001354598094914, 0.089334922366776939]
       ik_solution: [-0.73948578848099911, -1.4781667238113407, 0.84275912796903008, 0.32268398023410494, -1.2366485055170526, 1.3954007829536996, -1.8873267078837792]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.50431446069528707, -0.44184068973142177, 0.65635812081827249, -0.007097860969663479, -0.27369853291058915, 0.89692349504402635, -0.34722755865607169]
@@ -2081,7 +2081,7 @@ queries:
     goal:
       pose: [-0.64053224023004951, -0.29122138095349287, 0.30462482755101827, 0.85516779152997702, 0.028032827121337065, 0.053364198553062549, 0.51483441148209763]
       ik_solution: [-0.017163405738831305, -1.1437780270654974, 2.5048989777875019, 0.78101256660632112, -0.54742573443882003, 1.1829452570043577, -0.014944075802741399]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.57335760289418869, -0.57509213509834922, 0.56760931126578096, 0.68146347172849087, -0.018422322964536098, -0.5662360156845696, 0.46329788393430738]
@@ -2105,7 +2105,7 @@ queries:
     goal:
       pose: [0.41758253176656263, -0.077234302425053691, 0.65926955409507526, -0.61726749909591827, 0.18970025189246409, -0.10973694854364066, 0.75561395640640294]
       ik_solution: [-1.7548902717162875, -0.97566188065362069, -1.9438036339003457, -1.5378427967457531, -0.51348242818161027, -0.74872576844929406, -0.45410218459044355]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.19484923028414436, 0.46036749885068312, 0.655541896179622, 0.018391695057851008, 0.3460185692103005, -0.49628276731831727, 0.79601275754690592]
@@ -2129,7 +2129,7 @@ queries:
     goal:
       pose: [0.19584912284921566, 0.73531641931724145, 0.38857292801735877, 0.43258990861181662, 0.42744714606999878, 0.71149830433986472, 0.35202992941699041]
       ik_solution: [1.4350325079444708, -1.2683202959206243, 0.8604947023635805, -0.70570331688560051, 1.2085655000342428, -0.96252601848837616, -0.75556029141045178]
-    rejected_task_samples: {grasp: {samples: 35, no_ik: 28, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 4, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 35, no_ik: 28, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.10102053257725462, 0.50352983332408718, 0.7548779164809023, 0.48500028979037013, -0.16699829373760655, 0.85647432009001223, -0.05777566804751786]
@@ -2153,7 +2153,7 @@ queries:
     goal:
       pose: [0.65167704866575538, -0.21265309812672326, 0.44534945871632103, -0.44884890390446369, 0.16622910020258938, -0.05041220365747668, 0.87656212411442747]
       ik_solution: [-2.3194317562884952, -1.3257892535400071, 1.9539010916721806, 0.73945737620808805, -1.0474015115956712, 1.3838493866498618, 3.0465748852248633]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.43775706045057883, 0.1480258419595126, 0.74735278804496597, 0.62425008043285257, 0.11922651133906083, 0.58883870190637921, -0.49936545656533504]
@@ -2177,7 +2177,7 @@ queries:
     goal:
       pose: [-0.44053695486312078, -0.25259071310280584, 0.68486857886943819, -0.27939486963057653, -0.11827920023571256, 0.85883570203473325, -0.41273450852360394]
       ik_solution: [0.35374316446673787, -0.52700479911971843, -1.1386057789823816, -1.7206493642811695, -2.6731036407167799, -1.2995118869263573, 0.014400680504831972]
-    rejected_task_samples: {grasp: {samples: 22, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 16}, post_grasp_incomplete: 14, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 22, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 16}, post_grasp_incomplete: 14, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.4208991425820473, -0.23016389471424131, 0.67996906424068804, 0.14987835056236912, -0.15973214555818041, -0.31976016358470155, 0.92183271773807718]
@@ -2201,7 +2201,7 @@ queries:
     goal:
       pose: [-0.15924213952105382, -0.53555475168442002, 0.94846145156875583, 0.38192326909211882, -0.28993453274122133, 0.04586393055769826, 0.87633845238236463]
       ik_solution: [2.0366978526581678, 0.54492932574964548, -1.2647263379272755, 0.45785480150715818, 2.2658106164918754, 0.62041373038838588, 2.9967647852875783]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.24611169003269484, -0.23565936330143722, 0.83820281346619185, 0.41238351307942717, -0.35037205206192568, -0.037787237252955901, 0.84009010705696008]
@@ -2225,7 +2225,7 @@ queries:
     goal:
       pose: [0.21775802720974036, 0.42183781505392076, 0.8271045122108599, -0.37685822666875984, 0.64455310739810823, 0.65759388914171524, 0.1004959984227983]
       ik_solution: [2.833723383695181, -0.30794088856718438, 2.307075947706041, 0.79864376049483932, 2.2804214366460358, -1.1372091880470467, -3.1415926535897931]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.542982355041284, 0.42989660740156971, 0.73893389456418834, -0.14519045247915532, 0.5761605947536077, 0.74665518472462511, 0.29910656409698533]
@@ -2249,7 +2249,7 @@ queries:
     goal:
       pose: [-0.35084755861301542, -0.025908155645705089, 0.83207218166376207, -0.48084095403796129, -0.15827900692060382, 0.67074856307828024, 0.54206650700491887]
       ik_solution: [-1.878461811132365, -0.4735955767061214, -0.9039596768920396, 1.5784167776087847, 2.5513649946249775, 0.23586019610478673, -1.9142962010696951]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.43642482924153769, -0.10033433886182735, 0.82379098891868696, -0.16292756462630095, 0.27081490620301035, 0.89790952446543892, 0.30638600023083151]
@@ -2273,7 +2273,7 @@ queries:
     goal:
       pose: [0.0045145433704221541, -0.59982961586608763, 0.48728596444303485, 0.73211524999807376, 0.60186887899318575, -0.083552274049157133, 0.30786381846680061]
       ik_solution: [1.5607131588958951, 0.48481420526011648, 0.061439994620717586, 1.2044804314604631, 2.7523760241816624, -0.89093175093125587, 3.1415924813054832]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 6, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 6, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.32140402706649285, -0.59173926156885126, 0.64492419634213616, 0.6484760699691432, 0.39487475228970192, -0.47065062999168678, 0.44948937826154539]
@@ -2297,7 +2297,7 @@ queries:
     goal:
       pose: [-0.68270262027043094, 0.076661795129519469, 0.73023734726003342, -0.30160034717587114, 0.13028911298744961, 0.90345252601406389, -0.27538248103164709]
       ik_solution: [0.51010977034878391, -1.2592466207540616, -2.0789307089103191, -0.93253657508040788, 0.84385622247756098, 0.53629176032072456, -2.6606886931453961]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.34432696124670487, -0.16522824418813012, 0.76271465114355008, 0.64415703252560996, 0.22118932967120039, -0.58838229586746571, 0.43582481778477922]
@@ -2321,7 +2321,7 @@ queries:
     goal:
       pose: [0.073253241787081702, 0.42252911300785501, 0.19166475732894783, 0.75943898398379617, 0.5778997411320923, -0.271754315177137, -0.1242332925898947]
       ik_solution: [2.662928821732562, -1.3469612853900288, -1.4148633815484124, -1.7870198181193551, 0.78361855620595655, -1.1622524515126849, -0.74415102112726361]
-    rejected_task_samples: {grasp: {samples: 11, no_ik: 2, collision: 0, joint_margin: 6, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 1, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 11, no_ik: 2, collision: 0, joint_margin: 6, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.16602745044702696, 0.61658930500731624, 0.012115747272418015, 0.93741862269722176, 0.23824355181785711, 0.098569608321933996, -0.2340306991676884]
@@ -2345,7 +2345,7 @@ queries:
     goal:
       pose: [-0.22834540541271336, -0.45000047404066362, 0.1591078716503041, 0.8017612919478444, 0.0027736379005684196, 0.42929970647025151, 0.41577986927156102]
       ik_solution: [-0.6142221445663022, -1.0515116483157041, -0.17572312871922002, -1.7160521502547159, 1.8420016735941922, 1.202619303254195, 0.34856091308172671]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.16636466290273888, -0.5973295704168694, 0.07693071081055769, 0.54856888458009168, -0.37958146522489078, 0.36987967491033596, 0.64666770154114239]
@@ -2369,7 +2369,7 @@ queries:
     goal:
       pose: [0.2098862092079315, -0.43755471221420617, 0.67197238042786933, 0.24982038861989553, -0.77169055168150047, 0.29165774430783703, 0.50697063629028039]
       ik_solution: [-2.9725901244598063, -0.76154532156776744, 1.7568754700518838, -1.0728618057701416, 3.1415926535897931, 1.1167218099076743, 2.1364090233062787]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.0795794676541422, -0.52321992770361125, 0.26855902775671292, -0.31406249847753326, 0.93040520516684866, -0.078293402658510952, -0.17199140777561175]
@@ -2393,7 +2393,7 @@ queries:
     goal:
       pose: [0.37199614400853837, -0.42981305346728904, 0.57272959559354497, -0.53471118073310064, 0.75286339737438079, -0.21861794614755894, -0.31541536379057711]
       ik_solution: [0.12692817790145819, 0.91190426221523835, 1.7003802916475781, 0.94835339628446924, -0.59215032889251384, 1.3842656066488011, 2.5428464427441848]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.22445563208252106, -0.42034346268160538, 0.34211880399455674, 0.33249080200291586, -0.41251889109706613, 0.072068254645927809, 0.84503502752477366]
@@ -2417,7 +2417,7 @@ queries:
     goal:
       pose: [0.13194502352629428, -0.28895010463076948, 0.91447549016298679, 0.020785255328624724, -0.11505254482285492, 0.87368072464157298, -0.47224239165971282]
       ik_solution: [0.17650531938287076, 0.7792849674896003, -0.75174227400149385, -1.5147652435459109, -0.33156829542120303, 0.97882431481939169, 2.7746314943624504]
-    rejected_task_samples: {grasp: {samples: 23, no_ik: 14, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 23, no_ik: 14, collision: 0, joint_margin: 4, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.089278333281853098, -0.45864058819964315, 0.78346198762516384, -0.48209167866459063, -0.07817003784412252, 0.87221907739212179, 0.026663450246396887]
@@ -2441,7 +2441,7 @@ queries:
     goal:
       pose: [0.24730971832272716, -0.6770243919893697, 0.59735456091523587, -0.046205205641807884, 0.87754302056456512, -0.46946204207759434, -0.08595764700335444]
       ik_solution: [0.88955006416134419, 1.0028079660948608, -1.2565956532823441, -0.40254220773781801, -1.3195662466695353, -1.2531910285770749, -1.611584733652057]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.17706397226727641, -0.33323491873965494, 0.89358400964446061, -0.042877865729788009, -0.55363185998177611, 0.50189058774832329, 0.66314334059328439]
@@ -2465,7 +2465,7 @@ queries:
     goal:
       pose: [-0.37459790640450163, -0.40109017991940599, 0.47407619528214251, -0.33035312570691405, 0.82678121588294529, -0.27446363649183508, -0.36327585337105595]
       ik_solution: [-3.1415926535897931, 0.56394605099767481, -1.2746372820443317, 1.6183550533954234, -2.0554798407930099, -0.51496754683223467, -0.93490176615584908]
-    rejected_task_samples: {grasp: {samples: 23, no_ik: 14, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 4, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 23, no_ik: 14, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.49947619819878264, -0.38091824221078729, 0.73532933652557375, 0.026657172908934375, 0.76618281806438138, -0.53094150331887502, -0.36104626364071385]
@@ -2489,7 +2489,7 @@ queries:
     goal:
       pose: [0.17463968310025285, 0.23872814947651244, 0.87374258409555983, 0.18135431041309455, 0.71979509358047689, 0.46912646630738608, -0.47846211549297119]
       ik_solution: [3.1404634257548998, -0.76222066228429675, 0.30008461554909721, 0.88938984386709397, 0.81802228519775022, 1.4212768228964976, -2.5798745926112163]
-    rejected_task_samples: {grasp: {samples: 19, no_ik: 9, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 3, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 19, no_ik: 9, collision: 0, joint_margin: 7, self_clearance: 0, translational_manipulability: 2, rotational_manipulability: 3, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.15334664307830265, 0.0023487466719550598, 0.85259531284970302, 0.46976142565497114, 0.59193148747751578, 0.59920312245392671, -0.26438028508330597]
@@ -2513,7 +2513,7 @@ queries:
     goal:
       pose: [0.40377483469226116, -0.28447398849191757, 0.7162188340610901, -0.54801600164648656, 0.54501467244799695, -0.17857072973865551, 0.60889240694592817]
       ik_solution: [-1.6267035686726012, -0.43201352906532031, 2.1035464704954645, 1.0423748804409174, 2.2821023602250707, -1.217240371112114, -0.87772901151562677]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.24347321780561068, -0.13419740184073434, 0.84643596081337025, -0.067925150664951375, 0.11376571094568674, 0.34342590157580827, 0.92978609746920282]
@@ -2537,7 +2537,7 @@ queries:
     goal:
       pose: [-0.019787030139716999, -0.61956536922348682, 0.56534365879671555, 0.48298196972185936, -0.4559455667062326, -0.25184292670322506, 0.70385879080542879]
       ik_solution: [-2.2501576624661581, -0.85887311960652946, 1.1356252240002569, -1.1410207258944252, -2.1489880594469932, 0.81995384007847938, 2.5928727159430602]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 3, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.1850072982687527, -0.62614222672264774, 0.49138210431879181, 0.3765808496189314, -0.23719850475518095, -0.25114202679603603, 0.85956466622294936]
@@ -2561,7 +2561,7 @@ queries:
     goal:
       pose: [-0.16486454966063688, 0.18218862785730261, 0.79886946801495373, -0.34290042713872576, 0.3758357467527092, -0.15042890849238216, 0.84766616779290205]
       ik_solution: [-3.1415920344232897, 1.2038994328636843, -0.25534033520618543, -1.5576822356603899, -0.4756418855693253, -0.63680429076965017, -2.2843392532031426]
-    rejected_task_samples: {grasp: {samples: 17, no_ik: 10, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 17, no_ik: 10, collision: 0, joint_margin: 3, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.4268906000920536, -0.052396728817310584, 0.76487391679267458, -0.34577636143994661, -0.042314967935133292, 0.41350605904433324, 0.84122582609643248]
@@ -2585,7 +2585,7 @@ queries:
     goal:
       pose: [0.55810607337019225, -0.35192858203986677, 0.42315130403398077, -0.15001191607512807, 0.77559551570500507, -0.15647936368233931, 0.59284249999078742]
       ik_solution: [1.2699576337751688, 0.93972684331557632, 1.9928101210506342, -1.4329802008565131, -3.1415926474278133, 0.0025180137606880476, 1.3129485470686451]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.72954378228527117, 0.10181610504038399, 0.25334624747077306, -0.12485794771225746, 0.77694226867753902, 0.56012917474487656, 0.25889478873647909]
@@ -2609,7 +2609,7 @@ queries:
     goal:
       pose: [0.59767794139249719, -0.26802553770848331, 0.67676150339847807, -0.40925089882014948, 0.59857129056136094, -0.2185156590124479, 0.65305207962073197]
       ik_solution: [-2.488194875372483, -1.292815002685737, -0.034851865915410403, 0.85498370326201711, -0.93863437779993952, -1.3843004906192156, -1.8485536725257186]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 3, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.45421480075089915, -0.13273081300007336, 0.94005847088878924, -0.074193587918033835, 0.40861409921994607, -0.0026641479969746226, 0.90968276434478623]
@@ -2633,7 +2633,7 @@ queries:
     goal:
       pose: [-0.016078603589629994, -0.72614099117716613, 0.18986499344336238, 0.69628126205232854, 0.39707202537805131, -0.25399728208464017, 0.54130545117392448]
       ik_solution: [-0.92360608169514069, -1.5604901939978832, -1.3605143707787071, -1.4185395654851753, -0.24899727037435018, 0.66944446126598378, -2.1531617721322807]
-    rejected_task_samples: {grasp: {samples: 13, no_ik: 12, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 13, no_ik: 12, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.16389443854786573, -0.68829148725820444, 0.33569679287210713, 0.11855406761326252, 0.44296851376091867, -0.54825367398513603, 0.69938668691260752]
@@ -2657,7 +2657,7 @@ queries:
     goal:
       pose: [-0.55965723678272883, -0.581949280737173, 0.33750469343967754, 0.28201259722893712, 0.74395443872820555, -0.5087818799712559, -0.32884903331727333]
       ik_solution: [2.0961871601821702, 1.0530606498629345, 0.41642666581992516, 0.95975172991042568, -0.78854735243780272, -0.11528854044426023, 2.1685534828903106]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.37225594587845978, -0.48138500358173075, -0.072956653206190797, -0.26164987454550021, 0.78899414766286169, -0.32655137036709081, -0.44987974017003041]
@@ -2681,7 +2681,7 @@ queries:
     goal:
       pose: [0.66384447864897878, -0.38963690592340083, 0.41772889044179307, 0.43687651388478138, -0.57319055068627567, 0.62663555036835494, 0.29651204230923578]
       ik_solution: [-2.7972447878911297, -1.0396986640558796, 3.1386648653708225, 0.76870525644968191, 1.6735518983447186, 1.026245735237459, 0.83861576472121491]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.37113240607259612, -0.56119296074936809, 0.30377001531097592, 0.44408738646774065, -0.52382549460532546, 0.60140924089565861, 0.40828932063800827]
@@ -2705,7 +2705,7 @@ queries:
     goal:
       pose: [0.21988583326307254, 0.72037968540375086, 0.55717641310436505, -0.7023106102272284, 0.08770109931828815, 0.15673065534363395, 0.68884238082175064]
       ik_solution: [1.7604559427885866, -1.4563611932609657, -0.65395275302841283, 0.90170031336331535, -0.17271714934734569, -1.1754188964016463, -1.1925694017951951]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.35131223459999161, 0.42007265145090222, 0.48613533956555166, 0.014605816342755909, 0.26809667265497839, 0.55423203479827754, 0.78786908547274059]
@@ -2729,7 +2729,7 @@ queries:
     goal:
       pose: [0.20558117865309306, 0.4355139752774127, 0.62105818392466583, -0.35194249405384459, -0.73682148423414318, -0.19434862707824133, 0.54356158105863017]
       ik_solution: [-0.13443725406595397, 0.62456193857832143, -1.4067699239355544, 1.226497788128849, 2.6942994245073946, -1.09965866619677, 1.0579243909579295]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.39422546538118386, 0.4739849726524939, 0.61321123423603263, -0.11590267005632086, -0.31220744015019958, -0.60944404271567576, 0.7194936026032821]
@@ -2753,7 +2753,7 @@ queries:
     goal:
       pose: [-0.50933076638790031, -0.30291906139232572, 0.17424284722808514, 0.84642025796624143, 0.23770712555869081, -0.32957939994139357, 0.34415910346416489]
       ik_solution: [3.1353453856921734, 1.0250850956723725, -0.69279106363240228, 1.7338222638847303, 0.56135562853188958, -0.25973185596388498, -0.23483600691986403]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.86431703366101997, -0.13216701759094235, 0.19189057548551641, 0.84472588111209423, -0.13511698305712352, -0.45918772044035999, 0.23943313067686217]
@@ -2777,7 +2777,7 @@ queries:
     goal:
       pose: [0.37251335440455041, 0.30119040181259471, 0.64697414450211865, -0.12114107918752029, -0.077811832949146453, -0.56558484816664401, 0.8120245914445523]
       ik_solution: [0.038197310117429932, 1.4100331751617168, 1.1427714007264529, -1.6749745723611154, -1.8590640371188074, -0.88597165795633304, 2.9688199126244141]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.54663790023080927, 0.084894306506642037, 0.67694231529658855, 0.084029372700814689, 0.17971359434594894, -0.3747074740465709, 0.90566903304927371]
@@ -2801,7 +2801,7 @@ queries:
     goal:
       pose: [-0.53979374571319561, -0.089298806447756174, 0.5935432454570716, 0.90250897562602173, 0.32329006893037976, -0.28156551289904053, -0.041011488528947246]
       ik_solution: [2.9861708387652328, 0.35499911462424583, -3.141592653107415, -1.0413585660662639, 3.1155587246718435, 1.1687506510145236, 0.53560747646237639]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 1, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.057926873563395487, -0.055313890780812523, 0.98284295292678103, 0.63336192374129197, 0.1300268875262264, -0.5972433806000339, -0.47460091277242178]
@@ -2825,7 +2825,7 @@ queries:
     goal:
       pose: [0.13916849453239555, 0.8114894813376794, 0.15081836104841273, -0.22014246672595011, 0.70927190863511957, 0.6696526371145648, -0.0059999642014265386]
       ik_solution: [1.8918102239762555, -1.4368220534601512, -0.0051109943181284843, -0.71580712059569995, 1.0283434298966199, 0.75301932877783262, 1.0637009401927195]
-    rejected_task_samples: {grasp: {samples: 11, no_ik: 7, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 11, no_ik: 7, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.38929204091378344, 0.66707808423347292, 0.36863327003164886, -0.084742963803784696, 0.22338860197744684, 0.83434807954198054, 0.4967690054310171]
@@ -2849,7 +2849,7 @@ queries:
     goal:
       pose: [0.40764721111086144, 0.53181778703809468, 0.54347994600284322, 0.031781684379988066, 0.79008660812610731, 0.47667134253607618, 0.38410611476857465]
       ik_solution: [-1.6085666312837583, 0.89316785380784192, -1.5791467793039633, -1.3194238190551855, 1.2456886637650726, 0.72880923605429893, 0.088975272703916905]
-    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 16, no_ik: 9, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.11136805648700157, 0.35969716719786421, 0.77497623798005177, -0.091943817385820636, 0.7613602867058864, 0.11851024392708695, 0.63073938386309503]
@@ -2873,7 +2873,7 @@ queries:
     goal:
       pose: [0.41699579462084252, 0.055773880281956095, 0.81027906835098884, 0.83416186471940845, -0.081977444525326792, 0.5404824364952695, 0.07302340636449399]
       ik_solution: [-3.1415926535897931, -0.041389662345516116, 2.7778122859191665, 0.94832156345571383, -2.5355515857164201, -1.1457780691599007, -0.4948378401323193]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.29541464912355175, -0.32297546510861852, 0.68841006308121078, 0.61850029143070506, -0.29677275986196766, 0.65710280393296361, 0.31240874438383126]
@@ -2897,7 +2897,7 @@ queries:
     goal:
       pose: [0.01099393582675301, -0.34304075427572595, 0.58107067884232122, 0.82349884740596868, -0.26266420638527044, -0.20655850332213266, 0.45846564507098936]
       ik_solution: [2.9293270108269911, -0.56628750796706651, 2.1441647223912437, -1.7974217120724172, -3.1415926535897931, 0.69228531092329693, -2.0013144306326236]
-    rejected_task_samples: {grasp: {samples: 17, no_ik: 13, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 17, no_ik: 13, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 4}, post_grasp_incomplete: 3, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.41727272629437046, -0.33008738662559844, 0.66046093043905651, 0.84854195615534478, -0.003068128009062671, 0.10048459264834755, 0.51949011720616756]
@@ -2921,7 +2921,7 @@ queries:
     goal:
       pose: [0.53653333622518617, -0.31339785965484074, 0.49872165124891055, -0.60626243459924312, 0.75369246458318884, -0.22647901972360504, 0.11445865126478014]
       ik_solution: [0.54555410620524236, 0.56512869710237268, 3.1415926535897931, -0.99139681300330063, 3.0747079058581965, 1.0759578296910075, 1.9168342639844527]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.59883861479946976, 0.0018314525127734738, 0.60058722156437661, -0.20236929830716505, 0.50688088959473143, -0.33247795962705085, 0.76914032349666417]
@@ -2945,7 +2945,7 @@ queries:
     goal:
       pose: [-0.76249661952105208, 0.05125616519081487, 0.4191878644760309, -0.48294147231753182, -0.4139617078723114, 0.46822586084186796, 0.6133251845229466]
       ik_solution: [0.21202489966046709, -0.92008742762125739, -0.29874441050444678, -1.2057047020400435, 2.9564245958610145, -0.77282945351757226, 2.0296764027631649]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.83597595690210746, 0.14912629687167711, 0.45032267064404524, -0.1682352026980086, -0.54005460616317802, 0.26718836132445217, 0.78015916229180393]
@@ -2969,7 +2969,7 @@ queries:
     goal:
       pose: [0.72483056818087033, -0.070548616115899548, 0.23319969042518607, 0.01916610459847564, 0.8398184122975747, 0.40346982079978866, 0.36269794389310811]
       ik_solution: [-2.6192343368088302, -1.1711120407852451, -0.502023064364573, -1.0205421045074385, -0.94021885649687542, -0.75892161435626582, -2.1304414384790014]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.43012731886580224, -0.29002596456630603, 0.32477492037823458, -0.087161342992395835, 0.95511036765600144, 0.18929577990217611, 0.21055686546633279]
@@ -2993,7 +2993,7 @@ queries:
     goal:
       pose: [-0.30103210471616437, 0.29658407771219042, 1.0017836889675311, -0.10450573758072806, -0.48908301629897616, -0.65355620963519756, 0.56810266222565631]
       ik_solution: [-1.8690995401409931, 0.271984947105262, -1.3639786997868062, 0.64481461070684654, -1.3001266282879009, -0.7143259845796428, -0.24085851111205181]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.40944813764450161, 0.16965647654153898, 0.79053067136894151, 0.25997862427613561, 0.11280126218213703, 0.92470180554987491, -0.2541919766287023]
@@ -3017,7 +3017,7 @@ queries:
     goal:
       pose: [0.12527790223922347, 0.30483725735528044, 0.92974196947198839, -0.32949466475443656, -0.26789336051553836, -0.71105247694336304, 0.56042018907491375]
       ik_solution: [0.96682826554857992, 0.28111593139197472, 0.72529904626906827, -1.3448975917701553, 0.10660793300341109, 0.26437671734936091, 0.13026196050841674]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.096296256930243629, 0.4848064357662481, 0.550243728146945, 0.01682865732240928, -0.59510413341410617, -0.43015313720663401, 0.67862813472288497]
@@ -3041,7 +3041,7 @@ queries:
     goal:
       pose: [0.021426406105223186, 0.51776054121221649, 0.50040473549142117, -0.4028590051325962, 0.36337453891038368, -0.26685436721590694, 0.79652514910267558]
       ik_solution: [-2.573095943562556, 1.3339514113717341, 1.7403107691277344, 1.7744860256313146, 1.2087819890680034, 0.39203923313866512, -1.284212211856538]
-    rejected_task_samples: {grasp: {samples: 41, no_ik: 27, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 13}, post_grasp_incomplete: 10, post_grasp_joint_limits: 2, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 41, no_ik: 27, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 13}, post_grasp_incomplete: 10, post_grasp_joint_jump: 0, post_grasp_joint_limits: 2, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.098290948080005616, 0.67228515886217122, 0.62419680351744011, -0.33538763519815318, -0.12930844325260329, -0.01533905488214969, 0.93303760591687945]
@@ -3065,7 +3065,7 @@ queries:
     goal:
       pose: [0.53252661966213888, -0.56228608186507367, 0.58394437369793029, 0.49687754780460824, -0.41501917189818777, 0.73317090090339831, 0.20816392461980918]
       ik_solution: [-2.664044706156556, -0.91746857693613915, 0.98574522733579495, -0.83927660586007746, 0.39468649315823767, 0.19396049241181787, -1.5616581890958268]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 3, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 3, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 5}, post_grasp_incomplete: 4, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.18662866292307378, -0.64253460125462303, 0.71173008354380252, 0.63585672254930903, -0.20293166888752953, 0.67597015911899139, 0.31236086523765949]
@@ -3089,7 +3089,7 @@ queries:
     goal:
       pose: [-0.036756764225452931, 0.61426176774606134, 0.43631712610544171, -0.19645635814238049, 0.65360925086186994, 0.63149405013141569, 0.36798792260322843]
       ik_solution: [-2.264787737463128, 0.68658852075074739, 0.7489374601019323, 1.7684220212531037, 2.6698698950756881, 0.72361150943394859, 2.308853609799097]
-    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 6, no_ik: 2, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.21278613618171507, 0.6159925428876718, 0.10521675903275707, 0.61059647461737798, -0.57517130014376072, -0.44387565096134113, -0.31515762272141273]
@@ -3113,7 +3113,7 @@ queries:
     goal:
       pose: [0.32576893248186145, 0.42400724466960193, 0.27633301860789672, -0.67538361838478833, -0.20668145857342554, 0.29582494273563886, 0.64313866774972339]
       ik_solution: [-0.090022979739516146, 1.2352393763157681, -1.0759623002960663, 1.5291418918282609, -0.75849195095989341, 0.94120122342321955, -2.7065219843187003]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.51801314144113686, 0.27830156509509357, 0.47291195813053299, -0.79618706794739069, -0.25780604700564091, -0.12129729016363135, 0.53376882857621388]
@@ -3137,7 +3137,7 @@ queries:
     goal:
       pose: [0.12449172211657555, 0.47198858418449846, 0.88599667176133923, -0.42480626615932221, -0.32604667643173629, 0.43246179661453427, 0.72540333297312865]
       ik_solution: [-0.83257129084316839, 0.79662497660086551, 1.3115802414733908, -0.33183051056833723, -0.32173571367456016, -1.1838709727158596, -0.61487032198762148]
-    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 9, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.13264504130204252, 0.16784368312834347, 1.0208256117703149, -0.00086936351186556161, -0.22579201791667272, 0.040824857266887268, 0.97331934116267316]
@@ -3161,7 +3161,7 @@ queries:
     goal:
       pose: [-0.202714538474354, 0.60757865987808735, 0.66194339113604383, -0.020011085870250231, 0.89000776164506479, 0.45514613467881804, -0.018103500787600025]
       ik_solution: [0.83770138627594515, -0.75922802473469531, 1.5211971660925168, -0.62472095354966872, 2.0504454762851521, 1.2344625944700047, -1.4847215140773085]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.07481709187991345, 0.6565901207038316, 0.59457841902931385, 0.41714725432492222, 0.53930479333519421, 0.73136346216135206, -0.015684205756853805]
@@ -3185,7 +3185,7 @@ queries:
     goal:
       pose: [-0.3178661226289819, -0.031628716781542165, 0.9368412896762085, -0.39478313345170513, 0.09214121058871097, 0.89942898584081188, -0.16335168894954605]
       ik_solution: [3.1415924350627424, -0.2131624898884707, -0.20218866915919417, 1.3611207167971882, 2.5519406531280637, 0.38693585696489252, -2.8596668839613049]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.31590043580919575, -0.10244229096369076, 0.90203655783763736, -0.49372797313242439, -0.020493562191446883, 0.84623708970905698, -0.19923727175405567]
@@ -3209,7 +3209,7 @@ queries:
     goal:
       pose: [-0.099703386376238781, -0.78209337812266844, 0.64408585609040592, -0.2674086026066359, -0.40071322005410043, 0.87385668991682208, -0.065544183673731937]
       ik_solution: [-1.2685708554546118, -1.1164927995127747, 1.7273237197494418, 0.53231680571984874, 0.13522985248370839, -0.73246974627053396, 2.3156687449684803]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.019095897366710524, -0.67010062793670422, 0.63780098929027174, 0.040303384031964484, -0.41831249861519154, 0.83908213336069082, 0.34544386550170469]
@@ -3233,7 +3233,7 @@ queries:
     goal:
       pose: [-0.020285651232563678, 0.69365101541327512, 0.63821216221266652, -0.43422423697028445, 0.2897707080935546, 0.81239285969261854, 0.25980779487725947]
       ik_solution: [1.4027049010698309, -0.79144820101847502, -2.4411506790101214, 0.99841114134368791, -2.6027593291334803, 1.1763543327076031, 1.6025748628967111]
-    rejected_task_samples: {grasp: {samples: 5, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 5, no_ik: 4, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.21399029659433594, 0.53544135689123507, 0.54335745767282284, -0.23539167043936679, 0.67037706289389476, 0.54310744393610133, 0.44745911475207983]
@@ -3257,7 +3257,7 @@ queries:
     goal:
       pose: [-0.67480810617939646, -0.1839800558936116, 0.72218131602758551, -0.14444273523993423, -0.36750751783498192, 0.84474963436153716, 0.36120987779575825]
       ik_solution: [2.5952326065964071, 0.89748824058040244, -1.9320483241558946, -0.82439286006951606, -0.035445328633629279, 1.0263762059952044, -2.8913558026536266]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.53050321232613884, 0.042658288515182288, 0.5692710844334522, 0.79356768271509726, 0.28077230516795476, -0.53974743948088755, -0.0094840484335463326]
@@ -3281,7 +3281,7 @@ queries:
     goal:
       pose: [0.30341645633802533, 0.69116812650786896, 0.39064454600047693, -0.13394903730287053, 0.21030850977278806, -0.037299783230512182, 0.96769660136519065]
       ik_solution: [1.6797165718211953, -1.4949772584827046, -2.1227559579034474, 0.67027806415550606, -1.2484046663544823, -1.3647933526029727, 0.95266176072626196]
-    rejected_task_samples: {grasp: {samples: 10, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 5, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 10, no_ik: 2, collision: 0, joint_margin: 2, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 6}, post_grasp_incomplete: 5, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.15201496721625876, 0.57973596691466434, 0.55750283874033357, -0.22496094635903874, 0.24694073147184709, 0.013580283936078632, 0.9424587119028669]
@@ -3305,7 +3305,7 @@ queries:
     goal:
       pose: [0.57871516734912121, 0.1220895518036226, 0.14809615077638744, -0.13651992726110118, 0.91070295582302974, 0.074344777116190072, 0.38269477371838395]
       ik_solution: [-0.89714747336581935, 1.4613483924986399, 1.3371781892176895, 1.7969413455030316, -2.3472929899646382, 1.1463264576422818, 1.4697711070087121]
-    rejected_task_samples: {grasp: {samples: 34, no_ik: 13, collision: 0, joint_margin: 18, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 34, no_ik: 13, collision: 0, joint_margin: 18, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 1, passed: 3}, post_grasp_incomplete: 2, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.59481941950503248, 0.27587451807880936, -0.018378188507609861, -0.11710849950238449, 0.97140159934513348, -0.18821136605284669, 0.085094146817150509]
@@ -3329,7 +3329,7 @@ queries:
     goal:
       pose: [-0.18147205701258748, 0.47714623200116624, 0.73809555405378235, 0.18286313875153004, 0.34791280361300114, 0.2040263236021278, 0.89659969487251134]
       ik_solution: [-2.2607404730846348, 1.3655978567982772, 2.7163091596869986, 0.80532008216935513, -0.058003565046207475, 1.2166195721099622, -1.3457368019335978]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.52424124320199794, 0.17090484732202493, 0.56030739750352931, -0.16566352936043968, 0.16324911380334084, 0.10742435940267708, 0.96662574396153544]
@@ -3353,7 +3353,7 @@ queries:
     goal:
       pose: [0.28163455739949933, 0.10905087966589211, 0.87974170725288603, -0.22043355563274755, 0.80318719834739749, -0.11935658958369251, 0.54041962999590731]
       ik_solution: [-2.9778063557864236, 0.13865641929610856, -0.44544647874703081, -0.80641765128082177, -2.9496441682016208, 1.3124073711942539, 0.29052935317609618]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.17856427178609935, 0.27458396568707988, 0.92553346693470484, -0.43848631101344576, 0.30990328927870725, -0.03245908146781927, 0.8429923572478718]
@@ -3377,7 +3377,7 @@ queries:
     goal:
       pose: [0.73517868647344686, -0.38228357938232421, 0.53360071381614915, 0.0024086117055238236, 0.63342595630242915, -0.17881778751614125, 0.75285453796854951]
       ik_solution: [0.55168421330318151, 1.5079197790803935, 0.19052217275249198, -0.58571034632535623, 2.4949330165470962, -0.46777203743777018, -2.5793775427946781]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 5, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.27819473434916453, -0.54233077951012998, 0.24967872340346212, 0.13428605036143401, 0.41841213290363427, 0.3318951586171851, 0.83471201465165956]
@@ -3401,7 +3401,7 @@ queries:
     goal:
       pose: [0.15971662728474673, -0.17655604748342424, 0.97880736699770021, -0.49947943769807196, 0.076237845262099979, -0.57205769039704091, 0.64610996055177317]
       ik_solution: [-1.9075475700517006, -0.76615075924684872, 2.9559556848882149, -0.84722046820969421, 1.3974142958904345, -1.1676035522319916, -1.1236028845956687]
-    rejected_task_samples: {grasp: {samples: 8, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 8, no_ik: 5, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 1, rotational_manipulability: 1, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.14704714066400293, -0.3408585863804891, 0.9444702712671772, -0.061608046220088475, 0.11487990281830357, -0.64332141068653237, 0.75441674101367284]
@@ -3425,7 +3425,7 @@ queries:
     goal:
       pose: [0.20096194837205889, -0.58728497352888964, 0.51942386855805134, 0.56291787808540539, 0.36320033126222184, -0.090361526974351472, 0.73691504011364917]
       ik_solution: [-2.5377107929892864, -0.78474917470947481, 1.2971427655371808, -1.6245614201590162, -2.6460092675383606, -0.95117008362472122, -2.082721568890078]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 1, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.61140573730883885, -0.40254435633880836, 0.38040301945928201, 0.55815764017305303, 0.30583962800723574, -0.18464089948632606, 0.74888577826910652]
@@ -3449,7 +3449,7 @@ queries:
     goal:
       pose: [-0.64679493753937944, 0.34070276646562109, 0.17827489401532609, -0.021798545012908444, 0.85508393249075321, -0.21287063286418029, -0.47227363413118151]
       ik_solution: [-2.1385892215988132, 1.4343353244981616, -1.158144481526536, 0.9333925144758729, -2.9984707787530422, -0.60097378589875539, 0.88180340794320844]
-    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 7, no_ik: 4, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.70520382849509888, 0.16241221712632817, 0.29912247502019146, -0.19098458769369517, -0.76241979593933595, 0.1673927002342212, 0.5951643688356919]
@@ -3473,7 +3473,7 @@ queries:
     goal:
       pose: [-0.27456999924333986, 0.27916241375819095, 0.77908682594635748, -0.46466067188315952, 0.40177753048828213, 0.63748575533382446, 0.465056112470627]
       ik_solution: [-0.39272486152659147, -0.85934087207895049, -0.79139202355670857, 1.5487832354335869, -1.613711113362932, 0.48515256494583892, 0.67123556669947781]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [-0.35993064884616011, 0.040354778513974066, 0.88528648577459235, -0.28083090541247152, 0.20518880455622224, 0.60889763799121144, 0.7129342350446668]
@@ -3497,7 +3497,7 @@ queries:
     goal:
       pose: [0.52280760618850164, -0.25457285120073614, 0.66667386859277555, -0.70246165586581444, 0.34456242284588545, -0.27601960946230586, 0.55824504833729471]
       ik_solution: [-1.9383056185240524, -0.94296729417413594, 1.2488429299136001, 0.85061218597330768, 0.35420209896427729, 1.129565078975064, 2.2709007069920308]
-    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 4, no_ik: 2, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.078200386747568962, -0.43171305352493206, 0.70281318913352397, -0.34539458098736431, 0.3873039940451164, 0.045010923214841049, 0.85362299430873567]
@@ -3521,7 +3521,7 @@ queries:
     goal:
       pose: [0.21721930449078353, -0.3134856052593048, 0.62449496555645456, 0.57987266591117559, 0.75282410814787004, -0.12052818773786451, 0.28718723767092647]
       ik_solution: [2.1412115177078093, -0.094397800084741482, 2.0935855028136916, -1.4356883646638308, 3.0411125104527934, 1.1192999450657344, -0.23014674817197597]
-    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 3, no_ik: 1, collision: 0, joint_margin: 1, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.1980395608274147, -0.39449878247030201, 0.58460212083841867, 0.57211321221215872, 0.58408847423816523, 0.18221536224451168, 0.54619107319373161]
@@ -3545,7 +3545,7 @@ queries:
     goal:
       pose: [0.27836176834726339, 0.6424823530090249, 0.69408597125095051, -0.19561440052618961, 0.6143511240723909, 0.18666536427018546, 0.74125821711442019]
       ik_solution: [1.8586913322378924, -1.2945380819106396, -3.0155851314345816, -0.73350078308817313, 0.82685293707556917, 1.0709268400702283, -0.43455315909477449]
-    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 2, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 2}, post_grasp_incomplete: 1, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.20962452521444064, 0.67714081241773627, 0.59426189200471335, -0.25096941871307532, 0.74578853842700532, 0.10887482444317943, 0.60742084210553715]
@@ -3569,7 +3569,7 @@ queries:
     goal:
       pose: [0.021123557456790398, -0.083913981078276245, 1.0572395829434795, -0.42885199210555969, -0.043113468641593294, 0.044470824822480978, 0.9012488798486199]
       ik_solution: [1.9935855051963962, 0.42395000822275763, 0.95060163807935072, -0.5939589030031448, 1.5256004984932261, 1.2261244366287232, 2.0127924698789399]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.15659050798135904, -0.4491577204798588, 0.91754540750169455, -0.093831120441774177, 0.42696412509033915, -0.03558153378717463, 0.89868309830319792]
@@ -3593,7 +3593,7 @@ queries:
     goal:
       pose: [0.48555972586879587, 0.24782319624254001, 0.077522464305536498, 0.9545570813493014, -0.23491904400104036, 0.088579979400926573, 0.16058458350935378]
       ik_solution: [2.897261831327683, -1.1567396767542564, -0.54306735214057011, -1.4317530262869185, -2.1020177610216586, 1.0580174338587274, 1.4051765023495189]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.33118984076068059, 0.40625522123388891, 0.073968625567614243, 0.80448831216397454, -0.51150544279495924, 0.28873918852123376, 0.088263347969541092]
@@ -3617,7 +3617,7 @@ queries:
     goal:
       pose: [0.69535874962645638, -0.072816208145541433, 0.79466703146769324, 0.44703359147973654, 0.061318237157461965, 0.89235992565893785, 0.0097367837916201884]
       ik_solution: [-2.6222705588369375, -0.89655503485157084, -1.4446445178495133, -0.64582553849459634, -2.4538795468527481, -0.19282282276806401, -2.5985784912173369]
-    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
+    rejected_task_samples: {grasp: {samples: 1, no_ik: 0, collision: 0, joint_margin: 0, self_clearance: 0, translational_manipulability: 0, rotational_manipulability: 0, passed: 1}, post_grasp_incomplete: 0, post_grasp_joint_jump: 0, post_grasp_joint_limits: 0, post_grasp_collision: 0, passed: 1}
     task:
       grasp:
         pose: [0.28091014327142361, 0.015970965314913405, 0.8877053666182334, -0.063794841193666185, 0.38236735812456363, 0.91575345046133405, -0.1054563399994434]

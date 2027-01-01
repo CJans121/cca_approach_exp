@@ -68,23 +68,35 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   orientation rows of the EE Jacobian, each with its own threshold. The clearance is the self-clearance between non-adjacent links, and only for link pairs that involve the arm
   (arm against arm, and arm against body or legs), not pairs like Spot's hips. Adjacent links are the pairs disabled
   in the SRDF plus, on Spot, `arm0_base_link` with `arm0_shoulder_pitch` and with `arm0_shoulder_roll`, which are
-  never 3 cm apart; these two are still checked for collisions. Use only starts that meet the criteria. Nominal postures are included only if they
-  pass: Spot `ready` and `carry` can be among the starts, Kinova `home` is not (joint_4 is 5.8% from its limit).
+  never 3 cm apart; these two are still checked for collisions. Use only starts that meet the criteria. All starts are random; named presets (`ready`, `carry`,
+  `home`) are not included.
   Thresholds are fixed now and must not be tuned after seeing results; no criterion may depend on any planner's
   outcome.
+- **Queries:** 150 independent queries per robot, each with its own start, one goal (E1 and gamma) and one task (E2; 50
+  rotations, 50 translations, 50 screws). The unrestricted file has 150 start and goal pairs without the criteria. One launch runs
+  all queries of a file.
+- **CCA approaches have 30 waypoints** (`CCA_TRAJECTORY_DENSITY`), about 1 cm per step for the median approach, like
+  `computeCartesianPath`, and as many as the post-grasp motion.
 - **Timing:** wall clock from the planner call until a `control_msgs` FollowJointTrajectory goal is built, in-process,
   before sending, for every method. Run MoveIt planners inside the node (PlanningPipeline) so no action round trip to
   move_group is counted. Call CCA directly, without the val-and-viz server. The time includes: for OMPL, MoveIt's default
   request adapters (with time parameterization) and the conversion to the message; for `computeCartesianPath`, time
-  parameterization with the same method (TOTG) and the conversion; for Pilz, the conversion; for CCA, uniform timestamps and
-  building the message. CCA's time step is the shortest at which the path's largest joint step stays within the velocity
+  parameterization with the same method (TOTG) and the conversion; for Pilz, the conversion; for CCA, a check of joint limits and
+  collisions at each of its waypoints (the `isStateColliding` check of `computeCartesianPath`; a plan that fails it is a failure, and its
+  time is also recorded separately), uniform timestamps and building the message. CCA's time step is the shortest at which the path's largest joint step stays within the velocity
   scaling the MoveIt planners use (10% of each joint's limit); computing it is timed. The trajectory in the goal is the one that is validated and measured. An untimed
   warm-up call of the first method (CCA in E1 and gamma, Unified in E2) precedes each query.
 - **Validation:** same validator for every method, not counted in planning time. Joint limits at waypoints
-  (enough under linear joint interpolation); collisions also between waypoints.
+  (enough under linear joint interpolation); collisions also between waypoints. Path continuity: a path fails (`joint_jump`) if any
+  joint changes by more than 1 rad between two consecutive waypoints of the planner's raw output, before time parameterization.
+  This holds for every path of `computeCartesianPath`, Pilz LIN and CCA, in all experiments and phases. OMPL paths are exempt: their waypoints are
+  joined by straight lines in joint space that are executed as planned. The largest step of every path is recorded.
+- **Free grasp (E2):** `Unified_free`, rotation and screw tasks only, 8 grasps (theta_grasp = 0, 45, ..., 315 deg) in
+  parallel, one thread each, LC-IK. The time runs until the first candidate passes both phases with the waypoint check, or
+  until all 8 failed. Only the chosen one is validated. No baseline gets this variant, and the fixed-grasp results stay as they are.
 - **Metrics:** joint distance between waypoints; EE position and rotation distance summed along the
   joint-interpolated path (fine resampling, about 0.01 rad), not between waypoints only. Record the waypoint
-  count too (a separate CCA benefit). Final pose error. No joint-step metric.
+  count too (a separate CCA benefit). Final pose error. The largest joint step is recorded for the continuity rule, not compared as a metric.
 - **Reporting:** medians [IQR] in tables; success over all queries with 95% Wilson intervals.
 
 ## Known pitfalls (already hit; do not lose time on these)
@@ -94,9 +106,9 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 - Offline Spot: nothing publishes `odom -> base_footprint`, so `computeCartesianPath` fails with a TF error. Run
   `ros2 run tf2_ros static_transform_publisher --frame-id odom --child-frame-id base_footprint`.
 - Pilz is already loaded by Spot's move_group (default config builder); no extra config needed there.
-- `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; no jump check (`JumpThreshold(0.0)`), which
-  lets IK branch flips through. We set no jump rule for any planner in E1; all are judged only by the shared validator
-  and the metrics. Pilz still rejects jumps itself, through its joint velocity limits.
+- `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; MoveIt's jump check is off (`JumpThreshold(0.0)`), so the
+  validator's 1 rad rule is the only check on IK branch flips. Pilz also rejects jumps itself, through its joint velocity limits.
+- Pilz LIN checks self-collision only at the goal, not along its path, and never collisions with the scene.
 - RRTstar and PRMstar always use the full planning time; their time is a setting, not a result.
 - move_group crashes (GLUT on a non-main thread) when loading the depth-camera octomap updaters in
   `spot_moveit_config/config/sensors_3d.yaml`; rename that file locally (never commit the rename).
