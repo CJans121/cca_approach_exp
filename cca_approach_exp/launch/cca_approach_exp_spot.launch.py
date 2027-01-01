@@ -76,6 +76,8 @@ def generate_launch_description():
                         moveit_config.robot_description_semantic,
                         moveit_config.robot_description_kinematics,
                         moveit_config.planning_pipelines,
+                        moveit_config.joint_limits, # for Pilz
+                        moveit_config.pilz_cartesian_limits,
                         cca_spot_ros_setup,
                         exp_params,
                     ],

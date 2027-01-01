@@ -116,8 +116,8 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
 ```
 
 `experiment` sets the planners:
-- `pose_goal` (default): CCA with LC-IK at gamma = 1, RRT, RRTstar, RRTConnect, PRM, PRMstar, and
-  `computeCartesianPath` (`CartesianPath` in the results).
+- `pose_goal` (default): CCA with LC-IK at gamma = 1, RRT, RRTstar, RRTConnect, PRM, PRMstar,
+  `computeCartesianPath` (`CartesianPath` in the results) and Pilz LIN (`LIN`).
 - `gamma`: CCA with LC-IK and with projection, each at seven gammas.
 
 To sample a new query file (seed, criteria and nominal postures are set at the top of `cca_approach_exp_node.cpp`),

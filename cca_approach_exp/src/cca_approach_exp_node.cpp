@@ -66,6 +66,7 @@ const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect
 // CCA_ROT_PROJ_g10.0
 const std::string CCA_PROJECTION_SUFFIX = "_PROJ";
 const std::string CARTESIAN_PATH_PLANNER_ID = "CartesianPath"; // MoveIt's computeCartesianPath
+const std::string PILZ_LIN_PLANNER_ID = "LIN";                 // Pilz industrial motion planner, straight line
 
 // Sampling box size centered at the tool
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
@@ -104,6 +105,7 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
         std::vector<std::string> ids = {"CCA_ROT"};
         ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
+        ids.push_back(PILZ_LIN_PLANNER_ID);
         return ids;
     }
     if (experiment == "gamma")
@@ -125,6 +127,11 @@ const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
 const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
+
+// Fraction of the velocity and acceleration limits, MoveIt's default. Only matters for Pilz, which times its path and puts
+// a waypoint every 0.1 s, so it sets the number of waypoints. It fails if a joint would exceed its limits.
+const double VELOCITY_SCALING = 0.1;
+const double ACCELERATION_SCALING = 0.1;
 
 // Parameters for computeCartesianPath
 const double CARTESIAN_PATH_EEF_STEP = 0.01;      // meters, MoveIt allows 3.5 times this in radians for rotation
@@ -290,8 +297,8 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
     req.planner_id = planner_id;
     req.num_planning_attempts = 1;
     req.allowed_planning_time = PLANNING_TIME;
-    req.max_velocity_scaling_factor = 1.0; // Unused without time parameterization
-    req.max_acceleration_scaling_factor = 1.0;
+    req.max_velocity_scaling_factor = VELOCITY_SCALING;
+    req.max_acceleration_scaling_factor = ACCELERATION_SCALING;
     moveit::core::robotStateToRobotStateMsg(planning_scene->getCurrentState(), req.start_state);
     req.goal_constraints.push_back(
         kinematic_constraints::constructGoalConstraints(EE_LINK, goal, POSITION_TOLERANCE, ORIENTATION_TOLERANCE));
@@ -863,13 +870,19 @@ int main(int argc, char **argv)
     auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
     planning_scene->setCurrentState(*start_state);
 
-    // MoveIt planning pipeline without request adapters, i.e. without time parameterization. Solutions are not checked
-    // inside the pipeline since all planners go through the same validation later.
+    // MoveIt planning pipelines without request adapters, i.e. without time parameterization. Solutions are not checked
+    // inside the pipelines since all planners go through the same validation later.
     auto moveit_node = createNodeWithSameParameters(node, "cca_approach_exp_moveit", true);
     auto pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
         move_group_ptr->getRobotModel(), moveit_node, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
-    pipeline->displayComputedMotionPlans(VISUALIZE);
-    pipeline->checkSolutionPaths(false);
+    auto pilz_pipeline = std::make_shared<planning_pipeline::PlanningPipeline>(
+        move_group_ptr->getRobotModel(), moveit_node, "pilz_industrial_motion_planner",
+        "pilz_industrial_motion_planner/CommandPlanner", std::vector<std::string>{});
+    for (const auto &p : {pipeline, pilz_pipeline})
+    {
+        p->displayComputedMotionPlans(VISUALIZE);
+        p->checkSolutionPaths(false);
+    }
     const auto display_publisher = moveit_node->create_publisher<moveit_msgs::msg::DisplayTrajectory>(
         planning_pipeline::PlanningPipeline::DISPLAY_PATH_TOPIC, 10); // For planners outside of the pipeline
 
@@ -975,7 +988,8 @@ int main(int argc, char **argv)
                 }
                 else
                 {
-                    planWithMoveIt(pipeline, planning_scene, planner_id, pose, metrics, robot_trajectory);
+                    planWithMoveIt(planner_id == PILZ_LIN_PLANNER_ID ? pilz_pipeline : pipeline, planning_scene,
+                                   planner_id, pose, metrics, robot_trajectory);
                 }
 
                 // Sleep for visualization when debugging

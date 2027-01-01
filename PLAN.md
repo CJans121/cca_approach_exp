@@ -45,7 +45,7 @@ decisions are in `CLAUDE.md`.
 - [x] 3. Start and goal sampling with the start criteria in `CLAUDE.md`, seeded and saved to a query file so every
       method and every rerun gets the same queries. Report how many samples each criterion rejects per robot.
 - [x] 4. Add `computeCartesianPath` to E1.
-- [ ] 5. Add Pilz LIN to E1.
+- [x] 5. Add Pilz LIN to E1.
 - [ ] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
 - [ ] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
 - [ ] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
@@ -286,7 +286,7 @@ Other changes:
 - `VISUALIZE = true` tested on Spot (start `carry` while the state publisher was at `ready`, 3 goals, RRTConnect and
   CCA): all paths and markers were published to the topics RViz shows, starting at the saved start. An invalid CCA path
   is shown only up to where the viz server rejects it. MoveIt paths have no time stamps now, so RViz needs a fixed
-  "State Display Time" (0.05 s in `spot_viz.rviz`), not a realtime factor such as `3x`. Not tested on Kinova.
+  "State Display Time" (0.05 s in `spot_viz.rviz`), not a realtime factor such as `3x`. Tested on Kinova in step 5.
 
 ### Experiment argument (2026-12-31)
 
@@ -315,3 +315,26 @@ Other changes:
   The threshold is relative to the mean step, so one somewhat larger step is enough. On Kinova `rand4` it rejects all 30
   paths because of the first step, which is at most 0.29 rad. Accepted paths have steps up to 0.17 rad. An absolute
   threshold (MoveIt's `JumpThreshold(revolute, prismatic)`) would separate the two cases better. Kept at 2.0 as decided.
+
+### Step 5 (2027-01-01)
+
+- `LIN` runs Pilz in the node through a second `PlanningPipeline` without request adapters, timed like the OMPL planners.
+  The launch files now also pass the joint limits and the Pilz Cartesian limits of the MoveIt configs.
+- Pilz times its path and puts a waypoint every 0.1 s, so its waypoint count is a result of the velocity limits and scaling,
+  not of the path. It also fails when a joint would exceed its velocity or acceleration limit, which depends on the
+  scaling too. Successes over all 150 queries per robot and median waypoint counts (range over starts):
+
+  | Scaling | Spot | Kinova |
+  |---|---|---|
+  | **0.1** (MoveIt's default, used) | 123, 348-404 waypoints | 120, 52-56 waypoints |
+  | 0.5 | 120, 72-82 | 71, 15-17 |
+  | 1.0 | 108, 38-44 | 27, 10-12 |
+
+- Spot's MoveIt config limits the tool to 0.075 m/s (Kinova's: 1 m/s), hence the many waypoints on Spot, and the longer
+  planning time (6 ms against 1.3 ms). Do not compare Pilz's waypoint counts between the robots.
+- Smoke test, 30 goals from each start: Spot ready 30, carry 29, rand1 22, rand2 22, rand3 20; Kinova rand1 30, rand2 21,
+  rand3 24, rand4 30, rand5 15. All complete paths pass the validation. One run per robot with all eight planners (3 goals)
+  also works.
+- `VISUALIZE = true` (1 goal, no star planners): paths of all planners are published on both robots. On Kinova, the CCA val-and-viz server
+  crashes if a request arrives before it has received joint states (null state in its callback). Start it a few seconds
+  before the node.
