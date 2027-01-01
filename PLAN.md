@@ -44,7 +44,7 @@ decisions are in `CLAUDE.md`.
       old code's output to confirm only the intended numbers changed.
 - [x] 3. Start and goal sampling with the start criteria in `CLAUDE.md`, seeded and saved to a query file so every
       method and every rerun gets the same queries. Report how many samples each criterion rejects per robot.
-- [ ] 4. Add `computeCartesianPath` to E1.
+- [x] 4. Add `computeCartesianPath` to E1.
 - [ ] 5. Add Pilz LIN to E1.
 - [ ] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
 - [ ] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
@@ -287,3 +287,31 @@ Other changes:
   CCA): all paths and markers were published to the topics RViz shows, starting at the saved start. An invalid CCA path
   is shown only up to where the viz server rejects it. MoveIt paths have no time stamps now, so RViz needs a fixed
   "State Display Time" (0.05 s in `spot_viz.rviz`), not a realtime factor such as `3x`. Not tested on Kinova.
+
+### Experiment argument (2026-12-31)
+
+- `experiment:=pose_goal` or `gamma` replaces `PLANNER_IDS` and `CCA_ABLATION`; `getPlannerIds` lists the planners of each.
+
+### Step 4 (2026-12-31)
+
+- `CartesianPath` calls MoveIt's `CartesianInterpolator::computeCartesianPath` in the node, like move_group's service does:
+  eef_step 0.01 m (MoveIt then allows 0.035 rad of rotation per step), relative jump threshold 2.0, collision check at
+  each waypoint. Only fraction 1.0 counts as success. No TF is needed.
+- Checked against move_group's `/compute_cartesian_path` service on 180 queries (3 starts per robot): the same goals
+  succeed in both.
+- Smoke test, 30 goals from each start: Spot ready 28, carry 28, rand1 22, rand2 15, rand3 6; Kinova rand1 30, rand2 20,
+  rand3 23, rand4 0, rand5 11. About 1 ms per plan. All complete paths pass the validation. Counts can change by one
+  between runs because the IK solver restarts randomly.
+- **The jump threshold causes nearly all failures, and some of them are not branch flips (to decide).** Without the check,
+  all but 3 of the 300 paths are complete. Of the paths that only the check rejects (one run, largest step of any one
+  joint):
+
+  | | Spot | Kinova |
+  |---|---|---|
+  | rejected only by the jump check | 49 | 66 |
+  | largest joint step above 0.5 rad (flip) | 26 | 27 |
+  | largest joint step below 0.2 rad | 21 | 22 |
+
+  The threshold is relative to the mean step, so one somewhat larger step is enough. On Kinova `rand4` it rejects all 30
+  paths because of the first step, which is at most 0.29 rad. Accepted paths have steps up to 0.17 rad. An absolute
+  threshold (MoveIt's `JumpThreshold(revolute, prismatic)`) would separate the two cases better. Kept at 2.0 as decided.

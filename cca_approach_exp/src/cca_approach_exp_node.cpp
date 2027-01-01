@@ -14,6 +14,7 @@
 #include <moveit/kinematic_constraints/utils.h>
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/planning_pipeline/planning_pipeline.h>
+#include <moveit/robot_state/cartesian_interpolator.h>
 #include <moveit/robot_state/conversions.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
 #include <moveit_visual_tools/moveit_visual_tools.h>
@@ -64,6 +65,7 @@ const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect
 // CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ, and then optionally an approach gamma, e.g.
 // CCA_ROT_PROJ_g10.0
 const std::string CCA_PROJECTION_SUFFIX = "_PROJ";
+const std::string CARTESIAN_PATH_PLANNER_ID = "CartesianPath"; // MoveIt's computeCartesianPath
 
 // Sampling box size centered at the tool
 const double BOX_X_MIN = -0.3, BOX_X_MAX = 0.3;
@@ -101,6 +103,7 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
     {
         std::vector<std::string> ids = {"CCA_ROT"};
         ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
+        ids.push_back(CARTESIAN_PATH_PLANNER_ID);
         return ids;
     }
     if (experiment == "gamma")
@@ -122,6 +125,10 @@ const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
 const double POSITION_TOLERANCE = 0.001;   // meters
 const double ORIENTATION_TOLERANCE = 0.01; // radians
 const double PLANNING_TIME = 5.0;          // seconds
+
+// Parameters for computeCartesianPath
+const double CARTESIAN_PATH_EEF_STEP = 0.01;      // meters, MoveIt allows 3.5 times this in radians for rotation
+const double CARTESIAN_PATH_JUMP_THRESHOLD = 2.0; // Largest joint step relative to the average one
 
 const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
@@ -301,6 +308,47 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
         res.trajectory_->unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
         res.trajectory_->getRobotTrajectoryMsg(robot_trajectory);
+    }
+}
+
+// Function to plan a straight end-effector path to a pose with MoveIt's computeCartesianPath in this process, the same way
+// move_group's Cartesian path service does. Only complete paths count as success. Fills in success, planning time and the
+// trajectory.
+void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                           const geometry_msgs::msg::Pose &pose, PlanningMetrics &metrics,
+                           moveit_msgs::msg::RobotTrajectory &robot_trajectory)
+{
+    moveit::core::RobotState state = planning_scene->getCurrentState();
+    const auto *joint_model_group = state.getJointModelGroup(PLANNING_GROUP);
+    Eigen::Isometry3d T_base_goal;
+    tf2::fromMsg(pose, T_base_goal);
+    const EigenSTL::vector_Isometry3d waypoints = {state.getGlobalLinkTransform(BASE_FRAME) * T_base_goal};
+    const auto is_valid = [&planning_scene](moveit::core::RobotState *robot_state,
+                                            const moveit::core::JointModelGroup *group, const double *joint_values) {
+        robot_state->setJointGroupPositions(group, joint_values);
+        robot_state->update();
+        return !planning_scene->isStateColliding(*robot_state, group->getName());
+    };
+
+    std::vector<moveit::core::RobotStatePtr> path;
+    const auto start_time = std::chrono::steady_clock::now();
+    const double fraction = moveit::core::CartesianInterpolator::computeCartesianPath(
+        &state, joint_model_group, path, state.getLinkModel(EE_LINK), waypoints, true,
+        moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP), moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD),
+        is_valid);
+    const auto end_time = std::chrono::steady_clock::now();
+
+    metrics.success_info.success = fraction >= 1.0 && !path.empty();
+    if (metrics.success_info.success)
+    {
+        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+        robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+        for (const auto &waypoint : path)
+        {
+            rt.addSuffixWayPoint(waypoint, 0.0);
+        }
+        rt.unwind(planning_scene->getCurrentState()); // Make continuous joints continuous along the path
+        rt.getRobotTrajectoryMsg(robot_trajectory);
     }
 }
 
@@ -822,6 +870,8 @@ int main(int argc, char **argv)
         move_group_ptr->getRobotModel(), moveit_node, "ompl", "ompl_interface/OMPLPlanner", std::vector<std::string>{});
     pipeline->displayComputedMotionPlans(VISUALIZE);
     pipeline->checkSolutionPaths(false);
+    const auto display_publisher = moveit_node->create_publisher<moveit_msgs::msg::DisplayTrajectory>(
+        planning_pipeline::PlanningPipeline::DISPLAY_PATH_TOPIC, 10); // For planners outside of the pipeline
 
     if (VISUALIZE)
     {
@@ -912,7 +962,21 @@ int main(int argc, char **argv)
             else // MoveIt planners
             {
                 // Call MoveIt planners here
-                planWithMoveIt(pipeline, planning_scene, planner_id, pose, metrics, robot_trajectory);
+                if (planner_id == CARTESIAN_PATH_PLANNER_ID)
+                {
+                    planWithCartesianPath(planning_scene, pose, metrics, robot_trajectory);
+                    if (VISUALIZE && metrics.success_info.success)
+                    {
+                        moveit_msgs::msg::DisplayTrajectory display;
+                        moveit::core::robotStateToRobotStateMsg(*start_state, display.trajectory_start);
+                        display.trajectory.push_back(robot_trajectory);
+                        display_publisher->publish(display);
+                    }
+                }
+                else
+                {
+                    planWithMoveIt(pipeline, planning_scene, planner_id, pose, metrics, robot_trajectory);
+                }
 
                 // Sleep for visualization when debugging
                 if (VISUALIZE && metrics.success_info.success)
