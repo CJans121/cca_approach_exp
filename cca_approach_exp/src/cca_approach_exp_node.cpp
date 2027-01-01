@@ -179,7 +179,8 @@ const motion_planning_exp_utils::AffordanceRanges AFFORDANCE_RANGES = {
 const int MAX_IK_SOLUTIONS = 10;       // Distinct ones per grasp to try the post-grasp motion from
 const int MAX_SAMPLES_PER_TASK = 5000;
 
-const int CCA_TRAJECTORY_DENSITY = 10;
+// Waypoints of CCA's approaches. About 1 cm of end-effector motion per step for the median approach, like computeCartesianPath.
+const int CCA_TRAJECTORY_DENSITY = 30;
 const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longest real task (15 to 30)
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
