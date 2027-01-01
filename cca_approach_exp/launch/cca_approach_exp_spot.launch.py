@@ -26,6 +26,12 @@ def generate_launch_description():
     moveit_config_builder.robot_description_semantic(mappings=xacro_args)
     moveit_config = moveit_config_builder.to_moveit_configs()
 
+    # spot_moveit_config has no RRT entry, in which case MoveIt silently plans with RRTConnect instead. Add one with the
+    # same settings as in the Kinova MoveIt config.
+    ompl_config = moveit_config.planning_pipelines['ompl']
+    ompl_config['planner_configs']['RRT'] = {'type': 'geometric::RRT', 'range': 0.0, 'goal_bias': 0.05}
+    ompl_config['arm']['planner_configs'].append('RRT')
+
     # Extract the CCA ros setup parameters for the robot
     cca_spot_ros_setup = os.path.join(
         get_package_share_directory('cca_spot'),
