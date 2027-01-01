@@ -277,7 +277,7 @@ TEST(ManipulabilityTests, SeparatesTranslationAndRotation)
 
 TEST(AffordanceSamplingTests, StaysInRanges)
 {
-  const AffordanceRanges ranges = {0.14, 0.84, 0.44, 0.66, 0.23, 0.45};
+  const AffordanceRanges ranges = {0.14, 0.84, 0.44, 0.66, 0.23, 0.45, 0.14, 1.5, 4.5, 0.001, 0.01};
   const Eigen::Vector3d grasp(0.3, -0.2, 0.5);
   std::mt19937 gen(1);
   Eigen::Vector3d mean_axis = Eigen::Vector3d::Zero();
@@ -288,16 +288,23 @@ TEST(AffordanceSamplingTests, StaysInRanges)
       const auto a = sampleAffordance(type, grasp, ranges, gen);
       mean_axis += a.axis / 3000.0;
       EXPECT_NEAR(a.axis.norm(), 1.0, 1e-12);
-      const double travel = type == "screw" ? a.pitch * a.displacement : a.displacement;
-      if (type != "rotation")
-      {
-        EXPECT_GE(travel, 0.23);
-        EXPECT_LE(travel, 0.45);
-      }
       if (type == "translation")
+      {
+        EXPECT_GE(a.displacement, 0.23);
+        EXPECT_LE(a.displacement, 0.45);
         continue;
+      }
       EXPECT_NEAR(a.axis.dot(grasp - a.location), 0.0, 1e-12); // Perpendicular, so this is the distance to the axis:
       const double radius = (grasp - a.location).norm();
+      if (type == "screw")
+      {
+        EXPECT_NEAR(radius, 0.14, 1e-9);
+        EXPECT_GE(a.displacement, 1.5);
+        EXPECT_LE(a.displacement, 4.5);
+        EXPECT_GE(2.0 * M_PI * a.pitch, 0.001 - 1e-12); // Travel per turn
+        EXPECT_LE(2.0 * M_PI * a.pitch, 0.01 + 1e-12);
+        continue;
+      }
       EXPECT_GE(radius, 0.14 - 1e-9);
       EXPECT_LE(radius, 0.84 + 1e-9);
       EXPECT_GE(radius * a.displacement, 0.44 - 1e-9);

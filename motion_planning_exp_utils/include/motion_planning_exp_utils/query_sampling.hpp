@@ -99,9 +99,12 @@ struct Affordance {
  * @brief Ranges that affordances are drawn from, in meters.
  */
 struct AffordanceRanges {
-  double radius_min, radius_max;         /**< Rotation and screw: distance of the axis from the grasp. */
-  double arc_length_min, arc_length_max; /**< Rotation and screw: radius times angle. */
-  double travel_min, travel_max;         /**< Translation and screw: distance along the axis. */
+  double radius_min, radius_max;           /**< Rotation: distance of the axis from the grasp. */
+  double arc_length_min, arc_length_max;   /**< Rotation: radius times angle. */
+  double travel_min, travel_max;           /**< Translation: distance along the axis. */
+  double screw_radius;                     /**< Screw: distance of the axis from the grasp. */
+  double screw_angle_min, screw_angle_max; /**< Screw: radians. */
+  double screw_lead_min, screw_lead_max;   /**< Screw: distance along the axis per turn. */
 };
 
 /**
@@ -225,7 +228,7 @@ StartCheck checkStart(const planning_scene::PlanningScene &scene, const moveit::
 
 /**
  * @brief Draws an affordance for a grasp position: the axis direction is uniform over the sphere, and the axis passes the
- * grasp at the drawn radius in a uniform direction. Angles are arc length over radius.
+ * grasp at the drawn radius in a uniform direction. Rotation angles are arc length over radius.
  */
 Affordance sampleAffordance(const std::string &type, const Eigen::Vector3d &grasp, const AffordanceRanges &ranges,
                             std::mt19937 &gen);

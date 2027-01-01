@@ -353,7 +353,7 @@ Other changes:
 
 - The query files now also hold 30 tasks per start, 10 each of rotation, translation and screw (the types take turns, and a
   rejected sample is redrawn with the same type). The E1 part of the files is unchanged, and sampling twice gives
-  identical files. Sampling takes about 11 minutes with both robots at once.
+  identical files. Sampling takes about 13 minutes with both robots at once.
 - **Ranges**, from the parameters of the real tasks in `cca_approach_demo` (radius is the distance of the grasp from the
   axis):
 
@@ -365,38 +365,41 @@ Other changes:
   | drawer closing, opening | 0.23 m, 0.45 m | | |
 
   Rotation: radius 0.14-0.84 m and arc length 0.44-0.66 m, both uniform; the angle is their ratio (30-270 deg). Drawing the
-  angle on its own would pair door radii with valve angles. Translation: 0.23-0.45 m. Screw: a rotation plus a travel along
-  the axis of 0.23-0.45 m, which sets the pitch; there is no real screw task. Axis direction uniform over the sphere.
+  angle on its own would pair door radii with valve angles. Translation: 0.23-0.45 m. Screw (no real task;
+  pitch and angle decided by Janak on 2027-01-01, replacing drawer travel along the axis): 1-10 mm per turn, nuts to coarse
+  lead screws, turned like the valve: 0.14 m radius, 90-270 deg (the lower end and the fixed radius are our choice). Axis direction uniform over the sphere.
 - **Filter:** the grasp has to meet the E1 goal criteria. Then the post-grasp motion is planned from up to 10 distinct valid IK
   solutions with LC-IK and with projection (inverse and transpose, 10000 iterations), and has to be complete and pass the
   common validator at least once.
-- **Post-grasp motion:** rigid grasp (`VirtualScrewOrder::NONE`, Algorithm 1 in the draft; the recorded door-closing requests
+- **Post-grasp motion** (confirmed by Janak)**:** rigid grasp (`VirtualScrewOrder::NONE`, Algorithm 1 in the draft; the recorded door-closing requests
   left the orientation free), 30 waypoints as for the valve.
 
 | | Spot rot. | Spot transl. | Spot screw | Kinova rot. | Kinova transl. | Kinova screw |
 |---|---|---|---|---|---|---|
-| samples | 598 | 390 | 1375 | 388 | 246 | 548 |
-| grasp: no IK solution found | 261 | 183 | 632 | 213 | 135 | 302 |
-| grasp: collision | 3 | 3 | 13 | 0 | 0 | 0 |
-| grasp: joint margin | 148 | 95 | 340 | 41 | 26 | 52 |
-| grasp: self-clearance | 4 | 3 | 21 | 0 | 0 | 0 |
-| grasp: translational manipulability | 10 | 5 | 29 | 0 | 0 | 3 |
-| grasp: rotational manipulability | 61 | 40 | 115 | 1 | 1 | 3 |
-| grasp passed | 142 | 84 | 327 | 132 | 83 | 190 |
-| post-grasp: no complete path | 69 | 25 | 212 | 76 | 32 | 131 |
-| post-grasp: joint limits | 21 | 8 | 58 | 6 | 1 | 9 |
-| post-grasp: collision | 2 | 1 | 7 | 0 | 0 | 0 |
+| samples | 828 | 421 | 2201 | 497 | 292 | 418 |
+| grasp: no IK solution found | 412 | 203 | 1108 | 291 | 152 | 243 |
+| grasp: collision | 4 | 3 | 23 | 0 | 0 | 0 |
+| grasp: joint margin | 180 | 94 | 504 | 52 | 42 | 44 |
+| grasp: self-clearance | 8 | 4 | 28 | 0 | 0 | 0 |
+| grasp: translational manipulability | 14 | 3 | 24 | 0 | 0 | 1 |
+| grasp: rotational manipulability | 38 | 35 | 182 | 1 | 0 | 1 |
+| grasp passed | 204 | 93 | 454 | 153 | 98 | 130 |
+| post-grasp: no complete path | 113 | 36 | 276 | 96 | 46 | 71 |
+| post-grasp: joint limits | 41 | 7 | 127 | 7 | 2 | 9 |
+| post-grasp: collision | 0 | 0 | 1 | 0 | 0 | 0 |
 | **kept** | **50** | **50** | **50** | **50** | **50** | **50** |
 
 A grasp can fail several criteria. Post-grasp failures are counted by the best result over IK solutions and solvers.
 
-- Kept angles: median 53 deg (Spot rotations, 34-217) and 68 deg (Kinova, 39-165), so valve-like tasks are a minority.
-- The filter barely favors a solver: of the 300 kept tasks, 1 is solved only by LC-IK and 4 only by projection (from the IK
+- Kept angles: rotations median 60 deg (Spot, 32-208) and 73 deg (Kinova, 31-234); screws 137 deg (91-256) and 162 deg
+  (91-263).
+- The filter barely favors a solver: of the 300 kept tasks, 1 is solved only by LC-IK and 2 only by projection (from the IK
   solutions tried).
-- In 148 of the 300 kept tasks, LC-IK succeeds from some of the tried IK solutions but not from others, so the configuration an
+- In 164 of the 300 kept tasks, LC-IK succeeds from some of the tried IK solutions but not from others, so the configuration an
   approach ends in matters.
-- Accepted post-grasp paths stay close to the affordance between waypoints: 0.1-0.2 mm median deviation with LC-IK and 1-2 mm
+- Measured on the first version of the tasks (longer screw travel): accepted post-grasp paths stay close to the affordance
+  between waypoints: 0.1-0.2 mm median deviation with LC-IK and 1-2 mm
   with projection (its 10% accuracy setting), at most 12 mm. A few screw paths have a joint step above 0.5 rad between
-  waypoints (at most 2.6 rad); the validator has no jump check.
+  waypoints (at most 2.6 rad); the validator has no jump check, and Janak decided not to add one.
 - KDL draws from the global `std::rand()` when it is stuck, so all goals are sampled before the tasks. Otherwise the tasks
   would change the E1 goals of later starts.

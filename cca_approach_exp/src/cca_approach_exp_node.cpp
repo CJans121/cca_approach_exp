@@ -158,8 +158,20 @@ const int MAX_SAMPLES_PER_GOAL = 100;
 //   cabinet opening 60 deg at 0.49 m radius, i.e. 0.51 m arc length
 //   valve turning  270 deg at 0.14 m radius, i.e. 0.66 m arc length
 //   drawer closing and opening 0.23 m and 0.45 m travel
-// Screws, which have no real task, combine an arc length with a travel along the axis.
-const motion_planning_exp_utils::AffordanceRanges AFFORDANCE_RANGES = {0.14, 0.84, 0.44, 0.66, 0.23, 0.45};
+// Screws, which have no real task, are turned like the valve, by 90 to 270 deg at its radius, and advance 1 to 10 mm per turn
+// (nuts to coarse lead screws).
+const motion_planning_exp_utils::AffordanceRanges AFFORDANCE_RANGES = {
+    .radius_min = 0.14,
+    .radius_max = 0.84,
+    .arc_length_min = 0.44,
+    .arc_length_max = 0.66,
+    .travel_min = 0.23,
+    .travel_max = 0.45,
+    .screw_radius = 0.14,
+    .screw_angle_min = M_PI / 2.0,
+    .screw_angle_max = 3.0 * M_PI / 2.0,
+    .screw_lead_min = 0.001,
+    .screw_lead_max = 0.01};
 const int NUM_TASKS = 30;              // Per start
 const int MAX_IK_SOLUTIONS = 10;       // Distinct ones per grasp to try the post-grasp motion from
 const int MAX_SAMPLES_PER_TASK = 5000;

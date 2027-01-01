@@ -309,12 +309,16 @@ Affordance sampleAffordance(const std::string &type, const Eigen::Vector3d &gras
   if (type != "rotation" && type != "screw")
     throw std::runtime_error("Unknown affordance type: " + type);
 
-  const double radius = uniform(ranges.radius_min, ranges.radius_max);
-  const double arc_length = uniform(ranges.arc_length_min, ranges.arc_length_max);
+  double radius;
+  if (type == "screw") {
+    radius = ranges.screw_radius;
+    affordance.displacement = uniform(ranges.screw_angle_min, ranges.screw_angle_max);
+    affordance.pitch = uniform(ranges.screw_lead_min, ranges.screw_lead_max) / (2.0 * M_PI);
+  } else {
+    radius = uniform(ranges.radius_min, ranges.radius_max);
+    affordance.displacement = uniform(ranges.arc_length_min, ranges.arc_length_max) / radius;
+  }
   affordance.location += radius * affordance.axis.cross(sampleDirection(gen)).normalized();
-  affordance.displacement = arc_length / radius;
-  if (type == "screw")
-    affordance.pitch = uniform(ranges.travel_min, ranges.travel_max) / affordance.displacement;
   return affordance;
 }
 
@@ -482,6 +486,9 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
   root["affordance_ranges"]["radius"] = toYaml(std::vector<double>{ranges.radius_min, ranges.radius_max});
   root["affordance_ranges"]["arc_length"] = toYaml(std::vector<double>{ranges.arc_length_min, ranges.arc_length_max});
   root["affordance_ranges"]["travel"] = toYaml(std::vector<double>{ranges.travel_min, ranges.travel_max});
+  root["affordance_ranges"]["screw_radius"] = ranges.screw_radius;
+  root["affordance_ranges"]["screw_angle"] = toYaml(std::vector<double>{ranges.screw_angle_min, ranges.screw_angle_max});
+  root["affordance_ranges"]["screw_lead"] = toYaml(std::vector<double>{ranges.screw_lead_min, ranges.screw_lead_max});
   root["joint_names"] = queries.joint_names;
   root["joint_names"].SetStyle(YAML::EmitterStyle::Flow);
   root["reference_state"] = queries.reference_state;
