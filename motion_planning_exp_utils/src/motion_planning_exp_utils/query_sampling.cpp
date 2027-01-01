@@ -1,7 +1,9 @@
 #include "motion_planning_exp_utils/query_sampling.hpp"
 #include <algorithm>
 #include <fstream>
+#include <future>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <yaml-cpp/yaml.h>
 
@@ -88,10 +90,152 @@ YAML::Node toYaml(const RejectionCounts &c, bool goals) {
   return n;
 }
 
+YAML::Node toYaml(const TaskCounts &c) {
+  YAML::Node n;
+  n["grasp"] = toYaml(c.grasp, true);
+  n["post_grasp_incomplete"] = c.post_grasp_incomplete;
+  n["post_grasp_joint_limits"] = c.post_grasp_joint_limits;
+  n["post_grasp_collision"] = c.post_grasp_collision;
+  n["passed"] = c.passed;
+  n.SetStyle(YAML::EmitterStyle::Flow);
+  return n;
+}
+
 YAML::Node toYaml(const std::vector<double> &values) {
   YAML::Node n(values);
   n.SetStyle(YAML::EmitterStyle::Flow);
   return n;
+}
+
+YAML::Node toYaml(const Eigen::Vector3d &v) { return toYaml(std::vector<double>{v.x(), v.y(), v.z()}); }
+
+YAML::Node toYaml(const GoalQuery &goal) {
+  const auto &p = goal.pose;
+  YAML::Node n;
+  n["pose"] = toYaml(std::vector<double>{p.position.x, p.position.y, p.position.z, p.orientation.x, p.orientation.y,
+                                         p.orientation.z, p.orientation.w}); // x y z qx qy qz qw
+  n["ik_solution"] = toYaml(goal.ik_solution);
+  return n;
+}
+
+GoalQuery goalFromYaml(const YAML::Node &n) {
+  const auto v = n["pose"].as<std::vector<double>>();
+  GoalQuery goal;
+  goal.pose.position.x = v.at(0);
+  goal.pose.position.y = v.at(1);
+  goal.pose.position.z = v.at(2);
+  goal.pose.orientation.x = v.at(3);
+  goal.pose.orientation.y = v.at(4);
+  goal.pose.orientation.z = v.at(5);
+  goal.pose.orientation.w = v.at(6);
+  goal.ik_solution = n["ik_solution"].as<std::vector<double>>();
+  return goal;
+}
+
+Eigen::Vector3d vectorFromYaml(const YAML::Node &n) {
+  const auto v = n.as<std::vector<double>>();
+  return {v.at(0), v.at(1), v.at(2)};
+}
+
+// Criteria met by at least one of the IK solutions of a goal
+void addCheck(const StartCheck &check, StartCheck &any) {
+  any.collision_free |= check.collision_free;
+  any.joint_margin_ok |= check.joint_margin_ok;
+  any.self_clearance_ok |= check.self_clearance_ok;
+  any.translational_manipulability_ok |= check.translational_manipulability_ok;
+  any.rotational_manipulability_ok |= check.rotational_manipulability_ok;
+}
+
+void countGoalRejection(const StartCheck &any, RejectionCounts &counts) {
+  counts.collision += !any.collision_free;
+  counts.joint_margin += !any.joint_margin_ok;
+  counts.self_clearance += !any.self_clearance_ok;
+  counts.translational_manipulability += !any.translational_manipulability_ok;
+  counts.rotational_manipulability += !any.rotational_manipulability_ok;
+}
+
+Eigen::Vector3d sampleDirection(std::mt19937 &gen) {
+  std::normal_distribution<> normal;
+  const double x = normal(gen), y = normal(gen), z = normal(gen);
+  return Eigen::Vector3d(x, y, z).normalized();
+}
+
+// Draws one grasp with an affordance and keeps it if the grasp meets the criteria of a pose goal and the post-grasp
+// motion succeeds from at least one valid IK solution with at least one solver
+std::optional<TaskQuery> sampleTask(const planning_scene::PlanningScene &scene,
+                                    const moveit::core::RobotState &start_state, const QuerySamplingInfo &info,
+                                    const StartCriteria &criteria, const std::vector<double> &start_joints,
+                                    const Eigen::Isometry3d &ee_transform, const std::string &type, std::mt19937 &gen,
+                                    TaskCounts &counts) {
+  const auto *group = start_state.getJointModelGroup(info.planning_group);
+  TaskQuery task;
+  ++counts.grasp.samples;
+  task.grasp.pose = sampleRandomPose(info.box, info.rpy_bounds, ee_transform, gen);
+  Eigen::Isometry3d T_grasp;
+  tf2::fromMsg(task.grasp.pose, T_grasp);
+  task.affordance = sampleAffordance(type, T_grasp.translation(), info.affordance_ranges, gen);
+
+  // Collect distinct valid IK solutions
+  std::vector<moveit::core::RobotState> solutions;
+  bool found_ik = false, passes = false;
+  StartCheck any;
+  for (int attempt = 0; attempt < info.ik_attempts; ++attempt) {
+    if (passes && static_cast<int>(solutions.size()) >= info.max_ik_solutions)
+      break;
+    std::vector<double> q;
+    const auto ik_seed = attempt == 0 ? start_joints : sampleRandomConfiguration(group, gen);
+    if (!solveIk(start_state, group, info.base_frame, info.ee_link, T_grasp, ik_seed, q))
+      continue;
+    found_ik = true;
+    const auto state = withGroupPositions(start_state, group, q);
+    const bool duplicate = std::any_of(solutions.begin(), solutions.end(), [&](const auto &other) {
+      const auto &joints = group->getActiveJointModels();
+      return std::all_of(joints.begin(), joints.end(),
+                         [&](const auto *joint) { return state.distance(other, joint) < 0.1; }); // radians
+    });
+    if (duplicate)
+      continue;
+    const auto check = checkStart(scene, state, info.planning_group, info.ee_link, criteria);
+    addCheck(check, any);
+    if (!check.collision_free || !state.satisfiesBounds(group))
+      continue;
+    const bool first_to_pass = check.passes() && !passes;
+    if (first_to_pass) {
+      passes = true;
+      task.grasp.ik_solution = q;
+    }
+    if (first_to_pass || static_cast<int>(solutions.size()) < info.max_ik_solutions)
+      solutions.push_back(state);
+  }
+  if (!found_ik) {
+    ++counts.grasp.no_ik;
+    return std::nullopt;
+  }
+  if (!passes) {
+    countGoalRejection(any, counts.grasp);
+    return std::nullopt;
+  }
+  ++counts.grasp.passed;
+
+  // Affordance filter
+  std::vector<std::future<std::vector<PostGraspResult>>> futures;
+  for (const auto &state : solutions)
+    futures.push_back(std::async(std::launch::async, info.check_post_grasp, std::cref(state), std::cref(task.affordance)));
+  task.ik_solutions = static_cast<int>(solutions.size());
+  task.nof_successful.assign(info.post_grasp_solvers.size(), 0);
+  PostGraspResult best = PostGraspResult::INCOMPLETE;
+  for (auto &future : futures) {
+    const auto results = future.get();
+    for (size_t i = 0; i < results.size(); ++i) {
+      task.nof_successful.at(i) += results[i] == PostGraspResult::SUCCESS;
+      best = std::max(best, results[i]);
+    }
+  }
+  counts.post_grasp_incomplete += best == PostGraspResult::INCOMPLETE;
+  counts.post_grasp_joint_limits += best == PostGraspResult::JOINT_LIMITS;
+  counts.post_grasp_collision += best == PostGraspResult::COLLISION;
+  counts.passed += best == PostGraspResult::SUCCESS;
+  return best == PostGraspResult::SUCCESS ? std::make_optional(task) : std::nullopt;
 }
 
 } // namespace
@@ -151,6 +295,29 @@ StartCheck checkStart(const planning_scene::PlanningScene &scene, const moveit::
   return check;
 }
 
+Affordance sampleAffordance(const std::string &type, const Eigen::Vector3d &grasp, const AffordanceRanges &ranges,
+                            std::mt19937 &gen) {
+  const auto uniform = [&gen](double min, double max) { return std::uniform_real_distribution<>(min, max)(gen); };
+  Affordance affordance;
+  affordance.type = type;
+  affordance.axis = sampleDirection(gen);
+  affordance.location = grasp; // Does not matter for translations
+  if (type == "translation") {
+    affordance.displacement = uniform(ranges.travel_min, ranges.travel_max);
+    return affordance;
+  }
+  if (type != "rotation" && type != "screw")
+    throw std::runtime_error("Unknown affordance type: " + type);
+
+  const double radius = uniform(ranges.radius_min, ranges.radius_max);
+  const double arc_length = uniform(ranges.arc_length_min, ranges.arc_length_max);
+  affordance.location += radius * affordance.axis.cross(sampleDirection(gen)).normalized();
+  affordance.displacement = arc_length / radius;
+  if (type == "screw")
+    affordance.pitch = uniform(ranges.travel_min, ranges.travel_max) / affordance.displacement;
+  return affordance;
+}
+
 QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit::core::RobotState &reference_state,
                        const QuerySamplingInfo &info) {
   const auto logger = rclcpp::get_logger("query_sampling");
@@ -187,6 +354,9 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   queries.criteria = info.criteria;
   queries.criteria.translational_manipulability = percentile(translational, info.manipulability_percentile);
   queries.criteria.rotational_manipulability = percentile(rotational, info.manipulability_percentile);
+
+  queries.affordance_ranges = info.affordance_ranges;
+  queries.post_grasp_solvers = info.post_grasp_solvers;
 
   // Nominal starts that meet the criteria come first
   for (const auto &[name, q] : info.nominal_starts) {
@@ -252,11 +422,7 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
         found_ik = true;
         const auto check = checkStart(scene, withGroupPositions(start_state, group, goal.ik_solution),
                                       info.planning_group, info.ee_link, queries.criteria);
-        any.collision_free |= check.collision_free;
-        any.joint_margin_ok |= check.joint_margin_ok;
-        any.self_clearance_ok |= check.self_clearance_ok;
-        any.translational_manipulability_ok |= check.translational_manipulability_ok;
-        any.rotational_manipulability_ok |= check.rotational_manipulability_ok;
+        addCheck(check, any);
         passes = check.passes();
       }
 
@@ -266,14 +432,35 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
       } else if (!found_ik) {
         ++counts.no_ik;
       } else {
-        counts.collision += !any.collision_free;
-        counts.joint_margin += !any.joint_margin_ok;
-        counts.self_clearance += !any.self_clearance_ok;
-        counts.translational_manipulability += !any.translational_manipulability_ok;
-        counts.rotational_manipulability += !any.rotational_manipulability_ok;
+        countGoalRejection(any, counts);
       }
     }
     RCLCPP_INFO(logger, "Start %s: %d goals from %d samples", start.name.c_str(), counts.passed, counts.samples);
+  }
+
+  // Tasks. After the goals of all starts, because KDL draws from the global std::rand() when it is stuck, so that goals would
+  // otherwise depend on the tasks before them.
+  for (size_t s = 0; s < queries.starts.size() && info.num_tasks > 0; ++s) {
+    auto &start = queries.starts[s];
+    const auto start_state = withGroupPositions(reference_state, group, start.joints);
+    const Eigen::Isometry3d ee_transform = start_state.getGlobalLinkTransform(info.base_frame).inverse() *
+                                           start_state.getGlobalLinkTransform(info.ee_link);
+    std::seed_seq task_seed{info.seed, static_cast<unsigned int>(s + 1), 1u};
+    std::mt19937 task_gen(task_seed);
+    const std::vector<std::string> types = {"rotation", "translation", "screw"};
+    for (int t = 0; t < info.num_tasks; ++t) {
+      const auto &type = types[t % types.size()];
+      std::optional<TaskQuery> task;
+      for (int i = 0; i < info.max_samples_per_task && !task; ++i)
+        task = sampleTask(scene, start_state, info, queries.criteria, start.joints, ee_transform, type, task_gen,
+                          start.task_counts[type]);
+      if (!task)
+        throw std::runtime_error("No feasible " + type + " found around start " + start.name);
+      start.tasks.push_back(*task);
+    }
+    for (const auto &[type, c] : start.task_counts)
+      RCLCPP_INFO(logger, "Start %s: %d %s tasks from %d samples", start.name.c_str(), c.passed, type.c_str(),
+                  c.grasp.samples);
   }
   return queries;
 }
@@ -291,6 +478,10 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
   root["criteria"]["rotational_manipulability"] = queries.criteria.rotational_manipulability;
   for (const auto &[link1, link2] : queries.criteria.self_clearance_ignored_pairs)
     root["criteria"]["self_clearance_ignored_pairs"].push_back(std::vector<std::string>{link1, link2});
+  const auto &ranges = queries.affordance_ranges;
+  root["affordance_ranges"]["radius"] = toYaml(std::vector<double>{ranges.radius_min, ranges.radius_max});
+  root["affordance_ranges"]["arc_length"] = toYaml(std::vector<double>{ranges.arc_length_min, ranges.arc_length_max});
+  root["affordance_ranges"]["travel"] = toYaml(std::vector<double>{ranges.travel_min, ranges.travel_max});
   root["joint_names"] = queries.joint_names;
   root["joint_names"].SetStyle(YAML::EmitterStyle::Flow);
   root["reference_state"] = queries.reference_state;
@@ -304,13 +495,23 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
     s["translational_manipulability"] = start.check.manipulability.translational;
     s["rotational_manipulability"] = start.check.manipulability.rotational;
     s["rejected_goal_samples"] = toYaml(start.goal_counts, true);
-    for (const auto &goal : start.goals) {
-      const auto &p = goal.pose;
-      YAML::Node g;
-      g["pose"] = toYaml(std::vector<double>{p.position.x, p.position.y, p.position.z, p.orientation.x, p.orientation.y,
-                                             p.orientation.z, p.orientation.w}); // x y z qx qy qz qw
-      g["ik_solution"] = toYaml(goal.ik_solution);
-      s["goals"].push_back(g);
+    for (const auto &goal : start.goals)
+      s["goals"].push_back(toYaml(goal));
+    for (const auto &[type, counts] : start.task_counts)
+      s["rejected_task_samples"][type] = toYaml(counts);
+    for (const auto &task : start.tasks) {
+      YAML::Node t;
+      t["grasp"] = toYaml(task.grasp);
+      const auto &a = task.affordance;
+      t["affordance"]["type"] = a.type;
+      t["affordance"]["axis"] = toYaml(a.axis);
+      t["affordance"]["location"] = toYaml(a.location);
+      t["affordance"]["pitch"] = a.pitch;
+      t["affordance"]["displacement"] = a.displacement;
+      t["ik_solutions"] = task.ik_solutions;
+      for (size_t i = 0; i < task.nof_successful.size(); ++i)
+        t["successful_post_grasps"][queries.post_grasp_solvers.at(i)] = task.nof_successful[i];
+      s["tasks"].push_back(t);
     }
     root["starts"].push_back(s);
   }
@@ -345,18 +546,17 @@ QuerySet readQueries(const std::string &path) {
     StartQuery start;
     start.name = s["name"].as<std::string>();
     start.joints = s["joints"].as<std::vector<double>>();
-    for (const auto &g : s["goals"]) {
-      const auto v = g["pose"].as<std::vector<double>>();
-      GoalQuery goal;
-      goal.pose.position.x = v.at(0);
-      goal.pose.position.y = v.at(1);
-      goal.pose.position.z = v.at(2);
-      goal.pose.orientation.x = v.at(3);
-      goal.pose.orientation.y = v.at(4);
-      goal.pose.orientation.z = v.at(5);
-      goal.pose.orientation.w = v.at(6);
-      goal.ik_solution = g["ik_solution"].as<std::vector<double>>();
-      start.goals.push_back(goal);
+    for (const auto &g : s["goals"])
+      start.goals.push_back(goalFromYaml(g));
+    for (const auto &t : s["tasks"]) {
+      TaskQuery task;
+      task.grasp = goalFromYaml(t["grasp"]);
+      task.affordance.type = t["affordance"]["type"].as<std::string>();
+      task.affordance.axis = vectorFromYaml(t["affordance"]["axis"]);
+      task.affordance.location = vectorFromYaml(t["affordance"]["location"]);
+      task.affordance.pitch = t["affordance"]["pitch"].as<double>();
+      task.affordance.displacement = t["affordance"]["displacement"].as<double>();
+      start.tasks.push_back(task);
     }
     queries.starts.push_back(start);
   }

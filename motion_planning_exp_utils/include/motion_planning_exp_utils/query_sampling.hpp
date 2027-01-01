@@ -3,11 +3,13 @@
 
 /**
  * @file query_sampling.hpp
- * @brief Seeded sampling of start configurations and pose goals, and the query file that stores them so that every
- * method and every rerun gets the same queries. No planner is involved in the selection.
+ * @brief Seeded sampling of start configurations, pose goals and affordative tasks, and the query file that stores them
+ * so that every method and every rerun gets the same queries. No planner is involved in selecting starts and goals. Tasks
+ * are kept if any of the given post-grasp solvers can do them.
  */
 
 #include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
+#include <functional>
 #include <map>
 #include <random>
 #include <string>
@@ -83,7 +85,61 @@ struct GoalQuery {
 };
 
 /**
- * @brief A start configuration of the planning group and its goals.
+ * @brief Motion of a grasped object along a screw axis, in the base frame.
+ */
+struct Affordance {
+  std::string type;         /**< "rotation", "translation" or "screw". */
+  Eigen::Vector3d axis;     /**< Unit vector. */
+  Eigen::Vector3d location; /**< A point on the axis. */
+  double pitch = 0.0;       /**< Meters per radian, only for screws. */
+  double displacement = 0.0; /**< Task displacement after the grasp: meters for translations, otherwise radians. */
+};
+
+/**
+ * @brief Ranges that affordances are drawn from, in meters.
+ */
+struct AffordanceRanges {
+  double radius_min, radius_max;         /**< Rotation and screw: distance of the axis from the grasp. */
+  double arc_length_min, arc_length_max; /**< Rotation and screw: radius times angle. */
+  double travel_min, travel_max;         /**< Translation and screw: distance along the axis. */
+};
+
+/**
+ * @brief How far a post-grasp motion got, in this order.
+ */
+enum class PostGraspResult { INCOMPLETE, JOINT_LIMITS, COLLISION, SUCCESS };
+
+/**
+ * @brief Plans and validates the post-grasp motion of an affordance from a configuration at the grasp, with every
+ * solver. Returns one result per solver. Called from several threads at once.
+ */
+using PostGraspCheck =
+    std::function<std::vector<PostGraspResult>(const moveit::core::RobotState &grasp_state, const Affordance &affordance)>;
+
+/**
+ * @brief An affordative task: grasp at the affordance reference (theta_grasp = 0), then move along the affordance.
+ */
+struct TaskQuery {
+  GoalQuery grasp;
+  Affordance affordance;
+  int ik_solutions = 0;            /**< Distinct valid IK solutions at the grasp that the filter tried. */
+  std::vector<int> nof_successful; /**< Per solver, from how many of them the post-grasp motion succeeds. */
+};
+
+/**
+ * @brief How many task samples were rejected, and why.
+ */
+struct TaskCounts {
+  RejectionCounts grasp; /**< The grasp has to meet the same criteria as a pose goal. */
+  // Grasps that passed, but no IK solution and solver gives a valid post-grasp motion. Counted by the best result.
+  int post_grasp_incomplete = 0;
+  int post_grasp_joint_limits = 0;
+  int post_grasp_collision = 0;
+  int passed = 0;
+};
+
+/**
+ * @brief A start configuration of the planning group, its goals and its tasks.
  */
 struct StartQuery {
   std::string name;
@@ -91,6 +147,8 @@ struct StartQuery {
   StartCheck check;
   RejectionCounts goal_counts;
   std::vector<GoalQuery> goals;
+  std::map<std::string, TaskCounts> task_counts; /**< By affordance type. */
+  std::vector<TaskQuery> tasks;
 };
 
 /**
@@ -106,6 +164,8 @@ struct QuerySet {
   std::vector<std::string> joint_names;          /**< Order of the group's joint values. */
   std::map<std::string, double> reference_state; /**< All variables of the robot, e.g. legs and gripper. */
   RejectionCounts start_counts;
+  AffordanceRanges affordance_ranges{};
+  std::vector<std::string> post_grasp_solvers; /**< Order of TaskQuery::nof_successful. */
   std::vector<StartQuery> starts;
 };
 
@@ -129,6 +189,12 @@ struct QuerySamplingInfo {
   RpyBounds rpy_bounds;
   int ik_attempts;           /**< IK seeds tried per goal before rejecting it. */
   int max_samples_per_goal;  /**< Gives up with an exception after this many samples per requested goal. */
+  int num_tasks;             /**< Per start, the affordance types take turns. */
+  AffordanceRanges affordance_ranges;
+  std::vector<std::string> post_grasp_solvers;
+  PostGraspCheck check_post_grasp;
+  int max_ik_solutions;      /**< Distinct IK solutions per grasp that the post-grasp motion is tried from. */
+  int max_samples_per_task;  /**< Gives up with an exception after this many samples per requested task. */
 };
 
 /**
@@ -158,7 +224,14 @@ StartCheck checkStart(const planning_scene::PlanningScene &scene, const moveit::
                       const std::string &group, const std::string &link_name, const StartCriteria &criteria);
 
 /**
- * @brief Samples starts and goals. Gives the same result for the same seed.
+ * @brief Draws an affordance for a grasp position: the axis direction is uniform over the sphere, and the axis passes the
+ * grasp at the drawn radius in a uniform direction. Angles are arc length over radius.
+ */
+Affordance sampleAffordance(const std::string &type, const Eigen::Vector3d &grasp, const AffordanceRanges &ranges,
+                            std::mt19937 &gen);
+
+/**
+ * @brief Samples starts, goals and tasks. Gives the same result for the same seed.
  *
  * @param reference_state State that provides the joints outside of the group.
  */

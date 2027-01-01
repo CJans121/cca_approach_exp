@@ -215,6 +215,10 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   goal.pose.orientation.w = 1.0;
   goal.ik_solution = {0.1, 0.2};
   start.goals = {goal};
+  TaskQuery task;
+  task.grasp = start.goals.at(0);
+  task.affordance = {"screw", Eigen::Vector3d::UnitY(), Eigen::Vector3d(0.1, 1.0 / 3.0, -2.0), 1.0 / 9.0, 1.0 / 11.0};
+  start.tasks = {task};
   queries.starts = {start};
 
   const std::string path = (std::filesystem::temp_directory_path() / "query_file_round_trip_test.yaml").string();
@@ -227,6 +231,15 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   EXPECT_EQ(read.criteria.translational_manipulability, 1.0 / 3.0); // Exact, so that reruns use the same numbers
   EXPECT_EQ(read.criteria.rotational_manipulability, 1.0 / 7.0);
   EXPECT_EQ(read.criteria.self_clearance_ignored_pairs, queries.criteria.self_clearance_ignored_pairs);
+  ASSERT_EQ(read.starts.at(0).tasks.size(), 1u);
+  const auto &read_task = read.starts[0].tasks[0];
+  EXPECT_EQ(read_task.grasp.pose, task.grasp.pose);
+  EXPECT_EQ(read_task.grasp.ik_solution, task.grasp.ik_solution);
+  EXPECT_EQ(read_task.affordance.type, "screw");
+  EXPECT_EQ(read_task.affordance.axis, task.affordance.axis);
+  EXPECT_EQ(read_task.affordance.location, task.affordance.location);
+  EXPECT_EQ(read_task.affordance.pitch, 1.0 / 9.0);
+  EXPECT_EQ(read_task.affordance.displacement, 1.0 / 11.0);
   ASSERT_EQ(read.starts.size(), 1u);
   EXPECT_EQ(read.starts[0].joints, start.joints);
   ASSERT_EQ(read.starts[0].goals.size(), 1u);
@@ -260,6 +273,39 @@ TEST(ManipulabilityTests, SeparatesTranslationAndRotation)
   const auto m = computeManipulability(state, model->getJointModelGroup("g"), "l6");
   EXPECT_NEAR(m.translational, 1.0, 1e-9);
   EXPECT_NEAR(m.rotational, std::cos(1.0), 1e-9); // Singular at 90 deg, where the axes of j4 and j6 align
+}
+
+TEST(AffordanceSamplingTests, StaysInRanges)
+{
+  const AffordanceRanges ranges = {0.14, 0.84, 0.44, 0.66, 0.23, 0.45};
+  const Eigen::Vector3d grasp(0.3, -0.2, 0.5);
+  std::mt19937 gen(1);
+  Eigen::Vector3d mean_axis = Eigen::Vector3d::Zero();
+  for (int i = 0; i < 1000; ++i)
+  {
+    for (const std::string type : {"rotation", "translation", "screw"})
+    {
+      const auto a = sampleAffordance(type, grasp, ranges, gen);
+      mean_axis += a.axis / 3000.0;
+      EXPECT_NEAR(a.axis.norm(), 1.0, 1e-12);
+      const double travel = type == "screw" ? a.pitch * a.displacement : a.displacement;
+      if (type != "rotation")
+      {
+        EXPECT_GE(travel, 0.23);
+        EXPECT_LE(travel, 0.45);
+      }
+      if (type == "translation")
+        continue;
+      EXPECT_NEAR(a.axis.dot(grasp - a.location), 0.0, 1e-12); // Perpendicular, so this is the distance to the axis:
+      const double radius = (grasp - a.location).norm();
+      EXPECT_GE(radius, 0.14 - 1e-9);
+      EXPECT_LE(radius, 0.84 + 1e-9);
+      EXPECT_GE(radius * a.displacement, 0.44 - 1e-9);
+      EXPECT_LE(radius * a.displacement, 0.66 + 1e-9);
+    }
+  }
+  EXPECT_LT(mean_axis.norm(), 0.05); // No preferred direction
+  EXPECT_THROW(sampleAffordance("other", grasp, ranges, gen), std::runtime_error);
 }
 
 // Function not unit-tested here are verified using other approaches

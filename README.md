@@ -104,9 +104,9 @@ Finally, launch the node that performs sampled task planning through the Move Gr
 ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 ```
 
-# 🎯 Starts and Goals
+# 🎯 Starts, Goals and Tasks
 
-The starts and goals of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
+The starts, goals and affordative tasks of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
 methods and reruns get the same ones. Each run uses one start; the joint states published by the robot are not used.
 Results go to
 `/tmp/planner_metrics_<experiment>_<robot>_<start>.csv`.
@@ -120,9 +120,13 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
   `computeCartesianPath` (`CartesianPath` in the results) and Pilz LIN (`LIN`).
 - `gamma`: CCA with LC-IK and with projection, each at seven gammas.
 
-To sample a new query file (seed, criteria and nominal postures are set at the top of `cca_approach_exp_node.cpp`),
+A task is a grasp pose and an affordance (rotation, translation or screw) to move along after the grasp, for the
+full-sequence experiment (not implemented yet). Tasks are kept only if the post-grasp motion succeeds from at least one IK
+solution at the grasp, with LC-IK or with projection.
+
+To sample a new query file (seed, criteria, affordance ranges and nominal postures are set at the top of `cca_approach_exp_node.cpp`),
 start the robot's state publisher and move group as above and run the following. The published state provides the joints
-outside of the arm. Launch files use the installed copy, so rebuild after replacing the one in `queries/`.
+outside of the arm. This takes several minutes, mostly for the tasks. Launch files use the installed copy, so rebuild after replacing the one in `queries/`.
 
 ```bash
 ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/queries_spot.yaml
@@ -134,4 +138,4 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/que
   The inverse kinematics solver settings (solver type, tolerances, etc.) are specified in the `kinematics.yaml` file within the MoveIt config package.
 - **Running Trials:**  
   When running long trials, set VISUALIZATION to `false` in the `cca_approach_exp_node.cpp` to disable RViz visualization for improved performance. Also launch the CCA validation and visualization server with `launch_rviz:=false` to avoid opening RViz.
-- **Start Configurations:** See *Starts and Goals*.
+- **Start Configurations:** See *Starts, Goals and Tasks*.

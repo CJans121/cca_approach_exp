@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <future>
 #include <iomanip>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
 #include <motion_planning_exp_utils/query_sampling.hpp>
@@ -152,7 +153,19 @@ const int NUM_RANDOM_CONFIGS = 10000;                  // Collision-free ones to
 const int IK_ATTEMPTS = 100;                           // IK seeds per goal
 const int MAX_SAMPLES_PER_GOAL = 100;
 
+// Sampling of affordative tasks. The ranges span the real tasks in the paper, measured at the grasp:
+//   door closing    30 deg at 0.84 m radius, i.e. 0.44 m arc length
+//   cabinet opening 60 deg at 0.49 m radius, i.e. 0.51 m arc length
+//   valve turning  270 deg at 0.14 m radius, i.e. 0.66 m arc length
+//   drawer closing and opening 0.23 m and 0.45 m travel
+// Screws, which have no real task, combine an arc length with a travel along the axis.
+const motion_planning_exp_utils::AffordanceRanges AFFORDANCE_RANGES = {0.14, 0.84, 0.44, 0.66, 0.23, 0.45};
+const int NUM_TASKS = 30;              // Per start
+const int MAX_IK_SOLUTIONS = 10;       // Distinct ones per grasp to try the post-grasp motion from
+const int MAX_SAMPLES_PER_TASK = 5000;
+
 const int CCA_TRAJECTORY_DENSITY = 10;
+const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longest real task (15 to 30)
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
@@ -732,6 +745,73 @@ cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id
 }
 
 // Main
+// Function to turn a CCA request into the post-grasp motion of an affordance, starting at the grasp. The grasp is rigid, i.e.
+// the end effector moves with the object.
+void setPostGraspTask(const motion_planning_exp_utils::Affordance &affordance, cca_ros::PlanningRequest &cca_req)
+{
+    cc_affordance_planner::TaskDescription task(cc_affordance_planner::PlanningType::AFFORDANCE);
+    task.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
+    task.trajectory_density = CCA_POST_GRASP_TRAJECTORY_DENSITY;
+    task.affordance_info.axis = affordance.axis;
+    task.affordance_info.location = affordance.location;
+    task.goal.affordance = affordance.displacement;
+    if (affordance.type == "rotation")
+    {
+        task.affordance_info.type = affordance_util::ScrewType::ROTATION;
+    }
+    else if (affordance.type == "translation")
+    {
+        task.affordance_info.type = affordance_util::ScrewType::TRANSLATION;
+    }
+    else if (affordance.type == "screw")
+    {
+        task.affordance_info.type = affordance_util::ScrewType::SCREW;
+        task.affordance_info.pitch = affordance.pitch;
+    }
+    else
+    {
+        throw std::runtime_error("Unknown affordance type: " + affordance.type);
+    }
+    cca_req.task_description = task;
+}
+
+// Function to plan and validate the post-grasp motion for the affordance filter, with LC-IK and with projection
+std::vector<motion_planning_exp_utils::PostGraspResult> checkPostGrasp(
+    const affordance_util::RobotConfig &robot_config, const planning_scene::PlanningSceneConstPtr &planning_scene,
+    const moveit::core::RobotState &grasp_state, const motion_planning_exp_utils::Affordance &affordance)
+{
+    using motion_planning_exp_utils::PostGraspResult;
+    const auto check = [&](const std::string &planner_id, cc_affordance_planner::UpdateMethod update_method) {
+        cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+        setPostGraspTask(affordance, cca_req);
+        cca_req.planner_config.update_method = update_method;
+        PlanningMetrics metrics;
+        moveit_msgs::msg::RobotTrajectory trajectory;
+        planWithCca(robot_config, grasp_state, cca_req, metrics, trajectory);
+        if (!metrics.success_info.success)
+            return PostGraspResult::INCOMPLETE;
+
+        robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+        rt.setRobotTrajectoryMsg(grasp_state, trajectory);
+        if (motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
+            return PostGraspResult::SUCCESS;
+        for (size_t i = 0; i < rt.getWayPointCount(); ++i)
+        {
+            if (!rt.getWayPoint(i).satisfiesBounds(rt.getGroup()))
+                return PostGraspResult::JOINT_LIMITS;
+        }
+        return PostGraspResult::COLLISION;
+    };
+
+    // UpdateMethod::BEST returns whichever of inverse and transpose completes a path first, which can differ between runs.
+    // Checking the paths of both gives a repeatable result.
+    using cc_affordance_planner::UpdateMethod;
+    const std::string projection_id = "CCA_ROT" + CCA_PROJECTION_SUFFIX;
+    auto transpose = std::async(std::launch::async, check, projection_id, UpdateMethod::TRANSPOSE);
+    const PostGraspResult inverse = check(projection_id, UpdateMethod::INVERSE);
+    return {check("CCA_ROT", UpdateMethod::INVERSE), std::max(inverse, transpose.get())};
+}
+
 int main(int argc, char **argv)
 {
     rclcpp::init(argc, argv);
@@ -807,7 +887,14 @@ int main(int argc, char **argv)
     move_group_ptr->setGoalOrientationTolerance(move_group_config.orientation_tolerance);
     RCLCPP_INFO(node->get_logger(), "Set move group params");
 
-    // Sample starts and goals
+    // Robot model used by CCA
+    const affordance_util::RobotConfig cca_robot_config =
+        cca_ros::CcaRos::get_planning_group_info_map(
+            createNodeWithSameParameters(node, "cca_approach_exp_cca", false).get())
+            .at(PLANNING_GROUP)
+            .robot_config;
+
+    // Sample starts, goals and tasks
     if (!sample_to.empty())
     {
         // The current state provides the joints outside of the planning group, e.g. the legs
@@ -835,9 +922,18 @@ int main(int argc, char **argv)
         sampling_info.ik_attempts = IK_ATTEMPTS;
         sampling_info.max_samples_per_goal = MAX_SAMPLES_PER_GOAL;
 
-        const planning_scene::PlanningScene scene(move_group_ptr->getRobotModel());
+        const auto scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
+        sampling_info.num_tasks = NUM_TASKS;
+        sampling_info.affordance_ranges = AFFORDANCE_RANGES;
+        sampling_info.post_grasp_solvers = {"loop_closure", "projection"};
+        sampling_info.check_post_grasp = [&](const moveit::core::RobotState &grasp_state,
+                                             const motion_planning_exp_utils::Affordance &affordance) {
+            return checkPostGrasp(cca_robot_config, scene, grasp_state, affordance);
+        };
+        sampling_info.max_ik_solutions = MAX_IK_SOLUTIONS;
+        sampling_info.max_samples_per_task = MAX_SAMPLES_PER_TASK;
         motion_planning_exp_utils::writeQueries(
-            motion_planning_exp_utils::sampleQueries(scene, *reference_state, sampling_info), sample_to);
+            motion_planning_exp_utils::sampleQueries(*scene, *reference_state, sampling_info), sample_to);
         RCLCPP_INFO(node->get_logger(), "Done. Wrote queries to %s", sample_to.c_str());
         rclcpp::shutdown();
         return 0;
@@ -896,13 +992,6 @@ int main(int argc, char **argv)
         rclcpp::sleep_for(std::chrono::seconds(
             static_cast<int>(BOX_VISUALIZATION_TIME_SECS))); // sleep for to show the box for a little bit
     }
-
-    // Robot model used by CCA
-    const affordance_util::RobotConfig cca_robot_config =
-        cca_ros::CcaRos::get_planning_group_info_map(
-            createNodeWithSameParameters(node, "cca_approach_exp_cca", false).get())
-            .at(PLANNING_GROUP)
-            .robot_config;
 
     // Open CSV file and write start state and header
     std::ofstream csv(csv_path);
