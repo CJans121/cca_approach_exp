@@ -1,0 +1,104 @@
+--- a/cca_approach_exp/src/cca_approach_exp_node.cpp
++++ b/cca_approach_exp/src/cca_approach_exp_node.cpp
+@@ -48,7 +48,7 @@
+ const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {
+     {"arm0_base_link", "arm0_shoulder_pitch"}, {"arm0_base_link", "arm0_shoulder_roll"}};
+ // From the robot moveit_config package, ompl_planning.yaml (RRT is added in this package's launch file)
+-const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar"};
++const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTConnect", "PRM"};
+ 
+ // Kinova Gen3 7Dof
+ // const std::string ROBOT = "kinova";
+@@ -62,9 +62,9 @@
+ //     {"home", {0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57}}};
+ // const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {};
+ // // From the robot moveit_config package, ompl_planning.yaml
+-// const std::vector<std::string> OMPL_PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
++// const std::vector<std::string> OMPL_PLANNER_IDS = {"RRTkConfigDefault", 
+ //                                                    "RRTConnectkConfigDefault", "PRMkConfigDefault",
+-//                                                    "PRMstarkConfigDefault"};
++//                                                    };
+ 
+ // CCA planner IDs are CCA_DEFAULT, CCA_ROT, CCA_TRANS and CCA_SCREW. They use loop-closure IK (LC-IK); append
+ // CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ, and then optionally an approach gamma, e.g.
+@@ -107,7 +107,8 @@
+ {
+     if (experiment == "pose_goal")
+     {
+-        std::vector<std::string> ids = {"CCA_ROT"};
++        return {"CCA_ROT", "CartesianPath", "CartesianPath_JD"};
++        std::vector<std::string> ids;
+         ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
+         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
+         ids.push_back(PILZ_LIN_PLANNER_ID);
+@@ -119,7 +120,8 @@
+     }
+     if (experiment == "full_sequence")
+     {
+-        std::vector<std::string> ids = OMPL_PLANNER_IDS;
++        return {"CartesianPath", "CartesianPath_JD"};
++        std::vector<std::string> ids;
+         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
+         ids.push_back(PILZ_LIN_PLANNER_ID);
+         return ids;
+@@ -368,6 +370,7 @@
+     }
+ }
+ 
++double g_jump = 0.0;
+ // Function to plan a straight end-effector path to a pose with MoveIt's computeCartesianPath in this process, the same way
+ // move_group's Cartesian path service does, and time it like the default request adapters do. Only complete paths count as
+ // success. Fills in success, planning time and the trajectory.
+@@ -392,7 +395,14 @@
+     const double fraction = moveit::core::CartesianInterpolator::computeCartesianPath(
+         &state, joint_model_group, path, state.getLinkModel(EE_LINK), waypoints, true,
+         moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP),
+-        moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD), is_valid);
++        moveit::core::JumpThreshold(g_jump, 0.0), is_valid);
++    {
++        double mj = 0; size_t at = 0; std::string jn = "-";
++        for (size_t i = 1; i < path.size(); ++i)
++            for (const auto *jm : joint_model_group->getActiveJointModels())
++                if (const double d = path[i]->distance(*path[i - 1], jm); d > mj) { mj = d; at = i; jn = jm->getName(); }
++        printf("STEP %s %.6f %zu %.6f %zu %s\n", g_jump > 0 ? "JD" : "NO", fraction, path.size(), mj, at, jn.c_str()); fflush(stdout);
++    }
+     if (fraction >= 1.0 && !path.empty())
+     {
+         robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+@@ -1034,14 +1044,16 @@
+         };
+         plan_unified(); // Warm-up, not recorded. The first method would otherwise start with cold caches.
+         const auto [unified_approach, unified_post_grasp] = plan_unified();
++        { double mj = 0; const auto &jt = unified_approach.trajectory.joint_trajectory; for (size_t i = 1; i < jt.points.size(); ++i) for (size_t j = 0; j < jt.joint_names.size(); ++j) mj = std::max(mj, start_state.getRobotModel()->getJointModel(jt.joint_names[j])->distance(&jt.points[i].positions[j], &jt.points[i-1].positions[j])); printf("CCASTEP %zu %.6f\n", jt.points.size(), mj); fflush(stdout); }
+         finish_method("Unified", "CCA", unified_approach, unified_post_grasp);
+ 
+         // MoveIt approach, then both post-grasp solvers from the same approach path
+         for (const auto &planner_id : approach_planner_ids)
+         {
+             PhaseResult approach;
+-            if (planner_id == CARTESIAN_PATH_PLANNER_ID)
++            if (planner_id.starts_with(CARTESIAN_PATH_PLANNER_ID))
+             {
++                g_jump = planner_id.ends_with("_JD") ? 0.5 : 0.0;
+                 planWithCartesianPath(planning_scene, tasks[task_idx].grasp.pose, approach.metrics,
+                                       approach.trajectory);
+             }
+@@ -1341,8 +1353,9 @@
+             else // MoveIt planners
+             {
+                 // Call MoveIt planners here
+-                if (planner_id == CARTESIAN_PATH_PLANNER_ID)
++                if (planner_id.starts_with(CARTESIAN_PATH_PLANNER_ID))
+                 {
++                    g_jump = planner_id.ends_with("_JD") ? 0.5 : 0.0;
+                     planWithCartesianPath(planning_scene, pose, metrics, robot_trajectory);
+                     if (VISUALIZE && metrics.success_info.success)
+                     {
+@@ -1377,6 +1390,7 @@
+                     metrics.success_info.validation_failure = true;
+                 }
+             }
++            if (planner_id == "CCA_ROT") { double mj = 0; const auto &jt = robot_trajectory.joint_trajectory; for (size_t i = 1; i < jt.points.size(); ++i) for (size_t j = 0; j < jt.joint_names.size(); ++j) mj = std::max(mj, start_state->getRobotModel()->getJointModel(jt.joint_names[j])->distance(&jt.points[i].positions[j], &jt.points[i-1].positions[j])); printf("CCASTEP %zu %.6f\n", jt.points.size(), mj); fflush(stdout); }
+             common_success = common_success && metrics.success_info.success;
+ 
+             // Capture metrics here for all planners

@@ -538,3 +538,10 @@ Machine, versions and conditions are in `cca_approach_exp/data/revision/README.m
   depending on the approach planner. Medians cover only the 62 tasks per robot that every method solves.
 - Gamma: LC-IK has identical outcomes and distances at every gamma on all 300 goals. Projection fails from gamma 100 on.
 - Unrestricted, CCA: 59/150 Spot, 99/150 Kinova. The criteria were dropped for starts and goals. Spot's rand3 solves 0 of 30.
+
+### Diagnostic: joint jumps in computeCartesianPath (2027-01-01, requested by Janak)
+
+Main results unchanged; numbers in `cca_approach_exp/data/revision/diagnostics/`. Of its successes, 24/147 (E1 Spot), 26/149 (E1
+Kinova), 17/145 (E2 approach Spot) and 28/150 (E2 approach Kinova) have a single-joint step above 1 rad. Counting these as
+failures gives 123, 123, 128 and 122 of 150; CCA solves 126, 145, 129 and 141. With MoveIt's jump check at 0.5 rad: 122, 124, 128
+and 120.
