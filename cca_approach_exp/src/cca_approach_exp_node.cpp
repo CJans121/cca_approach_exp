@@ -1021,7 +1021,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         };
 
         // Unified
-        {
+        const auto plan_unified = [&]() {
             PhaseResult approach;
             cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(lc_id);
             cca_req.task_description.affordance_info = getScrewInfo(affordance);
@@ -1029,9 +1029,12 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
             cca_req.task_description.goal.canonical_pose = T_base_grasp.matrix();
             planWithCca(robot_config, start_state, cca_req, approach.metrics, approach.trajectory);
             finishPhase(planning_scene, start_state, T_base_grasp, approach);
-            finish_method("Unified", "CCA", approach,
-                          planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach));
-        }
+            const PhaseResult post_grasp = planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach);
+            return std::make_pair(approach, post_grasp);
+        };
+        plan_unified(); // Warm-up, not recorded. The first method would otherwise start with cold caches.
+        const auto [unified_approach, unified_post_grasp] = plan_unified();
+        finish_method("Unified", "CCA", unified_approach, unified_post_grasp);
 
         // MoveIt approach, then both post-grasp solvers from the same approach path
         for (const auto &planner_id : approach_planner_ids)
@@ -1284,6 +1287,18 @@ int main(int argc, char **argv)
         {
             rviz_visual_tools_->deleteAllMarkers();
             motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
+        }
+
+        // Warm-up call of the first planner, not recorded. It would otherwise start with cold caches.
+        if (planner_ids.front().starts_with("CCA"))
+        {
+            cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_ids.front());
+            Eigen::Isometry3d canonical_pose;
+            tf2::fromMsg(pose, canonical_pose);
+            cca_req.task_description.goal.canonical_pose = canonical_pose.matrix();
+            PlanningMetrics unused_metrics;
+            moveit_msgs::msg::RobotTrajectory unused_trajectory;
+            planWithCca(cca_robot_config, *start_state, cca_req, unused_metrics, unused_trajectory);
         }
 
         // Test each planner

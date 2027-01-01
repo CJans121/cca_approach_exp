@@ -525,3 +525,5 @@ Times below are medians over the goals that all variants with at least 50% succe
 
 - New launch argument `rviz` (default `true`) in both experiment launch files: also opens RViz and starts the val-and-viz server.
   All timed runs use `rviz:=false`. Before this, my Spot smoke tests and the step 7 gamma study had RViz open on the side.
+- An untimed warm-up call of the first method precedes each query: CCA in E1 and gamma, Unified (both phases) in E2, on the same
+  query. On 5 goals per robot, LC-IK then takes the same median time at every gamma; before, the first variant was slower.
