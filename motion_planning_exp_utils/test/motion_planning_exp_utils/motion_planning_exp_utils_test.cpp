@@ -202,7 +202,8 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   queries.base_frame = "base";
   queries.ee_link = "tip";
   queries.seed = 7;
-  queries.criteria.manipulability = 1.0 / 3.0;
+  queries.criteria.translational_manipulability = 1.0 / 3.0;
+  queries.criteria.rotational_manipulability = 1.0 / 7.0;
   queries.criteria.self_clearance_ignored_pairs = {{"leg1", "tip"}};
   queries.joint_names = {"j1", "j2"};
   queries.reference_state = {{"j1", 0.0}, {"j2", 0.0}};
@@ -223,13 +224,42 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
 
   EXPECT_EQ(read.robot, "r");
   EXPECT_EQ(read.seed, 7u);
-  EXPECT_EQ(read.criteria.manipulability, 1.0 / 3.0); // Exact, so that reruns use the same numbers
+  EXPECT_EQ(read.criteria.translational_manipulability, 1.0 / 3.0); // Exact, so that reruns use the same numbers
+  EXPECT_EQ(read.criteria.rotational_manipulability, 1.0 / 7.0);
   EXPECT_EQ(read.criteria.self_clearance_ignored_pairs, queries.criteria.self_clearance_ignored_pairs);
   ASSERT_EQ(read.starts.size(), 1u);
   EXPECT_EQ(read.starts[0].joints, start.joints);
   ASSERT_EQ(read.starts[0].goals.size(), 1u);
   EXPECT_EQ(read.starts[0].goals[0].pose, goal.pose);
   EXPECT_EQ(getStartState(model_, read, read.starts[0]).getVariablePosition("j2"), -1.0 / 3.0);
+}
+
+TEST(ManipulabilityTests, SeparatesTranslationAndRotation)
+{
+  // Three prismatic joints along x, y, z carry three revolute ones with intersecting axes z, y, x
+  std::string urdf_xml = "<robot name='r'><link name='l0'/>", group;
+  const std::vector<std::string> axes = {"1 0 0", "0 1 0", "0 0 1", "0 0 1", "0 1 0", "1 0 0"};
+  for (int i = 1; i <= 6; ++i)
+  {
+    const std::string n = std::to_string(i);
+    urdf_xml += "<link name='l" + n + "'/><joint name='j" + n + "' type='" + (i <= 3 ? "prismatic" : "revolute") +
+                "'><parent link='l" + std::to_string(i - 1) + "'/><child link='l" + n + "'/><axis xyz='" + axes[i - 1] +
+                "'/><limit lower='-2' upper='2' effort='1' velocity='1'/></joint>";
+  }
+  const auto urdf_model = urdf::parseURDF(urdf_xml + "</robot>");
+  ASSERT_TRUE(urdf_model);
+  auto srdf_model = std::make_shared<srdf::Model>();
+  ASSERT_TRUE(srdf_model->initString(
+      *urdf_model, "<robot name='r'><group name='g'><chain base_link='l0' tip_link='l6'/></group></robot>"));
+  const auto model = std::make_shared<moveit::core::RobotModel>(urdf_model, srdf_model);
+  moveit::core::RobotState state(model);
+  state.setToDefaultValues();
+  state.setVariablePosition("j5", 1.0);
+  state.update();
+
+  const auto m = computeManipulability(state, model->getJointModelGroup("g"), "l6");
+  EXPECT_NEAR(m.translational, 1.0, 1e-9);
+  EXPECT_NEAR(m.rotational, std::cos(1.0), 1e-9); // Singular at 90 deg, where the axes of j4 and j6 align
 }
 
 // Function not unit-tested here are verified using other approaches

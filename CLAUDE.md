@@ -61,8 +61,9 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 ## Decisions (settled; do not change without asking)
 
 - **Start criteria (main runs):** every joint at least 15% of its range from both limits, at least 3 cm
-  self-collision clearance, manipulability above the 25th percentile of random valid configurations for that
-  robot. The clearance is the self-clearance between non-adjacent links, and only for link pairs that involve the arm
+  self-collision clearance, translational and rotational manipulability each above the 25th percentile of random
+  valid (collision-free) configurations for that robot. Both are sqrt(det(J J^T)), from the position rows and from the
+  orientation rows of the EE Jacobian, each with its own threshold. The clearance is the self-clearance between non-adjacent links, and only for link pairs that involve the arm
   (arm against arm, and arm against body or legs), not pairs like Spot's hips. Adjacent links are the pairs disabled
   in the SRDF plus, on Spot, `arm0_base_link` with `arm0_shoulder_pitch` and with `arm0_shoulder_roll`, which are
   never 3 cm apart; these two are still checked for collisions. Use only starts that meet the criteria. Nominal postures are included only if they

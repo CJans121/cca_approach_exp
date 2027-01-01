@@ -226,7 +226,8 @@ Janak's decisions: only starts that meet the criteria (Kinova `home` is out, nom
 **How it works** (`query_sampling` in `motion_planning_exp_utils`; the node samples with `sample_to:=<path>` and
 otherwise reads `queries/queries_<robot>.yaml`):
 - Starts: random configurations, uniform over the joint limits (one turn for continuous joints), until 10000 are
-  collision-free. Their 25th manipulability percentile is the threshold. All samples are then checked against all
+  collision-free. The 25th percentiles of their translational and rotational manipulability are the thresholds (two
+  indices instead of one combined since Janak's review of step 3; numbers below are for the two). All samples are then checked against all
   criteria. Nominal postures that pass come first, then the first random samples that pass, 5 starts per robot.
 - Goals: 30 per start in the same box as before, kept if KDL finds an IK solution that meets the start criteria from
   the start configuration or 99 random seeds. The solution is stored with the goal.
@@ -241,9 +242,11 @@ otherwise reads `queries/queries_<robot>.yaml`):
 | collision | 2674 (21.1%) | 144 (1.4%) |
 | joint margin below 15% | 11159 (88.0%) | 6612 (65.2%) |
 | self-clearance below 3 cm | 3112 (24.6%) | 238 (2.3%) |
-| manipulability below threshold | 3825 (30.2%) | 2522 (24.9%) |
-| **passed** | **1140 (9.0%)** | **2278 (22.5%)** |
-| manipulability threshold | 0.00464 | 0.01998 |
+| translational manipulability below threshold | 4373 (34.5%) | 2639 (26.0%) |
+| rotational manipulability below threshold | 3293 (26.0%) | 2510 (24.7%) |
+| **passed** | **947 (7.5%)** | **2078 (20.5%)** |
+| translational threshold (m^3/rad^3) | 0.0388 | 0.0526 |
+| rotational threshold | 2.330 | 3.196 |
 
 The margin rates are as expected for uniform samples: 1 - 0.7^6 = 88.2% and, with three limited joints, 1 - 0.7^3 = 65.7%.
 
@@ -251,16 +254,17 @@ The margin rates are as expected for uniform samples: 1 - 0.7^6 = 88.2% and, wit
 
 | | Spot | Kinova |
 |---|---|---|
-| samples | 554 | 391 |
-| no IK solution found | 268 | 206 |
-| collision | 6 | 0 |
-| joint margin | 136 | 34 |
-| self-clearance | 9 | 0 |
-| manipulability | 5 | 1 |
+| samples | 710 | 432 |
+| no IK solution found | 344 | 237 |
+| collision | 2 | 0 |
+| joint margin | 171 | 45 |
+| self-clearance | 7 | 0 |
+| translational manipulability | 14 | 0 |
+| rotational manipulability | 64 | 0 |
 | **passed** | **150** | **150** |
 
 **Starts:** Spot `ready`, `carry`, `rand1` to `rand3`; Kinova `rand1` to `rand5`. Nominal postures: `ready` (margin
-25.5%, clearance 6.3 cm, manipulability 0.056) and `carry` (20.3%, 6.3 cm, 0.014) pass, `home` fails the margin only.
+25.5%, clearance 6.3 cm, manipulability 0.145 and 2.447) and `carry` (20.3%, 6.3 cm, 0.079 and 2.423) pass, `home` fails the margin only.
 
 **Two adjacent Spot link pairs are left out of the clearance criterion (approved by Janak):** the rule is self-clearance
 between non-adjacent links. With every arm pair counted, no
@@ -268,10 +272,10 @@ Spot configuration passes: `arm0_base_link` is always 1.8 cm from `arm0_shoulder
 `arm0_shoulder_roll` (3000 random configurations). They are neighbors that the SRDF does not mark as such. Both are still
 checked for collisions. All other pairs, on both robots, can be more than 3 cm apart.
 
-**End-to-end check** (30 goals, all 10 starts, `RRT`, `RRTConnect`, LC-IK and projection; a check that the code works, not
-data for the paper): RRT and RRTConnect solve 30/30 from every start, so goals with only colliding IK solutions are gone.
-LC-IK solves 123/150 on Spot and 148/150 on Kinova; every LC-IK failure is a complete path that fails validation (joint
-limits or collision). Projection: 123/150 and 148/150.
+**End-to-end check** (30 goals, all 10 starts, `RRT`, `RRTConnect` and LC-IK; a check that the code works, not data for the
+paper): RRT and RRTConnect solve 30/30 from every start, so goals with only colliding IK solutions are gone. LC-IK solves
+126/150 on Spot and 145/150 on Kinova; every LC-IK failure is a complete path that fails validation (joint limits or
+collision).
 
 Other changes:
 - One run per start; output files are named `planner_metrics_<robot>_<start>.csv`, like the old data.

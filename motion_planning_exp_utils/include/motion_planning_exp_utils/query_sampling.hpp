@@ -27,7 +27,17 @@ struct StartCriteria {
   std::vector<std::pair<std::string, std::string>>
       self_clearance_ignored_pairs; /**< Neighboring links that are closer than that in every configuration. They are
                                        still checked for collisions. */
-  double manipulability = 0.0;  /**< Smallest Yoshikawa manipulability. */
+  double translational_manipulability = 0.0; /**< Smallest allowed value, see computeManipulability. */
+  double rotational_manipulability = 0.0;    /**< Smallest allowed value, see computeManipulability. */
+};
+
+/**
+ * @brief Yoshikawa manipulability sqrt(det(J J^T)), separately for the two parts of the Jacobian, since they have
+ * different units.
+ */
+struct Manipulability {
+  double translational = 0.0; /**< From the position rows, for the origin of the link. */
+  double rotational = 0.0;    /**< From the orientation rows. */
 };
 
 /**
@@ -36,12 +46,16 @@ struct StartCriteria {
 struct StartCheck {
   double joint_margin = 0.0;
   double self_clearance = 0.0;
-  double manipulability = 0.0;
+  Manipulability manipulability;
   bool collision_free = false;
   bool joint_margin_ok = false;
   bool self_clearance_ok = false;
-  bool manipulability_ok = false;
-  bool passes() const { return collision_free && joint_margin_ok && self_clearance_ok && manipulability_ok; }
+  bool translational_manipulability_ok = false;
+  bool rotational_manipulability_ok = false;
+  bool passes() const {
+    return collision_free && joint_margin_ok && self_clearance_ok && translational_manipulability_ok &&
+           rotational_manipulability_ok;
+  }
 };
 
 /**
@@ -55,7 +69,8 @@ struct RejectionCounts {
   int collision = 0;
   int joint_margin = 0;
   int self_clearance = 0;
-  int manipulability = 0;
+  int translational_manipulability = 0;
+  int rotational_manipulability = 0;
   int passed = 0;
 };
 
@@ -103,8 +118,8 @@ struct QuerySamplingInfo {
   std::string base_frame;
   std::string ee_link;
   unsigned int seed;
-  StartCriteria criteria;           /**< The manipulability threshold is computed and overwritten. */
-  double manipulability_percentile; /**< Of the collision-free random configurations, sets the threshold. */
+  StartCriteria criteria;           /**< The manipulability thresholds are computed and overwritten. */
+  double manipulability_percentile; /**< Of the collision-free random configurations, sets both thresholds. */
   int num_random_configs;           /**< Number of collision-free random configurations to draw. */
   /** Named configurations to use as starts if they meet the criteria. */
   std::vector<std::pair<std::string, std::vector<double>>> nominal_starts;
@@ -131,10 +146,9 @@ double computeSelfClearance(const planning_scene::PlanningScene &scene, const mo
                             const std::vector<std::pair<std::string, std::string>> &ignored_pairs = {});
 
 /**
- * @brief Yoshikawa manipulability sqrt(det(J J^T)) of the group at a link, with J in meters and radians. Depends neither
- * on the reference frame nor on the reference point.
+ * @brief Translational and rotational manipulability of the group at a link. Neither depends on the reference frame.
  */
-double computeManipulability(const moveit::core::RobotState &state, const moveit::core::JointModelGroup *group,
+Manipulability computeManipulability(const moveit::core::RobotState &state, const moveit::core::JointModelGroup *group,
                              const std::string &link_name);
 
 /**

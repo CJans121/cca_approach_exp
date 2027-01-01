@@ -53,11 +53,23 @@ bool solveIk(const moveit::core::RobotState &reference, const moveit::core::Join
   return pose_error.position < 1e-4 && pose_error.orientation < 1e-3;
 }
 
+void checkManipulability(const StartCriteria &criteria, StartCheck &check) {
+  check.translational_manipulability_ok = check.manipulability.translational >= criteria.translational_manipulability;
+  check.rotational_manipulability_ok = check.manipulability.rotational >= criteria.rotational_manipulability;
+}
+
+double percentile(std::vector<double> values, double percent) {
+  const auto nth = values.begin() + static_cast<std::ptrdiff_t>(percent / 100.0 * (values.size() - 1));
+  std::nth_element(values.begin(), nth, values.end());
+  return *nth;
+}
+
 void countRejections(const StartCheck &check, RejectionCounts &counts) {
   counts.collision += !check.collision_free;
   counts.joint_margin += !check.joint_margin_ok;
   counts.self_clearance += !check.self_clearance_ok;
-  counts.manipulability += !check.manipulability_ok;
+  counts.translational_manipulability += !check.translational_manipulability_ok;
+  counts.rotational_manipulability += !check.rotational_manipulability_ok;
   counts.passed += check.passes();
 }
 
@@ -69,7 +81,8 @@ YAML::Node toYaml(const RejectionCounts &c, bool goals) {
   n["collision"] = c.collision;
   n["joint_margin"] = c.joint_margin;
   n["self_clearance"] = c.self_clearance;
-  n["manipulability"] = c.manipulability;
+  n["translational_manipulability"] = c.translational_manipulability;
+  n["rotational_manipulability"] = c.rotational_manipulability;
   n["passed"] = c.passed;
   n.SetStyle(YAML::EmitterStyle::Flow);
   return n;
@@ -111,12 +124,13 @@ double computeSelfClearance(const planning_scene::PlanningScene &scene, const mo
   return result.minimum_distance.distance;
 }
 
-double computeManipulability(const moveit::core::RobotState &state, const moveit::core::JointModelGroup *group,
+Manipulability computeManipulability(const moveit::core::RobotState &state, const moveit::core::JointModelGroup *group,
                              const std::string &link_name) {
   Eigen::MatrixXd jacobian;
   if (!state.getJacobian(group, state.getLinkModel(link_name), Eigen::Vector3d::Zero(), jacobian))
     throw std::runtime_error("Could not compute the Jacobian at " + link_name);
-  return std::sqrt(std::max(0.0, (jacobian * jacobian.transpose()).determinant()));
+  const auto index = [](const Eigen::MatrixXd &J) { return std::sqrt(std::max(0.0, (J * J.transpose()).determinant())); };
+  return {index(jacobian.topRows(3)), index(jacobian.bottomRows(3))};
 }
 
 StartCheck checkStart(const planning_scene::PlanningScene &scene, const moveit::core::RobotState &state,
@@ -133,7 +147,7 @@ StartCheck checkStart(const planning_scene::PlanningScene &scene, const moveit::
   check.manipulability = computeManipulability(state, joint_model_group, link_name);
   check.joint_margin_ok = check.joint_margin >= criteria.joint_margin;
   check.self_clearance_ok = check.self_clearance >= criteria.self_clearance;
-  check.manipulability_ok = check.manipulability >= criteria.manipulability;
+  checkManipulability(criteria, check);
   return check;
 }
 
@@ -158,21 +172,21 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   std::mt19937 start_gen(info.seed);
   std::vector<std::vector<double>> configs;
   std::vector<StartCheck> checks;
-  std::vector<double> manipulabilities; // Of the collision-free ones
-  while (static_cast<int>(manipulabilities.size()) < info.num_random_configs) {
+  std::vector<double> translational, rotational; // Manipulabilities of the collision-free ones
+  while (static_cast<int>(translational.size()) < info.num_random_configs) {
     configs.push_back(sampleRandomConfiguration(group, start_gen));
     checks.push_back(checkStart(scene, withGroupPositions(reference_state, group, configs.back()), info.planning_group,
                                 info.ee_link, info.criteria));
-    if (checks.back().collision_free)
-      manipulabilities.push_back(checks.back().manipulability);
+    if (checks.back().collision_free) {
+      translational.push_back(checks.back().manipulability.translational);
+      rotational.push_back(checks.back().manipulability.rotational);
+    }
   }
 
-  // Set the manipulability threshold
-  const auto nth = manipulabilities.begin() +
-                   static_cast<std::ptrdiff_t>(info.manipulability_percentile / 100.0 * (manipulabilities.size() - 1));
-  std::nth_element(manipulabilities.begin(), nth, manipulabilities.end());
+  // Set the manipulability thresholds
   queries.criteria = info.criteria;
-  queries.criteria.manipulability = *nth;
+  queries.criteria.translational_manipulability = percentile(translational, info.manipulability_percentile);
+  queries.criteria.rotational_manipulability = percentile(rotational, info.manipulability_percentile);
 
   // Nominal starts that meet the criteria come first
   for (const auto &[name, q] : info.nominal_starts) {
@@ -181,9 +195,12 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
     start.joints = q;
     start.check = checkStart(scene, withGroupPositions(reference_state, group, q), info.planning_group, info.ee_link,
                              queries.criteria);
-    RCLCPP_INFO(logger, "Nominal start %s %s: margin %.1f%%, self-clearance %.1f cm, manipulability %.4f", name.c_str(),
-                start.check.passes() ? "passes" : "is rejected", 100.0 * start.check.joint_margin,
-                100.0 * start.check.self_clearance, start.check.manipulability);
+    RCLCPP_INFO(logger,
+                "Nominal start %s %s: margin %.1f%%, self-clearance %.1f cm, manipulability %.4f (translational) and "
+                "%.4f (rotational)",
+                name.c_str(), start.check.passes() ? "passes" : "is rejected", 100.0 * start.check.joint_margin,
+                100.0 * start.check.self_clearance, start.check.manipulability.translational,
+                start.check.manipulability.rotational);
     if (start.check.passes() && static_cast<int>(queries.starts.size()) < info.num_starts)
       queries.starts.push_back(start);
   }
@@ -191,7 +208,7 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   // Then the first random configurations that do
   int random_starts = 0;
   for (size_t i = 0; i < configs.size(); ++i) {
-    checks[i].manipulability_ok = checks[i].manipulability >= queries.criteria.manipulability;
+    checkManipulability(queries.criteria, checks[i]);
     ++queries.start_counts.samples;
     countRejections(checks[i], queries.start_counts);
     if (checks[i].passes() && static_cast<int>(queries.starts.size()) < info.num_starts) {
@@ -238,7 +255,8 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
         any.collision_free |= check.collision_free;
         any.joint_margin_ok |= check.joint_margin_ok;
         any.self_clearance_ok |= check.self_clearance_ok;
-        any.manipulability_ok |= check.manipulability_ok;
+        any.translational_manipulability_ok |= check.translational_manipulability_ok;
+        any.rotational_manipulability_ok |= check.rotational_manipulability_ok;
         passes = check.passes();
       }
 
@@ -251,7 +269,8 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
         counts.collision += !any.collision_free;
         counts.joint_margin += !any.joint_margin_ok;
         counts.self_clearance += !any.self_clearance_ok;
-        counts.manipulability += !any.manipulability_ok;
+        counts.translational_manipulability += !any.translational_manipulability_ok;
+        counts.rotational_manipulability += !any.rotational_manipulability_ok;
       }
     }
     RCLCPP_INFO(logger, "Start %s: %d goals from %d samples", start.name.c_str(), counts.passed, counts.samples);
@@ -268,7 +287,8 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
   root["seed"] = queries.seed;
   root["criteria"]["joint_margin"] = queries.criteria.joint_margin;
   root["criteria"]["self_clearance"] = queries.criteria.self_clearance;
-  root["criteria"]["manipulability"] = queries.criteria.manipulability;
+  root["criteria"]["translational_manipulability"] = queries.criteria.translational_manipulability;
+  root["criteria"]["rotational_manipulability"] = queries.criteria.rotational_manipulability;
   for (const auto &[link1, link2] : queries.criteria.self_clearance_ignored_pairs)
     root["criteria"]["self_clearance_ignored_pairs"].push_back(std::vector<std::string>{link1, link2});
   root["joint_names"] = queries.joint_names;
@@ -281,7 +301,8 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
     s["joints"] = toYaml(start.joints);
     s["joint_margin"] = start.check.joint_margin;
     s["self_clearance"] = start.check.self_clearance;
-    s["manipulability"] = start.check.manipulability;
+    s["translational_manipulability"] = start.check.manipulability.translational;
+    s["rotational_manipulability"] = start.check.manipulability.rotational;
     s["rejected_goal_samples"] = toYaml(start.goal_counts, true);
     for (const auto &goal : start.goals) {
       const auto &p = goal.pose;
@@ -314,7 +335,8 @@ QuerySet readQueries(const std::string &path) {
   queries.seed = root["seed"].as<unsigned int>();
   queries.criteria.joint_margin = root["criteria"]["joint_margin"].as<double>();
   queries.criteria.self_clearance = root["criteria"]["self_clearance"].as<double>();
-  queries.criteria.manipulability = root["criteria"]["manipulability"].as<double>();
+  queries.criteria.translational_manipulability = root["criteria"]["translational_manipulability"].as<double>();
+  queries.criteria.rotational_manipulability = root["criteria"]["rotational_manipulability"].as<double>();
   for (const auto &pair : root["criteria"]["self_clearance_ignored_pairs"])
     queries.criteria.self_clearance_ignored_pairs.emplace_back(pair[0].as<std::string>(), pair[1].as<std::string>());
   queries.joint_names = root["joint_names"].as<std::vector<std::string>>();
