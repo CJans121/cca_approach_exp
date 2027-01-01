@@ -2,6 +2,7 @@
 import math
 import os
 
+import numpy as np
 import pandas as pd
 
 ROBOTS = {'spot': 'Spot Arm (6-DoF)', 'kinova': 'Kinova Gen3 (7-DoF)'}
@@ -19,6 +20,17 @@ METRICS = {
 }
 
 
+# Recorded for every complete path, also if it is rejected. CSV column -> name used in the scripts
+PATH_COLUMNS = {
+    'max_joint_step': 'max_joint_step',  # Largest change of one joint between two raw waypoints (rad)
+    'valid_without_jump_rule': 'valid_without_jump_rule',  # Passes everything except possibly the joint jump rule
+    'raw_point_count': 'raw_points',
+    'waypoint_check_time': 'check_ms',
+}
+FAILURES = ['no_path', 'waypoint_check', 'joint_jump', 'invalid_path', 'not_attempted', 'no_candidate']
+MAX_JOINT_STEP = 1.0  # As in cca_approach_exp_node.cpp
+
+
 def find_files(data_dir, experiment):
     """Detailed CSVs of an experiment as (path, robot)."""
     files = [(os.path.join(data_dir, f'planner_metrics_{experiment}_{robot}.csv'), robot) for robot in ROBOTS]
@@ -27,9 +39,13 @@ def find_files(data_dir, experiment):
 
 def finish(df):
     """Common clean-up: names, milliseconds, and no metrics for failed queries (the node writes placeholders)."""
-    df = df.rename(columns=METRICS)
+    df = df.rename(columns={**METRICS, **PATH_COLUMNS})
+    df['valid_without_jump_rule'] = df['valid_without_jump_rule'].astype(float) == 1.0
+    df['check_ms'] = 1000.0 * df['check_ms']
     df['success'] = df['success'].astype(float) == 1.0
     df['time_ms'] = 1000.0 * df['time_ms']
+    if 'elapsed_time' in df:
+        df['elapsed_ms'] = 1000.0 * df['elapsed_time']  # Also for failures
     df.loc[~df['success'], list(METRICS.values())] = float('nan')
     df['query'] = df['query'].astype(int)  # Index in the query file
     return df
@@ -43,11 +59,11 @@ def load_pose_goals(data_dir, experiment):
         wide = wide[wide['pose_index'].str.fullmatch(r'\d+')]  # Drop the row with the aggregates
         suffix = '_partial_success'
         for planner in [c[:-len(suffix)] for c in wide.columns if c.endswith(suffix)]:
-            part = pd.DataFrame({m: wide[f'{planner}_{m}'].astype(float) for m in METRICS})
+            part = pd.DataFrame({m: wide[f'{planner}_{m}'].astype(float) for m in [*METRICS, *PATH_COLUMNS, 'raw_median_ee_step']})
             part['success'] = wide[f'{planner}_success'].astype(float)
-            invalid = wide[f'{planner}_validation_failure'].astype(float) == 1.0
-            part['failure'] = ['none' if s == 1.0 else 'invalid_path' if i else 'no_path'
-                               for s, i in zip(part['success'], invalid)]
+            part['failure'] = wide[f'{planner}_failure']
+            no_path = part['raw_point_count'] == 0
+            part.loc[no_path, ['max_joint_step', 'raw_point_count', 'raw_median_ee_step']] = np.nan
             parts.append(part.assign(robot=robot, query=wide['pose_index'], planner=planner))
     return finish(pd.concat(parts, ignore_index=True)) if parts else None
 
@@ -80,3 +96,14 @@ def solved_by_all(df, key):
     """Queries that every method (every value of the column key) solved. Queries must be unique within df."""
     solved = df.pivot(index='query', columns=key, values='success')
     return solved.index[(solved == True).all(axis=1)]  # noqa: E712, a missing result counts as not solved
+
+
+def jump_rule_applies(planner, phase=None):
+    """OMPL's own paths are exempt. In full sequences, the steps of the phase 'full' leave them out already."""
+    exempt = planner.replace('kConfigDefault', '') in ('RRT', 'RRTstar', 'RRTConnect', 'PRM', 'PRMstar')
+    return not exempt or phase in ('post_grasp', 'full')
+
+
+def successes_at(df, threshold):
+    """Successes if the joint jump rule had this threshold, from the recorded steps. df: one planner (and phase)."""
+    return df['valid_without_jump_rule'] & (df['max_joint_step'] <= threshold)

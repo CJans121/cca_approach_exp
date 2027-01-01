@@ -29,7 +29,7 @@ import pandas as pd
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(script_dir))
-from experiment_data import ROBOTS, ROBOT_COLORS, load_pose_goals, quartiles, solved_by_all, wilson  # noqa: E402
+from experiment_data import FAILURES, ROBOTS, ROBOT_COLORS, load_pose_goals, quartiles, solved_by_all, wilson  # noqa: E402
 
 # -----------------------------------------------------------------------
 # Plot styling constants (matched to task_data_plotter.py)
@@ -90,8 +90,8 @@ for robot, d in df.groupby('robot', sort=False):
         lo, hi = wilson(k, n)
         in_common = g['planner'].iloc[0] in compared
         row = {'robot': robot, 'solver': solver, 'gamma': gamma, 'goals': n, 'successes': k, 'success_rate': k / n,
-               'ci_lo': lo, 'ci_hi': hi, 'no_path': int((g['failure'] == 'no_path').sum()),
-               'invalid_path': int((g['failure'] == 'invalid_path').sum()), 'common_goals': len(common) if in_common else 0}
+               'ci_lo': lo, 'ci_hi': hi, **{f: int((g['failure'] == f).sum()) for f in FAILURES[:4]},
+               'common_goals': len(common) if in_common else 0}
         c = g[g['query'].isin(common)] if in_common else g.iloc[:0]
         for m in ('time_ms', 'joint_dist', 'ee_pos_dist', 'ee_rot_dist', 'pos_error'):
             row[m], row[m + '_q1'], row[m + '_q3'] = quartiles(c[m])

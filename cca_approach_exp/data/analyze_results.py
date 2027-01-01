@@ -8,7 +8,11 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
   full_sequence  table_full_sequence.tex   main comparison: MoveIt + CCA (projection) vs. Unified (LC-IK)
                  table_ablation_solver.tex   ablation 1: projection vs. LC-IK after the same MoveIt approach
                  table_ablation_unified.tex  ablation 2: MoveIt + CCA (LC-IK) vs. Unified (LC-IK)
+                 table_free_grasp.tex, free_grasp_summary.csv   Unified with a fixed and with a free grasp, on the
+                                             rotation and screw tasks. The free grasp is in no other table.
                  full_sequence_text.tex, fig_full_sequence, full_sequence_summary.csv
+  both           path_rule_summary.csv   effect of the joint jump rule, and success at other thresholds
+                 waypoint_summary.csv    raw waypoints per path, their spacing, and the time of CCA's waypoint check
   gamma          runs approach_gamma/plot_approach_gamma_sensitivity.py
 
 Statistics: success over all queries with 95% Wilson intervals. Times and distances are medians [IQR] over the queries that
@@ -25,7 +29,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from experiment_data import METRICS, ROBOTS, load_full_sequence, load_pose_goals, quartiles, solved_by_all, wilson  # noqa: E402
+from experiment_data import (FAILURES, MAX_JOINT_STEP, METRICS, ROBOTS, jump_rule_applies, load_full_sequence,  # noqa: E402
+                             load_pose_goals, quartiles, solved_by_all, successes_at, wilson)
 
 COMPARED = ['time_ms', 'joint_dist', 'ee_pos_dist', 'ee_rot_dist']
 HEADERS = ['Time (ms)', 'Joint dist. (rad)', 'EE pos. dist. (m)', 'EE rot. dist. (rad)']
@@ -35,6 +40,7 @@ GROUPS = {'sampling-based': SAMPLING, 'Cartesian': CARTESIAN}
 NAMES = {'RRTstar': 'RRT*', 'PRMstar': 'PRM*', 'CartesianPath': 'Cartesian path', 'LIN': 'Pilz LIN'}
 CCA = 'CCA-Approach'
 UNIFIED, PROJECTION, LC_IK = 'Unified', 'MoveIt+CCA_PROJ', 'MoveIt+CCA_LC'
+FREE_GRASP = 'Unified_free'
 
 
 # ---------------------------------------- Formatting ----------------------------------------
@@ -108,7 +114,7 @@ def summary_row(g, common, **keys):
     n, k = len(g), int(g['success'].sum())
     lo, hi = wilson(k, n)
     row = {**keys, 'queries': n, 'successes': k, 'success_rate': k / n if n else float('nan'), 'ci_lo': lo, 'ci_hi': hi,
-           **{f: int((g['failure'] == f).sum()) for f in ('no_path', 'invalid_path', 'not_attempted')},
+           **{f: int((g['failure'] == f).sum()) for f in FAILURES},
            'common_queries': len(common)}
     c = g[g['query'].isin(common)]
     for m in METRICS.values():
@@ -342,22 +348,102 @@ def full_sequence_text(robot, n, nof_common, planners, groups, medians, speedups
     return [main, abl_1, abl_2]
 
 
+# ---------------------------------------- Free grasp ----------------------------------------
+def analyze_free_grasp(df, out):
+    """Unified with a fixed and with a free grasp. df has both methods, on all tasks that the free grasp was run on."""
+    full = df[df['phase'] == 'full']
+    sections, summary = [], []
+    for robot, d in full.groupby('robot', sort=False):
+        rows = []
+        for label, types in (('Rotation', ['rotation']), ('Screw', ['screw']), ('Both', ['rotation', 'screw'])):
+            groups = {m: d[(d['method'] == m) & d['affordance'].isin(types)].set_index('query') for m in (UNIFIED, FREE_GRASP)}
+            solved = {m: set(g.index[g['success']]) for m, g in groups.items()}
+            both = sorted(solved[UNIFIED] & solved[FREE_GRASP])
+            for (m, g), other, grasp in zip(groups.items(), (FREE_GRASP, UNIFIED), ('fixed', 'free')):
+                assert set(g.index) == set(groups[other].index)
+                own = g.loc[g['success'], 'time_ms']
+                lo, hi = wilson(len(solved[m]), len(g))
+                rows.append([f'{label}, {grasp} grasp', success(g), str(len(solved[m] - solved[other])),
+                             median_iqr(g.loc[both, 'time_ms']), median_iqr(own), num(own.max()), num(g['elapsed_ms'].max())]
+                            + [median_iqr(g.loc[both, 'joint_dist'])])
+                row = {'robot': robot, 'tasks': label, 'grasp': grasp, 'queries': len(g), 'successes': len(solved[m]),
+                       'success_rate': len(solved[m]) / len(g), 'ci_lo': lo, 'ci_hi': hi,
+                       'only_this_solved': len(solved[m] - solved[other]), 'both_solved': len(both),
+                       'time_ms_both_solved': g.loc[both, 'time_ms'].median(), 'time_ms_solved': own.median(),
+                       'time_ms_solved_max': own.max(), 'time_ms_all': g['elapsed_ms'].median(),
+                       'time_ms_all_max': g['elapsed_ms'].max(), **{f: int((g['failure'] == f).sum()) for f in FAILURES}}
+                if grasp == 'free':
+                    row.update(num_threads=int(g['num_threads'].iloc[0]), num_cores=int(g['num_cores'].iloc[0]),
+                               **{f'chosen_{t}': int((g['theta_grasp_deg'] == t).sum()) for t in range(0, 360, 45)})
+                summary.append(row)
+        sections.append((f'{ROBOTS[robot]}', rows))
+    write_table(os.path.join(out, 'table_free_grasp.tex'),
+                'Unified planning with a fixed grasp and with a free grasp, i.e. the first of eight grasps about the affordance '
+                'axis, planned in parallel, for which approach and post-grasp succeed. Rotation and screw tasks only. Success '
+                'rates have 95\\% Wilson intervals. Times are medians [IQR] over the tasks that both solved and over those that '
+                'the method solved, and the worst case over its solved tasks and over all tasks, including failures.',
+                'tab:free_grasp', ['Tasks', 'Success (\\%)', 'Only this', 'Time, both (ms)', 'Time, solved (ms)',
+                                   'Worst, solved (ms)', 'Worst, all (ms)', 'Joint dist., both (rad)'], sections)
+    pd.DataFrame(summary).to_csv(os.path.join(out, 'free_grasp_summary.csv'), index=False, float_format='%.6g')
+
+
+# ---------------------------------------- Waypoints and the joint jump rule ----------------------------------------
+def analyze_paths(experiments, out):
+    """experiments: name -> results with the columns robot, method, planner and phase"""
+    rule, waypoints = [], []
+    for experiment, df in experiments.items():
+        for (robot, method, planner, phase), g in df.groupby(['robot', 'method', 'planner', 'phase'], sort=False):
+            keys = {'experiment': experiment, 'robot': robot, 'method': method, 'planner': planner, 'phase': phase}
+            own = g[g['raw_points'].notna()]  # Complete paths
+            if phase != 'full':
+                waypoints.append({**keys, 'paths': len(own), 'raw_points': own['raw_points'].median(),
+                                  'raw_median_ee_step': own['raw_median_ee_step'].median(),
+                                  'check_ms': own.loc[own['check_ms'] > 0, 'check_ms'].median(),
+                                  'check_ms_max': own['check_ms'].max()})
+            if not jump_rule_applies(planner, phase):
+                continue
+            row = {**keys, 'queries': len(g), 'paths': len(own), 'steps_above_threshold':
+                   int((own['max_joint_step'] > MAX_JOINT_STEP).sum()), 'rejected_by_rule': int((g['failure'] == 'joint_jump').sum()),
+                   'largest_accepted_step': g.loc[g['success'], 'max_joint_step'].max()}
+            if phase != 'post_grasp':  # Its number of attempts depends on the threshold
+                assert (successes_at(g, MAX_JOINT_STEP) == g['success']).all(), keys
+                for threshold in (0.5, MAX_JOINT_STEP, 2.0):
+                    k = int(successes_at(g, threshold).sum())
+                    lo, hi = wilson(k, len(g))
+                    row.update({f'success_rate_{threshold:g}': k / len(g), f'ci_lo_{threshold:g}': lo, f'ci_hi_{threshold:g}': hi})
+            rule.append(row)
+    for rows, name in ((rule, 'path_rule_summary'), (waypoints, 'waypoint_summary')):
+        pd.DataFrame(rows).to_csv(os.path.join(out, name + '.csv'), index=False, float_format='%.6g')
+        print(f'Wrote {os.path.join(out, name)}.csv')
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'revision')
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
     os.makedirs(out, exist_ok=True)
     pose_goals, full_sequence = load_pose_goals(data_dir, 'pose_goal'), load_full_sequence(data_dir)
+    gamma = load_pose_goals(data_dir, 'gamma')
+    experiments = {name: df.assign(method=df['planner'], phase='approach')
+                   for name, df in (('pose_goal', pose_goals), ('gamma', gamma)) if df is not None}
+    if full_sequence is not None:
+        experiments['full_sequence'] = full_sequence.assign(planner=full_sequence['approach_planner'], raw_median_ee_step=math.nan)
+    if experiments:
+        analyze_paths(experiments, out)
     if pose_goals is not None:
         analyze_pose_goals(pose_goals, out)
     if full_sequence is not None:
-        analyze_full_sequence(full_sequence, out)
-    gamma = load_pose_goals(data_dir, 'gamma') is not None
-    if gamma:
+        free = full_sequence['method'] == FREE_GRASP
+        if free.any():
+            tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
+            both = full_sequence[full_sequence['method'].isin([UNIFIED, FREE_GRASP])].merge(tasks, on=['robot', 'query'])
+            analyze_free_grasp(both, out)
+        analyze_full_sequence(full_sequence[~free].copy(), out)
+    if gamma is not None:
         subprocess.run([sys.executable, os.path.join(here, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
                         out], check=True)
     for experiment, found in (('pose_goal', pose_goals is not None), ('full_sequence', full_sequence is not None),
-                              ('gamma', gamma)):
+                              ('gamma', gamma is not None)):
         if not found:
             print(f'No {experiment} CSVs in {data_dir}')
 
