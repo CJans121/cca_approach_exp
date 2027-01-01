@@ -48,7 +48,7 @@ decisions are in `CLAUDE.md`.
 - [x] 5. Add Pilz LIN to E1.
 - [x] 6. Full-sequence experiment (E2) with the ablation (design above). This is new code; review it carefully.
 - [x] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
-- [ ] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
+- [x] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
       `experiment-rerun` is a reference; check how the old summaries were computed first.
 - [ ] 9. Full runs, both robots, as if they were the final data: E1, E2, gamma, then the unrestricted run. Run the
       robots one after another with nothing else heavy running, and record the machine (CPU, OS, compiler flags)
@@ -504,3 +504,19 @@ Times below are medians over the goals that all variants with at least 50% succe
 - The success rates of the two solvers differ by at most 5 goals up to gamma = 10. Distances do not depend on gamma or solver.
 - LC-IK looks 10-20% slower at gamma = 1e-3 only because that variant runs first for each goal: with the order reversed, 1e3 is
   the slow one (5 goals per robot). The same cold start counts against CCA in E1 and Unified in E2, which also run first.
+
+### Step 8: analysis (2027-01-01)
+
+- `cca_approach_exp/data/analyze_results.py` makes the LaTeX tables, figures and summary CSVs of E1, E2 and gamma.
+  `experiment_data.py` has the loading and statistics it shares with the gamma plot script.
+- Success over all queries with 95% Wilson intervals. Times and distances: medians [IQR] on the queries every method solved, as in
+  the draft (which used means). E2 uses one such set for all its methods, so its tables agree. Times over each method's own
+  successes are in the summary CSVs.
+- E2, as decided by Janak: the main table, figure and text compare MoveIt + CCA (projection) with Unified (LC-IK). The ablations
+  are separate: projection against LC-IK after the same MoveIt approach (post-grasp phase only), and MoveIt + CCA (LC-IK)
+  against Unified. `full_sequence_text.tex` has the numbers in sentences, in the same order.
+- The script stops if a method lacks results for some queries, or if the two solvers did not share the approach.
+- Checked against a separate implementation on earlier smoke-test CSVs: all values agree. The LaTeX was not compiled (no LaTeX on
+  this machine). Tables for the paper need the full runs of step 9.
+- In E1, CCA's paths are as long as those of the Cartesian planners (ratio of medians 0.99-1.01 on Spot); the shorter
+  paths are an advantage over the sampling-based planners only.

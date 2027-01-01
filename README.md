@@ -137,6 +137,17 @@ outside of the arm. This takes several minutes, mostly for the tasks. Launch fil
 ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/queries_spot.yaml
 ```
 
+# 📊 Tables and Figures
+
+Copy the detailed CSVs (`planner_metrics_<experiment>_<robot>_<start>.csv`) to `cca_approach_exp/data/revision/` and run the
+following, which needs pandas and matplotlib. LaTeX tables, figures and summary CSVs go to `data/revision/analysis/`.
+
+```bash
+python cca_approach_exp/data/analyze_results.py # optional arguments: data directory, output directory
+```
+
+It also makes the gamma plots, with `data/approach_gamma/plot_approach_gamma_sensitivity.py`.
+
 # 🧮 Other Notes
 
 - **IK Solver Configuration:**  
