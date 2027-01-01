@@ -132,6 +132,14 @@ TEST_F(TrajectoryTests, CartesianLengthAlongInterpolatedPath)
   EXPECT_NEAR(length.orientation, M_PI / 2.0, 1e-6);
 }
 
+TEST_F(TrajectoryTests, StepsBetweenWaypoints)
+{
+  const auto rt = makeTrajectory({0.0, 0.1, -1.1, -1.0, -0.9});
+  EXPECT_NEAR(computeMaxJointStep(rt), 1.2, 1e-9);
+  EXPECT_NEAR(computeMedianStep(rt, "tip"), 2.0 * std::sin(0.05), 1e-9); // Chords of 0.1, 1.2, 0.1 and 0.1 rad at 1 m
+  EXPECT_EQ(computeMaxJointStep(makeTrajectory({0.5})), 0.0);
+}
+
 TEST_F(TrajectoryTests, ValidatesBetweenWaypoints)
 {
   EXPECT_TRUE(isTrajectoryValid(scene_, makeTrajectory({0.0, 1.0}), 0.01));

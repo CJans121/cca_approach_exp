@@ -28,6 +28,7 @@
 #include <moveit/planning_scene/planning_scene.h>
 #include <moveit/robot_trajectory/robot_trajectory.h>
 #include <moveit_visual_tools/moveit_visual_tools.h>
+#include <optional>
 #include <random>
 #include <rclcpp/rclcpp.hpp>
 #include <tf2_eigen/tf2_eigen.hpp>
@@ -160,6 +161,17 @@ robot_trajectory::RobotTrajectory interpolateTrajectory(const robot_trajectory::
  */
 bool isTrajectoryValid(const planning_scene::PlanningSceneConstPtr &scene, const robot_trajectory::RobotTrajectory &rt,
                        double max_joint_step);
+
+/**
+ * @brief Largest change of any single joint of the group between two consecutive waypoints, in radians (meters for prismatic
+ * joints). Takes the joint values as they are, so unwind paths whose continuous joints can wrap around first.
+ */
+double computeMaxJointStep(const robot_trajectory::RobotTrajectory &rt);
+
+/**
+ * @brief Median distance that the origin of a link moves between two consecutive waypoints, in meters.
+ */
+double computeMedianStep(const robot_trajectory::RobotTrajectory &rt, const std::string &link_name);
 
 /**
  * @brief Computes the pose error between a target and actual pose.

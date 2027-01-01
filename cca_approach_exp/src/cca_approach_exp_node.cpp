@@ -141,7 +141,7 @@ const double ACCELERATION_SCALING = 0.1;
 
 // Parameters for computeCartesianPath
 const double CARTESIAN_PATH_EEF_STEP = 0.01;      // meters, MoveIt allows 3.5 times this in radians for rotation
-const double CARTESIAN_PATH_JUMP_THRESHOLD = 0.0; // No check, like the other planners, so IK branch flips can pass
+const double CARTESIAN_PATH_JUMP_THRESHOLD = 0.0; // No check, MAX_JOINT_STEP is the only rule on joint jumps
 
 const double BOX_ROLL_MIN = -M_PI / 4.0, BOX_ROLL_MAX = M_PI / 4.0;
 const double BOX_PITCH_MIN = -M_PI / 4.0, BOX_PITCH_MAX = M_PI / 4.0;
@@ -185,6 +185,10 @@ const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longe
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
+// Path continuity, part of the validation: no joint may change by more than this between two consecutive waypoints of the
+// planner's raw output, i.e. before time parameterization. For computeCartesianPath, Pilz LIN and CCA. OMPL is exempt: its
+// waypoints are joined by straight lines in joint space that are executed as planned.
+const double MAX_JOINT_STEP = 1.0; // radians
 const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for partial success
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
@@ -204,13 +208,22 @@ struct SuccessInfo
     bool success = false;
     bool partial_success =
         false; // Specific to CCA, indicates traj was partially successful within CCA_PARTIAL_SUCCESS_TOLERANCE
-    bool validation_failure = false; // Indicates traj failed joint limits or collision checking
+    bool validation_failure = false; // Indicates traj failed the joint jump rule, joint limits or collision checking
 };
 
 // Struct to hold metrics for a single planning attempt
 struct PlanningMetrics
 {
     SuccessInfo success_info;
+    // none, no_path (none or incomplete), joint_jump (a step above MAX_JOINT_STEP) or invalid_path (joint limits or collision)
+    std::string failure = "no_path";
+    bool valid_without_jump_rule = false; // Passes everything except possibly the joint jump rule
+    bool jump_rule_applies = true;
+    bool complete = false; // The planner returned a complete path, whether or not it is valid. The values below are for these.
+    // Of the planner's raw output
+    size_t raw_num_points = 0;
+    double max_joint_step = 0.0; // Largest change of any single joint between two waypoints, radians
+    double median_ee_step = 0.0; // Median end-effector distance between two waypoints, meters
     double planning_time = 10000.0;
     size_t num_points = 0;
     double joint_length = 10000.0;
@@ -324,6 +337,35 @@ control_msgs::action::FollowJointTrajectory::Goal buildGoal(robot_trajectory::Ro
     return goal;
 }
 
+// Function to record the step sizes of a planner's raw output. Continuous joints must not wrap around in it.
+void recordRawPath(const robot_trajectory::RobotTrajectory &raw_path, PlanningMetrics &metrics)
+{
+    metrics.raw_num_points = raw_path.getWayPointCount();
+    metrics.max_joint_step = motion_planning_exp_utils::computeMaxJointStep(raw_path);
+    metrics.median_ee_step = motion_planning_exp_utils::computeMedianStep(raw_path, EE_LINK);
+}
+
+// Function to validate the trajectory of a complete path, the same way for all planners and outside of the planning time:
+// joint limits at the waypoints, collisions also between them, and joint jumps in the raw path. Updates success and failure.
+// The raw path is the trajectory itself unless the planner recorded another one.
+void validateTrajectory(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                        const moveit::core::RobotState &start_state,
+                        const moveit_msgs::msg::RobotTrajectory &robot_trajectory, PlanningMetrics &metrics)
+{
+    robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
+    rt.setRobotTrajectoryMsg(start_state, robot_trajectory);
+    if (metrics.raw_num_points == 0)
+        recordRawPath(rt, metrics);
+    metrics.valid_without_jump_rule =
+        motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION);
+    if (metrics.jump_rule_applies && metrics.max_joint_step > MAX_JOINT_STEP)
+        metrics.failure = "joint_jump";
+    else
+        metrics.failure = metrics.valid_without_jump_rule ? "none" : "invalid_path";
+    metrics.success_info.success = metrics.failure == "none";
+    metrics.success_info.validation_failure = !metrics.success_info.success;
+}
+
 // Function to plan to a pose with a MoveIt planner in this process, including the request adapters of the pipeline. Fills
 // in success, planning time and the trajectory.
 void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
@@ -357,6 +399,10 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
         const auto end_time = std::chrono::steady_clock::now();
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
         robot_trajectory.joint_trajectory = goal_msg.trajectory;
+        // Pilz times its paths itself, so this is its raw output. For OMPL it is the path after time parameterization, which
+        // the pipeline includes; the jump rule does not apply to it.
+        metrics.jump_rule_applies = planner_id == PILZ_LIN_PLANNER_ID;
+        metrics.complete = true;
     }
 }
 
@@ -401,6 +447,15 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
             const auto end_time = std::chrono::steady_clock::now();
             metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
             robot_trajectory.joint_trajectory = goal_msg.trajectory;
+
+            robot_trajectory::RobotTrajectory raw_path(planning_scene->getRobotModel(), PLANNING_GROUP);
+            for (const auto &waypoint : path)
+            {
+                raw_path.addSuffixWayPoint(*waypoint, 0.0);
+            }
+            raw_path.unwind(planning_scene->getCurrentState());
+            recordRawPath(raw_path, metrics);
+            metrics.complete = true;
         }
     }
 }
@@ -451,6 +506,7 @@ void planWithCca(const affordance_util::RobotConfig &robot_config, const moveit:
         result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::PARTIAL &&
         missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
 
+    metrics.complete = metrics.success_info.success;
     if (metrics.success_info.success)
     {
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
@@ -604,7 +660,12 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &joint_na
             << "," << name << "_cartesian_length_pos"
             << "," << name << "_cartesian_length_or"
             << "," << name << "_final_position_error"
-            << "," << name << "_final_orientation_error";
+            << "," << name << "_final_orientation_error"
+            << "," << name << "_failure"
+            << "," << name << "_max_joint_step"
+            << "," << name << "_valid_without_jump_rule"
+            << "," << name << "_raw_point_count"
+            << "," << name << "_raw_median_ee_step";
     }
     csv << ","
         << "common_success"
@@ -629,7 +690,8 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const moveit::core::RobotS
         csv << "," << (m.success_info.success ? 1 : 0) << "," << (m.success_info.partial_success ? 1 : 0) << ","
             << (m.success_info.validation_failure ? 1 : 0) << "," << m.planning_time << "," << m.num_points << ","
             << m.joint_length << "," << m.cartesian_length_pos << "," << m.cartesian_length_or << ","
-            << m.final_position_error << "," << m.final_orientation_error;
+            << m.final_position_error << "," << m.final_orientation_error << "," << m.failure << "," << m.max_joint_step
+            << "," << m.valid_without_jump_rule << "," << m.raw_num_points << "," << m.median_ee_step;
     }
     csv << "," << (common_success ? 1 : 0) << "\n";
 }
@@ -647,7 +709,7 @@ void writeCSVAggregates(std::ofstream &csv, size_t nof_joints, const std::vector
             << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
             << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
             << "," << agg.central_tendencies.avg_final_position_error << ","
-            << agg.central_tendencies.avg_final_orientation_error;
+            << agg.central_tendencies.avg_final_orientation_error << ",,,,,"; // No aggregates of the last columns
     }
     csv << ","
         << "\n"; // <- comma placeholder for unused common success column
@@ -822,10 +884,13 @@ std::vector<motion_planning_exp_utils::PostGraspResult> checkPostGrasp(
         if (!metrics.success_info.success)
             return PostGraspResult::INCOMPLETE;
 
+        validateTrajectory(planning_scene, grasp_state, trajectory, metrics);
+        if (metrics.success_info.success)
+            return PostGraspResult::SUCCESS;
+        if (metrics.failure == "joint_jump")
+            return PostGraspResult::JOINT_JUMP;
         robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
         rt.setRobotTrajectoryMsg(grasp_state, trajectory);
-        if (motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
-            return PostGraspResult::SUCCESS;
         for (size_t i = 0; i < rt.getWayPointCount(); ++i)
         {
             if (!rt.getWayPoint(i).satisfiesBounds(rt.getGroup()))
@@ -847,7 +912,7 @@ std::vector<motion_planning_exp_utils::PostGraspResult> checkPostGrasp(
 struct PhaseResult
 {
     PlanningMetrics metrics;
-    std::string failure = "not_attempted"; // Or none, no_path (none or incomplete), invalid_path (validation failed)
+    std::string failure = "not_attempted"; // Or the one in the metrics
     moveit_msgs::msg::RobotTrajectory trajectory;
 };
 
@@ -855,20 +920,11 @@ struct PhaseResult
 void finishPhase(const planning_scene::PlanningSceneConstPtr &planning_scene,
                  const moveit::core::RobotState &start_state, const Eigen::Isometry3d &target, PhaseResult &result)
 {
-    if (!result.metrics.success_info.success)
+    if (result.metrics.success_info.success)
     {
-        result.failure = "no_path";
-        return;
+        validateTrajectory(planning_scene, start_state, result.trajectory, result.metrics);
     }
-    robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
-    rt.setRobotTrajectoryMsg(start_state, result.trajectory);
-    if (!motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
-    {
-        result.metrics.success_info.success = false;
-        result.failure = "invalid_path";
-        return;
-    }
-    result.failure = "none";
+    result.failure = result.metrics.failure;
     computeMetricsFromTrajectory(result.trajectory, start_state, tf2::toMsg(target), result.metrics);
 }
 
@@ -890,13 +946,15 @@ Eigen::Isometry3d moveAlongAffordance(const motion_planning_exp_utils::Affordanc
     return motion * pose;
 }
 
-// Function to plan the post-grasp motion from the end of an approach. Not attempted if the approach failed.
+// Function to plan the post-grasp motion from the end of an approach. Not attempted if the approach failed. If the approach
+// only failed the joint jump rule, it is still planned to record its steps, but does not count, so that the results can be
+// evaluated for other thresholds.
 PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
                           const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
                           const motion_planning_exp_utils::Affordance &affordance, const PhaseResult &approach)
 {
     PhaseResult result;
-    if (!approach.metrics.success_info.success)
+    if (!approach.metrics.valid_without_jump_rule)
     {
         return result;
     }
@@ -912,6 +970,11 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
     const Eigen::Isometry3d T_base_ee = grasp_state.getGlobalLinkTransform(BASE_FRAME).inverse() *
                                         grasp_state.getGlobalLinkTransform(EE_LINK);
     finishPhase(planning_scene, grasp_state, moveAlongAffordance(affordance, T_base_ee), result);
+    if (!approach.metrics.success_info.success)
+    {
+        result.failure = "not_attempted";
+        result.metrics.success_info.success = false;
+    }
     return result;
 }
 
@@ -922,6 +985,15 @@ PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen:
     PhaseResult full;
     full.failure = approach.failure != "none" ? approach.failure : post_grasp.failure;
     full.metrics.success_info.success = full.failure == "none";
+    full.metrics.valid_without_jump_rule =
+        approach.metrics.valid_without_jump_rule && post_grasp.metrics.valid_without_jump_rule;
+    full.metrics.complete = approach.metrics.complete && post_grasp.metrics.complete;
+    full.metrics.raw_num_points = approach.metrics.raw_num_points + post_grasp.metrics.raw_num_points;
+    for (const auto *phase : {&approach, &post_grasp}) // Largest step that the joint jump rule applies to
+    {
+        if (phase->metrics.jump_rule_applies)
+            full.metrics.max_joint_step = std::max(full.metrics.max_joint_step, phase->metrics.max_joint_step);
+    }
     if (full.metrics.success_info.success)
     {
         full.metrics.planning_time = approach.metrics.planning_time + post_grasp.metrics.planning_time;
@@ -948,11 +1020,20 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     {
         csv << "," << m.planning_time << "," << m.num_points << "," << m.joint_length << "," << m.cartesian_length_pos
             << "," << m.cartesian_length_or << "," << m.final_position_error << ","
-            << m.final_orientation_error << "\n";
+            << m.final_orientation_error;
     }
     else
     {
-        csv << ",,,,,,,\n";
+        csv << ",,,,,,,";
+    }
+    csv << "," << m.valid_without_jump_rule;
+    if (m.complete)
+    {
+        csv << "," << m.max_joint_step << "," << m.raw_num_points << "\n";
+    }
+    else
+    {
+        csv << ",,\n";
     }
 }
 
@@ -978,7 +1059,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     csv << std::fixed << std::setprecision(10);
     csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
            "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
-           "final_orientation_error\n";
+           "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count\n";
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
     {
@@ -1348,17 +1429,16 @@ int main(int argc, char **argv)
                 }
             }
 
-            // Validate the trajectory, the same way for all planners and outside of the planning time
-            if (metrics.success_info.success || metrics.success_info.partial_success)
+            if (metrics.success_info.success)
             {
-                robot_trajectory::RobotTrajectory rt(move_group_ptr->getRobotModel(), PLANNING_GROUP);
-                rt.setRobotTrajectoryMsg(*start_state, robot_trajectory);
-                if (!motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION))
-                {
-                    metrics.success_info.success = false;
-                    metrics.success_info.partial_success = false;
-                    metrics.success_info.validation_failure = true;
-                }
+                validateTrajectory(planning_scene, *start_state, robot_trajectory, metrics);
+            }
+            else if (metrics.success_info.partial_success)
+            {
+                PlanningMetrics partial_metrics;
+                validateTrajectory(planning_scene, *start_state, robot_trajectory, partial_metrics);
+                metrics.success_info.partial_success = partial_metrics.success_info.success;
+                metrics.success_info.validation_failure = partial_metrics.success_info.validation_failure;
             }
             common_success = common_success && metrics.success_info.success;
 

@@ -141,6 +141,36 @@ bool isTrajectoryValid(const planning_scene::PlanningSceneConstPtr &scene, const
   return true;
 }
 
+// Largest single-joint change between consecutive waypoints
+double computeMaxJointStep(const robot_trajectory::RobotTrajectory &rt) {
+  double max_step = 0.0;
+  for (size_t i = 1; i < rt.getWayPointCount(); ++i) {
+    for (const int index : rt.getGroup()->getVariableIndexList())
+      max_step = std::max(max_step, std::abs(rt.getWayPoint(i).getVariablePosition(index) -
+                                             rt.getWayPoint(i - 1).getVariablePosition(index)));
+  }
+  return max_step;
+}
+
+// Median distance between consecutive waypoints at a link
+double computeMedianStep(const robot_trajectory::RobotTrajectory &rt, const std::string &link_name) {
+  std::vector<double> steps;
+  std::optional<Eigen::Vector3d> previous;
+  for (size_t i = 0; i < rt.getWayPointCount(); ++i) {
+    moveit::core::RobotState state(rt.getWayPoint(i));
+    state.update();
+    const Eigen::Vector3d position = state.getGlobalLinkTransform(link_name).translation();
+    if (previous)
+      steps.push_back((position - *previous).norm());
+    previous = position;
+  }
+  if (steps.empty())
+    return 0.0;
+  std::sort(steps.begin(), steps.end());
+  const size_t n = steps.size();
+  return n % 2 ? steps[n / 2] : 0.5 * (steps[n / 2 - 1] + steps[n / 2]);
+}
+
 // Computes pose error between target and actual pose 
 CartesianPoseError computePoseError(const geometry_msgs::msg::Pose &target,
                                    const geometry_msgs::msg::Pose &actual) {

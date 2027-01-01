@@ -94,6 +94,7 @@ YAML::Node toYaml(const TaskCounts &c) {
   YAML::Node n;
   n["grasp"] = toYaml(c.grasp, true);
   n["post_grasp_incomplete"] = c.post_grasp_incomplete;
+  n["post_grasp_joint_jump"] = c.post_grasp_joint_jump;
   n["post_grasp_joint_limits"] = c.post_grasp_joint_limits;
   n["post_grasp_collision"] = c.post_grasp_collision;
   n["passed"] = c.passed;
@@ -232,6 +233,7 @@ std::optional<TaskQuery> sampleTask(const planning_scene::PlanningScene &scene,
     }
   }
   counts.post_grasp_incomplete += best == PostGraspResult::INCOMPLETE;
+  counts.post_grasp_joint_jump += best == PostGraspResult::JOINT_JUMP;
   counts.post_grasp_joint_limits += best == PostGraspResult::JOINT_LIMITS;
   counts.post_grasp_collision += best == PostGraspResult::COLLISION;
   counts.passed += best == PostGraspResult::SUCCESS;

@@ -111,7 +111,7 @@ struct AffordanceRanges {
 /**
  * @brief How far a post-grasp motion got, in this order.
  */
-enum class PostGraspResult { INCOMPLETE, JOINT_LIMITS, COLLISION, SUCCESS };
+enum class PostGraspResult { INCOMPLETE, JOINT_JUMP, JOINT_LIMITS, COLLISION, SUCCESS };
 
 /**
  * @brief Plans and validates the post-grasp motion of an affordance from a configuration at the grasp, with every
@@ -137,6 +137,7 @@ struct TaskCounts {
   RejectionCounts grasp; /**< The grasp has to meet the same criteria as a pose goal. */
   // Grasps that passed, but no IK solution and solver gives a valid post-grasp motion. Counted by the best result.
   int post_grasp_incomplete = 0;
+  int post_grasp_joint_jump = 0;
   int post_grasp_joint_limits = 0;
   int post_grasp_collision = 0;
   int passed = 0;
