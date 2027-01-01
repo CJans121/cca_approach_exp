@@ -132,7 +132,6 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
 const bool VISUALIZE = false;
 const int MOVEIT_VISUALIZATION_TIME_SECS = 4; // For MoveIt-generated trajectories
 const int CCA_VISUALIZATION_TIME_SECS = 4;    // For CCA-generated trajectories
-const int BOX_VISUALIZATION_TIME_SECS = 5; // To show the box for a bit in the beginning before it disappears
 
 const std::string CCA_VIZ_MARKER_ARRAY_TOPIC = "/cca_ros_val_and_viz";
 
@@ -197,7 +196,7 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
-// Output files, each followed by _<experiment>_<robot>_<start>.csv
+// Output files, each followed by _<experiment>_<robot>.csv, or _<experiment>_<robot>_<start>.csv if only one start is run
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
     "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
@@ -590,30 +589,16 @@ AggregateCentralTendencies computeAggregateCentralTendencies(const std::vector<P
     return agg;
 }
 
-// Function to write the start-state row to CSV
-void writeCSVStartStateRow(std::ofstream &csv, const moveit::core::RobotStatePtr &start_state,
-                           const std::string &planning_group)
-{
-    csv << "Start State";
-    const moveit::core::JointModelGroup *joint_group = start_state->getJointModelGroup(planning_group);
-    if (joint_group)
-    {
-        const std::vector<std::string> &joint_names = joint_group->getVariableNames();
-        std::vector<double> joint_values;
-        start_state->copyJointGroupPositions(joint_group, joint_values);
-
-        for (size_t i = 0; i < joint_names.size(); ++i)
-        {
-            csv << " | " << joint_names[i] << ": " << joint_values[i];
-        }
-    }
-    csv << "\n";
-}
-
 // Function to write metrics header to CSV
-void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_names)
+void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &joint_names,
+                    const std::vector<std::string> &planner_names)
 {
-    csv << "pose_index,ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw";
+    csv << "pose_index";
+    for (const auto &joint_name : joint_names)
+    {
+        csv << ",start_" << joint_name;
+    }
+    csv << ",ik_x,ik_y,ik_z,ik_qx,ik_qy,ik_qz,ik_qw";
 
     for (const auto &name : planner_names)
     {
@@ -634,10 +619,16 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &planner_
 }
 
 // Function to write metrics for a single pose to CSV
-void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::Pose &pose,
+void writeCSVRow(std::ofstream &csv, size_t pose_idx, const moveit::core::RobotState &start_state,
+                 const std::vector<std::string> &joint_names, const geometry_msgs::msg::Pose &pose,
                  const std::vector<PlanningMetrics> &metrics_list, bool common_success)
 {
-    csv << pose_idx << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
+    csv << pose_idx;
+    for (const auto &joint_name : joint_names)
+    {
+        csv << "," << start_state.getVariablePosition(joint_name);
+    }
+    csv << "," << pose.position.x << "," << pose.position.y << "," << pose.position.z << ","
         << pose.orientation.x << "," << pose.orientation.y << "," << pose.orientation.z << "," << pose.orientation.w;
 
     for (const auto &m : metrics_list)
@@ -651,9 +642,9 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const geometry_msgs::msg::
 }
 
 // Function to write aggregate metrics to CSV
-void writeCSVAggregates(std::ofstream &csv, const std::vector<AggregateMetrics> &agg_list)
+void writeCSVAggregates(std::ofstream &csv, size_t nof_joints, const std::vector<AggregateMetrics> &agg_list)
 {
-    csv << "AGGREGATES,,,,,,,";
+    csv << "AGGREGATES,,,,,,," << std::string(nof_joints, ',');
 
     for (size_t i = 0; i < agg_list.size(); ++i)
     {
@@ -972,22 +963,22 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     }
 }
 
-// Function to run the full-sequence experiment from one start: approach, grasp (theta_grasp = 0) and post-grasp motion of
-// every task. Compares
+// Function to run the full-sequence experiment: approach, grasp (theta_grasp = 0) and post-grasp motion of every task, each
+// from its own start. Compares
 //   Unified         approach and post-grasp with CCA and LC-IK
 //   MoveIt+CCA_PROJ approach with each OMPL planner, computeCartesianPath and Pilz LIN, post-grasp with CCA and projection
 //   MoveIt+CCA_LC   the same MoveIt approach paths, post-grasp with CCA and LC-IK
 void runFullSequence(const affordance_util::RobotConfig &robot_config,
                      const planning_pipeline::PlanningPipelinePtr &pipeline,
                      const planning_pipeline::PlanningPipelinePtr &pilz_pipeline,
-                     const planning_scene::PlanningSceneConstPtr &planning_scene,
+                     const planning_scene::PlanningScenePtr &planning_scene,
+                     const std::vector<moveit::core::RobotStatePtr> &start_states,
                      const std::vector<motion_planning_exp_utils::TaskQuery> &tasks,
                      const std::vector<std::string> &approach_planner_ids, const std::string &csv_path,
                      const rclcpp::Publisher<moveit_msgs::msg::DisplayTrajectory>::SharedPtr &display_publisher,
                      const rclcpp::Logger &logger)
 {
     const std::string lc_id = "CCA_ROT", projection_id = "CCA_ROT" + CCA_PROJECTION_SUFFIX;
-    const moveit::core::RobotState &start_state = planning_scene->getCurrentState();
     std::map<std::string, int> nof_successful; // Full sequences, by method and approach planner
 
     std::ofstream csv(csv_path);
@@ -998,6 +989,8 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
     {
+        planning_scene->setCurrentState(*start_states[task_idx]);
+        const moveit::core::RobotState &start_state = planning_scene->getCurrentState();
         const auto &affordance = tasks[task_idx].affordance;
         Eigen::Isometry3d T_base_grasp;
         tf2::fromMsg(tasks[task_idx].grasp.pose, T_base_grasp);
@@ -1082,7 +1075,7 @@ int main(int argc, char **argv)
     const std::string experiment = node->declare_parameter<std::string>("experiment", "pose_goal");
     const std::vector<std::string> planner_ids = getPlannerIds(experiment);
 
-    // Query file to run and the start in it (first one if empty). If sample_to is set, sample a new query file to that
+    // Query file to run and the start in it (all of them, one after the other, if empty). If sample_to is set, sample a new query file to that
     // path instead and exit.
     const std::string query_file = node->declare_parameter<std::string>("query_file", "");
     const std::string start_name = node->declare_parameter<std::string>("start", "");
@@ -1190,32 +1183,41 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    // Get the start and the goals from the query file
+    // Get the starts, goals and tasks from the query file. Every goal and every task has its own entry in the start states.
     const auto queries = motion_planning_exp_utils::readQueries(query_file);
     if (queries.robot != ROBOT || queries.planning_group != PLANNING_GROUP || queries.base_frame != BASE_FRAME ||
         queries.ee_link != EE_LINK)
         throw std::runtime_error("Query file is for a different robot or frames: " + query_file);
-    const auto start_query =
-        std::find_if(queries.starts.begin(), queries.starts.end(),
-                     [&](const auto &start) { return start_name.empty() || start.name == start_name; });
-    if (start_query == queries.starts.end())
-        throw std::runtime_error("No start named " + start_name + " in " + query_file);
-    const auto start_state = std::make_shared<moveit::core::RobotState>(
-        motion_planning_exp_utils::getStartState(move_group_ptr->getRobotModel(), queries, *start_query));
+    std::vector<moveit::core::RobotStatePtr> goal_start_states, task_start_states;
     std::vector<geometry_msgs::msg::Pose> poses;
-    for (const auto &goal : start_query->goals)
-        poses.push_back(goal.pose);
-    const std::string output_suffix = "_" + experiment + "_" + ROBOT + "_" + start_query->name + ".csv";
+    std::vector<motion_planning_exp_utils::TaskQuery> tasks;
+    for (const auto &start_query : queries.starts)
+    {
+        if (!start_name.empty() && start_query.name != start_name)
+            continue;
+        const auto start_state = std::make_shared<moveit::core::RobotState>(
+            motion_planning_exp_utils::getStartState(move_group_ptr->getRobotModel(), queries, start_query));
+        for (const auto &goal : start_query.goals)
+        {
+            goal_start_states.push_back(start_state);
+            poses.push_back(goal.pose);
+        }
+        for (const auto &task : start_query.tasks)
+        {
+            task_start_states.push_back(start_state);
+            tasks.push_back(task);
+        }
+    }
+    const std::string output_suffix =
+        "_" + experiment + "_" + ROBOT + (start_name.empty() ? "" : "_" + start_name) + ".csv";
     const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
     const std::string summary_csv_path = SUMMARY_CSV_OUTPUT_PATH + output_suffix;
     const std::string threshold_summary_csv_path = THRESHOLD_SUMMARY_CSV_OUTPUT_PATH + output_suffix;
-    RCLCPP_INFO(node->get_logger(), "Start %s from %s", start_query->name.c_str(), query_file.c_str());
+    RCLCPP_INFO(node->get_logger(), "%zu goals and %zu tasks from %s", poses.size(), tasks.size(), query_file.c_str());
 
-    Eigen::Isometry3d T_rvt_pose_ref;
-
-    // Planning scene used to validate the trajectories of all planners
+    // Planning scene used to plan and to validate the trajectories of all planners. Its current state is the start of the
+    // query, which is set before each one.
     auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
-    planning_scene->setCurrentState(*start_state);
 
     // MoveIt planning pipelines. OMPL uses the request adapters in the robot's MoveIt config, which are MoveIt's default
     // ones and include time parameterization. Pilz times its paths itself and has none. Solutions are not checked inside
@@ -1236,33 +1238,24 @@ int main(int argc, char **argv)
 
     if (experiment == "full_sequence")
     {
-        if (start_query->tasks.empty())
-            throw std::runtime_error("No tasks for start " + start_query->name + " in " + query_file);
+        if (tasks.empty())
+            throw std::runtime_error("No tasks in " + query_file);
         for (const auto &p : {pipeline, pilz_pipeline})
             p->displayComputedMotionPlans(false); // Shows the full sequences instead
-        runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, start_query->tasks, planner_ids,
-                        csv_path, display_publisher, node->get_logger());
+        runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, task_start_states, tasks,
+                        planner_ids, csv_path, display_publisher, node->get_logger());
         RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
         rclcpp::shutdown();
         return 0;
     }
 
-    if (VISUALIZE)
-    {
-        // Get transforms for visualization
-        const Eigen::Isometry3d T_rvt_box_frame =
-            motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
-        T_rvt_pose_ref = motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME);
-        publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
-        rclcpp::sleep_for(std::chrono::seconds(
-            static_cast<int>(BOX_VISUALIZATION_TIME_SECS))); // sleep for to show the box for a little bit
-    }
+    if (poses.empty())
+        throw std::runtime_error("No goals in " + query_file);
 
-    // Open CSV file and write start state and header
+    // Open CSV file and write header
     std::ofstream csv(csv_path);
     csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
-    writeCSVStartStateRow(csv, start_state, PLANNING_GROUP);
-    writeCSVHeader(csv, planner_ids);
+    writeCSVHeader(csv, queries.joint_names, planner_ids);
 
     // Storage for all metrics
     std::vector<std::vector<PlanningMetrics>> all_planner_metrics(planner_ids.size());
@@ -1279,13 +1272,20 @@ int main(int argc, char **argv)
     for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
     {
         const auto &pose = poses[pose_idx];
+        const auto &start_state = goal_start_states[pose_idx];
+        planning_scene->setCurrentState(*start_state);
         std::vector<PlanningMetrics> current_pose_metrics;
         current_pose_metrics.reserve(planner_ids.size());
 
-        // Visualize current pose
+        // Visualize current pose and the box it was sampled from
         if (VISUALIZE)
         {
+            const Eigen::Isometry3d T_rvt_box_frame =
+                motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
+            const Eigen::Isometry3d T_rvt_pose_ref =
+                motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME);
             rviz_visual_tools_->deleteAllMarkers();
+            publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
             motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
         }
 
@@ -1397,7 +1397,7 @@ int main(int argc, char **argv)
         }
 
         // Write row to CSV
-        writeCSVRow(csv, pose_idx, pose, current_pose_metrics, common_success);
+        writeCSVRow(csv, pose_idx, *start_state, queries.joint_names, pose, current_pose_metrics, common_success);
         csv.flush(); // Keep the finished rows if the run is interrupted
 
         RCLCPP_INFO(node->get_logger(), "Completed pose %zu/%zu", pose_idx + 1, poses.size());
@@ -1487,25 +1487,23 @@ int main(int argc, char **argv)
     const size_t threshold_common_success_pose_count =
         filtered_all_planner_metrics.empty() ? 0 : filtered_all_planner_metrics.front().size();
 
-    writeCSVAggregates(csv, aggregate_metrics); // Central tendencies across all successful plans for that planner
+    writeCSVAggregates(csv, queries.joint_names.size(), aggregate_metrics); // Central tendencies across all successful plans for that planner
     csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
 
     // Write aggregate summary to separate file
     std::ofstream summary_csv(summary_csv_path);
     summary_csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
-    writeCSVStartStateRow(summary_csv, start_state, PLANNING_GROUP);
     writeAggregateSummary(summary_csv, common_success_aggregate_metrics, planner_ids,
-                          common_success_pose_count, NUM_VALID_POSES);
+                          common_success_pose_count, poses.size());
     summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote summary to %s", summary_csv_path.c_str());
 
     // Write aggregate summary considering only planners that meet a minimum success-rate threshold
     std::ofstream threshold_summary_csv(threshold_summary_csv_path);
     threshold_summary_csv << std::fixed << std::setprecision(10);
-    writeCSVStartStateRow(threshold_summary_csv, start_state, PLANNING_GROUP);
     writeThresholdAggregateSummary(threshold_summary_csv, threshold_aggregate_metrics, planner_ids,
-                                   threshold_common_success_pose_count, NUM_VALID_POSES,
+                                   threshold_common_success_pose_count, poses.size(),
                                    SUCCESS_RATE_THRESHOLD_FOR_SUMMARY);
     threshold_summary_csv.close();
     RCLCPP_INFO(node->get_logger(), "Done. Wrote threshold summary to %s", threshold_summary_csv_path.c_str());

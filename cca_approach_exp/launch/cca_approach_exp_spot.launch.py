@@ -29,7 +29,7 @@ def generate_launch_description():
                               default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
                                                          'queries_spot.yaml')),
         DeclareLaunchArgument('start',
-                              description='Name of the start to run, the first one in the query file if empty',
+                              description='Name of the start to run, all starts in the query file if empty',
                               default_value=''),
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
