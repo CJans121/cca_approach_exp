@@ -1,5 +1,7 @@
 from launch import LaunchDescription
-from launch.actions import GroupAction
+from launch.actions import GroupAction, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.actions import SetRemap, SetParameter, PushRosNamespace, Node
 from launch.actions import DeclareLaunchArgument
@@ -32,6 +34,10 @@ def generate_launch_description():
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
                               default_value=''),
+        DeclareLaunchArgument('rviz',
+                              description='Also open RViz and start the CCA validation and visualization server. Use false when timing planners',
+                              choices=['true', 'false'],
+                              default_value='true'),
     ]
 
     xacro_args = get_accessories_from_env()
@@ -57,8 +63,21 @@ def generate_launch_description():
     exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
                   for name in ('experiment', 'query_file', 'start', 'sample_to')}
 
+    # RViz and the CCA validation and visualization server
+    visualization = GroupAction(
+        condition=IfCondition(LaunchConfiguration('rviz')),
+        actions=[
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(
+                    get_package_share_directory('cca_approach_exp'), 'launch', 'cca_approach_exp_viz_spot.launch.py')),
+                launch_arguments={'kinematic_model': LaunchConfiguration('kinematic_model')}.items(),
+            )
+        ]
+    )
+
     return LaunchDescription([
         *launch_args,
+        visualization,
         GroupAction(
             actions=[
                 PushRosNamespace("spot_moveit"),

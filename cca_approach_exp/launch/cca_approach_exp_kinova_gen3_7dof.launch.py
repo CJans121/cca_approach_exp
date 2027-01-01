@@ -1,5 +1,7 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.actions import Node
@@ -23,6 +25,18 @@ def generate_launch_description():
     exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
                   for name in ('experiment', 'query_file', 'start', 'sample_to')}
 
+    # RViz and the CCA validation and visualization server
+    visualization = GroupAction(
+        condition=IfCondition(LaunchConfiguration('rviz')),
+        actions=[
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(
+                    get_package_share_directory('cca_kinova_gen3_7dof'), 'launch', 'cca_kinova_gen3_7dof_val_and_viz.launch.py')),
+                launch_arguments={'launch_rviz': 'true'}.items(),
+            )
+        ]
+    )
+
     return LaunchDescription([
         DeclareLaunchArgument('experiment',
                               description='The experiment to run, which sets the planners that are compared',
@@ -38,6 +52,11 @@ def generate_launch_description():
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
                               default_value=''),
+        DeclareLaunchArgument('rviz',
+                              description='Also open RViz and start the CCA validation and visualization server. Use false when timing planners',
+                              choices=['true', 'false'],
+                              default_value='true'),
+        visualization,
         GroupAction(
             actions=[
                 Node(

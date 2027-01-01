@@ -38,12 +38,9 @@ ros2 launch spot_moveit_config move_group.launch.py kinematic_model:="mobile_man
 
 ## 👁️ 4. Launch CCA Validation and Visualization Server
 
-Optional: only needed when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, since the node plans with and validates
-all planners in its own process. To visualize the robot and planned trajectories in RViz:
-
-```bash
-ros2 launch cca_approach_exp cca_approach_exp_viz_spot.launch.py
-```
+The launch file in the next step opens RViz and starts this server by default. Both are only needed to look at the robot and,
+when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, at the planned trajectories; the node plans with and validates all
+planners in its own process. Pass `rviz:=false` to start the experiment node alone, e.g. when timing the planners.
 
 ---
 
@@ -85,14 +82,9 @@ that package from [the source pinned by ros2_kortex](https://github.com/aalmrad/
 
 ## 👁️ 4. Launch CCA Validation and Visualization Server
 
-Optional: only needed when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, since the node plans with and validates
-all planners in its own process. To visualize the robot and planned trajectories in RViz:
-
-```bash
-ros2 launch cca_kinova_gen3_7dof cca_kinova_gen3_7dof_val_and_viz.launch.py launch_rviz:=true
-```
-
-This should automatically open RViz with the MoveIt Motion Planning Plugin configured to interact with the running Move Group server.
+The launch file in the next step opens RViz and starts this server by default. Both are only needed to look at the robot and,
+when `VISUALIZE` is `true` in `cca_approach_exp_node.cpp`, at the planned trajectories; the node plans with and validates all
+planners in its own process. Pass `rviz:=false` to start the experiment node alone, e.g. when timing the planners.
 
 ---
 
@@ -153,5 +145,5 @@ It also makes the gamma plots, with `data/approach_gamma/plot_approach_gamma_sen
 - **IK Solver Configuration:**  
   The inverse kinematics solver settings (solver type, tolerances, etc.) are specified in the `kinematics.yaml` file within the MoveIt config package.
 - **Running Trials:**  
-  When running long trials, set VISUALIZATION to `false` in the `cca_approach_exp_node.cpp` to disable RViz visualization for improved performance. Also launch the CCA validation and visualization server with `launch_rviz:=false` to avoid opening RViz.
+  When running long trials, set VISUALIZATION to `false` in the `cca_approach_exp_node.cpp` to disable RViz visualization for improved performance. Also launch with `rviz:=false` so that nothing else uses the CPU.
 - **Start Configurations:** See *Starts, Goals and Tasks*.

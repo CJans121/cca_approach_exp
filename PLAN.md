@@ -520,3 +520,8 @@ Times below are medians over the goals that all variants with at least 50% succe
   this machine). Tables for the paper need the full runs of step 9.
 - In E1, CCA's paths are as long as those of the Cartesian planners (ratio of medians 0.99-1.01 on Spot); the shorter
   paths are an advantage over the sampling-based planners only.
+
+### Before the full runs (2027-01-01, decided by Janak)
+
+- New launch argument `rviz` (default `true`) in both experiment launch files: also opens RViz and starts the val-and-viz server.
+  All timed runs use `rviz:=false`. Before this, my Spot smoke tests and the step 7 gamma study had RViz open on the side.
