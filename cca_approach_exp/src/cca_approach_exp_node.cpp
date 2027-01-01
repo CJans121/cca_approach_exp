@@ -8,10 +8,13 @@
 #include <chrono>
 #include <cmath>
 #include <control_msgs/action/follow_joint_trajectory.hpp>
+#include <condition_variable>
 #include <fstream>
 #include <future>
 #include <iomanip>
 #include <map>
+#include <mutex>
+#include <optional>
 #include <motion_planning_exp_utils/motion_planning_exp_utils.hpp>
 #include <motion_planning_exp_utils/query_sampling.hpp>
 #include <moveit/kinematic_constraints/utils.h>
@@ -182,6 +185,7 @@ const int MAX_SAMPLES_PER_TASK = 5000;
 // Waypoints of CCA's approaches. About 1 cm of end-effector motion per step for the median approach, like computeCartesianPath.
 const int CCA_TRAJECTORY_DENSITY = 30;
 const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longest real task (15 to 30)
+const int NUM_FREE_GRASPS = 8; // Evenly spaced theta_grasp about the affordance axis, one thread each
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
@@ -226,6 +230,7 @@ struct PlanningMetrics
     double max_joint_step = 0.0; // Largest change of any single joint between two waypoints, radians
     double median_ee_step = 0.0; // Median end-effector distance between two waypoints, meters
     double planning_time = 10000.0;
+    double elapsed_time = 0.0;        // Same as the planning time, but also for failed plans
     double waypoint_check_time = 0.0; // CCA only, included in the planning time
     size_t num_points = 0;
     double joint_length = 10000.0;
@@ -397,11 +402,13 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
     const bool planned = pipeline->generatePlan(planning_scene, req, res);
     metrics.success_info.success = planned && res.error_code_.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS &&
                                    res.trajectory_ && !res.trajectory_->empty();
+    metrics.elapsed_time = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
     if (metrics.success_info.success)
     {
         const auto goal_msg = buildGoal(*res.trajectory_, planning_scene->getCurrentState());
         const auto end_time = std::chrono::steady_clock::now();
         metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+        metrics.elapsed_time = metrics.planning_time;
         robot_trajectory.joint_trajectory = goal_msg.trajectory;
         // Pilz times its paths itself, so this is its raw output. For OMPL it is the path after time parameterization, which
         // the pipeline includes; the jump rule does not apply to it.
@@ -435,6 +442,7 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
         &state, joint_model_group, path, state.getLinkModel(EE_LINK), waypoints, true,
         moveit::core::MaxEEFStep(CARTESIAN_PATH_EEF_STEP),
         moveit::core::JumpThreshold(CARTESIAN_PATH_JUMP_THRESHOLD), is_valid);
+    metrics.elapsed_time = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
     if (fraction >= 1.0 && !path.empty())
     {
         robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
@@ -450,6 +458,7 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
             const auto goal_msg = buildGoal(rt, planning_scene->getCurrentState());
             const auto end_time = std::chrono::steady_clock::now();
             metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+            metrics.elapsed_time = metrics.planning_time;
             robot_trajectory.joint_trajectory = goal_msg.trajectory;
 
             robot_trajectory::RobotTrajectory raw_path(planning_scene->getRobotModel(), PLANNING_GROUP);
@@ -542,9 +551,10 @@ void planWithCca(const planning_scene::PlanningSceneConstPtr &planning_scene,
         result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::PARTIAL &&
         missing >= 0 && missing <= CCA_PARTIAL_SUCCESS_TOLERANCE;
 
+    metrics.elapsed_time = std::chrono::duration<double>(end_time - start_time).count();
     if (metrics.success_info.success)
     {
-        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
+        metrics.planning_time = metrics.elapsed_time;
     }
 
     robot_trajectory.joint_trajectory = goal_msg.trajectory;
@@ -983,6 +993,58 @@ Eigen::Isometry3d moveAlongAffordance(const motion_planning_exp_utils::Affordanc
     return motion * pose;
 }
 
+// Function to get the robot state at the end of an approach
+moveit::core::RobotState getGraspState(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                                       const PhaseResult &approach)
+{
+    const auto &trajectory = approach.trajectory.joint_trajectory;
+    moveit::core::RobotState grasp_state = planning_scene->getCurrentState();
+    grasp_state.setVariablePositions(trajectory.joint_names, trajectory.points.back().positions);
+    grasp_state.update();
+    return grasp_state;
+}
+
+// Function to plan the approach to a grasp at theta_grasp, without the validation
+void planCcaApproach(const affordance_util::RobotConfig &robot_config,
+                     const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
+                     const motion_planning_exp_utils::Affordance &affordance, const Eigen::Isometry3d &T_base_grasp,
+                     double theta_grasp, PhaseResult &result)
+{
+    cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+    cca_req.task_description.affordance_info = getScrewInfo(affordance);
+    cca_req.task_description.goal.affordance = theta_grasp;
+    cca_req.task_description.goal.canonical_pose = T_base_grasp.matrix(); // Grasp at theta_grasp = 0
+    planWithCca(planning_scene, robot_config, planning_scene->getCurrentState(), cca_req, result.metrics,
+                result.trajectory);
+}
+
+// Function to plan the post-grasp motion from a grasp, without the validation
+void planCcaPostGrasp(const affordance_util::RobotConfig &robot_config,
+                      const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
+                      const motion_planning_exp_utils::Affordance &affordance,
+                      const moveit::core::RobotState &grasp_state, PhaseResult &result)
+{
+    cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
+    setPostGraspTask(affordance, cca_req);
+    planWithCca(planning_scene, robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
+}
+
+// Function to validate the post-grasp motion after an approach. Does not count if the approach failed.
+void finishPostGrasp(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                     const motion_planning_exp_utils::Affordance &affordance,
+                     const moveit::core::RobotState &grasp_state, const PhaseResult &approach, PhaseResult &result)
+{
+    // Measure the error against the affordance from where the approach actually ended
+    const Eigen::Isometry3d T_base_ee = grasp_state.getGlobalLinkTransform(BASE_FRAME).inverse() *
+                                        grasp_state.getGlobalLinkTransform(EE_LINK);
+    finishPhase(planning_scene, grasp_state, moveAlongAffordance(affordance, T_base_ee), result);
+    if (!approach.metrics.success_info.success)
+    {
+        result.failure = "not_attempted";
+        result.metrics.success_info.success = false;
+    }
+}
+
 // Function to plan the post-grasp motion from the end of an approach. Not attempted if the approach failed. If the approach
 // only failed the joint jump rule, it is still planned to record its steps, but does not count, so that the results can be
 // evaluated for other thresholds.
@@ -995,23 +1057,80 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
     {
         return result;
     }
-    robot_trajectory::RobotTrajectory rt(planning_scene->getRobotModel(), PLANNING_GROUP);
-    rt.setRobotTrajectoryMsg(planning_scene->getCurrentState(), approach.trajectory);
-    const moveit::core::RobotState &grasp_state = rt.getLastWayPoint();
+    const moveit::core::RobotState grasp_state = getGraspState(planning_scene, approach);
+    planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance, grasp_state, result);
+    finishPostGrasp(planning_scene, affordance, grasp_state, approach, result);
+    return result;
+}
 
-    cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
-    setPostGraspTask(affordance, cca_req);
-    planWithCca(planning_scene, robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
+// Struct to hold the result of planning with several candidate grasps
+struct FreeGraspResult
+{
+    PhaseResult approach, post_grasp;  // Of the chosen candidate
+    std::optional<double> theta_grasp; // Of the chosen candidate, radians. None if no candidate passed.
+    double planning_time = 0.0;        // Until the first candidate passed, or until all failed
+};
 
-    // Measure the error against the affordance from where the approach actually ended
-    const Eigen::Isometry3d T_base_ee = grasp_state.getGlobalLinkTransform(BASE_FRAME).inverse() *
-                                        grasp_state.getGlobalLinkTransform(EE_LINK);
-    finishPhase(planning_scene, grasp_state, moveAlongAffordance(affordance, T_base_ee), result);
-    if (!approach.metrics.success_info.success)
+// Function to plan approach and post-grasp for NUM_FREE_GRASPS candidate grasps in parallel, one thread each. Takes the first
+// candidate that has a complete path for both phases that passes CCA's waypoint check. Only that one is validated, outside of
+// the planning time. The library cannot cancel a plan through the interface used here, so the other threads finish, also
+// outside of the planning time, but before this function returns.
+FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_config,
+                                  const planning_scene::PlanningSceneConstPtr &planning_scene,
+                                  const std::string &planner_id,
+                                  const motion_planning_exp_utils::Affordance &affordance,
+                                  const Eigen::Isometry3d &T_base_grasp)
+{
+    std::vector<std::pair<PhaseResult, PhaseResult>> candidates(NUM_FREE_GRASPS);
+    const auto get_theta = [](size_t i) { return 2.0 * M_PI * static_cast<double>(i) / NUM_FREE_GRASPS; };
+    std::mutex mutex;
+    std::condition_variable candidate_returned;
+    size_t nof_returned = 0;
+    std::optional<size_t> chosen;
+    FreeGraspResult result;
+
+    const auto start_time = std::chrono::steady_clock::now();
     {
-        result.failure = "not_attempted";
-        result.metrics.success_info.success = false;
+        std::vector<std::jthread> threads; // Joined at the end of the scope
+        threads.reserve(candidates.size());
+        for (size_t i = 0; i < candidates.size(); ++i)
+        {
+            threads.emplace_back([&, i]() {
+                auto &[approach, post_grasp] = candidates[i];
+                planCcaApproach(robot_config, planning_scene, planner_id, affordance, T_base_grasp, get_theta(i), approach);
+                if (approach.metrics.success_info.success)
+                {
+                    planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance,
+                                     getGraspState(planning_scene, approach), post_grasp);
+                }
+                const std::lock_guard<std::mutex> lock(mutex);
+                ++nof_returned;
+                if (!chosen && post_grasp.metrics.success_info.success)
+                {
+                    chosen = i;
+                }
+                candidate_returned.notify_one();
+            });
+        }
+        std::unique_lock<std::mutex> lock(mutex);
+        candidate_returned.wait(lock, [&]() { return chosen || nof_returned == candidates.size(); });
+        result.planning_time = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
+        lock.unlock();
     }
+
+    if (!chosen)
+    {
+        result.approach.failure = "no_candidate";
+        return result;
+    }
+    result.theta_grasp = get_theta(*chosen);
+    std::tie(result.approach, result.post_grasp) = candidates[*chosen];
+    const moveit::core::RobotState grasp_state = getGraspState(planning_scene, result.approach);
+    motion_planning_exp_utils::Affordance to_grasp = affordance;
+    to_grasp.displacement = *result.theta_grasp;
+    finishPhase(planning_scene, planning_scene->getCurrentState(), moveAlongAffordance(to_grasp, T_base_grasp),
+                result.approach);
+    finishPostGrasp(planning_scene, affordance, grasp_state, result.approach, result.post_grasp);
     return result;
 }
 
@@ -1025,6 +1144,11 @@ PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen:
     full.metrics.valid_without_jump_rule =
         approach.metrics.valid_without_jump_rule && post_grasp.metrics.valid_without_jump_rule;
     full.metrics.complete = approach.metrics.complete && post_grasp.metrics.complete;
+    full.metrics.elapsed_time = approach.metrics.elapsed_time;
+    if (approach.metrics.success_info.success)
+    {
+        full.metrics.elapsed_time += post_grasp.metrics.elapsed_time;
+    }
     full.metrics.waypoint_check_time = approach.metrics.waypoint_check_time + post_grasp.metrics.waypoint_check_time;
     full.metrics.raw_num_points = approach.metrics.raw_num_points + post_grasp.metrics.raw_num_points;
     for (const auto *phase : {&approach, &post_grasp}) // Largest step that the joint jump rule applies to
@@ -1049,7 +1173,7 @@ PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen:
 // Function to write one phase of a full sequence as a CSV row. Metrics are empty if the phase failed.
 void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string &affordance_type,
                           const std::string &method, const std::string &approach_planner, const std::string &phase,
-                          const PhaseResult &result)
+                          const PhaseResult &result, const FreeGraspResult *free_grasp = nullptr)
 {
     const PlanningMetrics &m = result.metrics;
     csv << task_idx << "," << affordance_type << "," << method << "," << approach_planner << "," << phase << ","
@@ -1067,17 +1191,32 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     csv << "," << m.valid_without_jump_rule;
     if (m.complete)
     {
-        csv << "," << m.max_joint_step << "," << m.raw_num_points << "," << m.waypoint_check_time << "\n";
+        csv << "," << m.max_joint_step << "," << m.raw_num_points << "," << m.waypoint_check_time;
     }
     else
     {
-        csv << ",,,\n";
+        csv << ",,,";
     }
+    csv << "," << m.elapsed_time << ",";
+    if (free_grasp)
+    {
+        if (free_grasp->theta_grasp)
+        {
+            csv << *free_grasp->theta_grasp * 180.0 / M_PI;
+        }
+        csv << "," << NUM_FREE_GRASPS << "," << std::thread::hardware_concurrency();
+    }
+    else
+    {
+        csv << ",,";
+    }
+    csv << "\n";
 }
 
 // Function to run the full-sequence experiment: approach, grasp (theta_grasp = 0) and post-grasp motion of every task, each
 // from its own start. Compares
 //   Unified         approach and post-grasp with CCA and LC-IK
+//   Unified_free    the same with the first of several grasps about the affordance axis that works, for rotations and screws
 //   MoveIt+CCA_PROJ approach with each OMPL planner, computeCartesianPath and Pilz LIN, post-grasp with CCA and projection
 //   MoveIt+CCA_LC   the same MoveIt approach paths, post-grasp with CCA and LC-IK
 void runFullSequence(const affordance_util::RobotConfig &robot_config,
@@ -1098,7 +1237,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
            "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
            "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
-           "waypoint_check_time\n";
+           "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores\n";
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
     {
@@ -1110,11 +1249,18 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         const Eigen::Isometry3d T_base_goal = moveAlongAffordance(affordance, T_base_grasp);
 
         const auto finish_method = [&](const std::string &method, const std::string &approach_planner,
-                                       const PhaseResult &approach, const PhaseResult &post_grasp) {
-            const PhaseResult full = joinPhases(start_state, T_base_goal, approach, post_grasp);
-            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "approach", approach);
-            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "post_grasp", post_grasp);
-            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "full", full);
+                                       const PhaseResult &approach, const PhaseResult &post_grasp,
+                                       const Eigen::Isometry3d &T_goal, const FreeGraspResult *free_grasp = nullptr) {
+            PhaseResult full = joinPhases(start_state, T_goal, approach, post_grasp);
+            if (free_grasp) // The candidates run in parallel
+            {
+                full.metrics.planning_time = free_grasp->planning_time;
+                full.metrics.elapsed_time = free_grasp->planning_time;
+            }
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "approach", approach, free_grasp);
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "post_grasp", post_grasp,
+                                 free_grasp);
+            writeFullSequenceRow(csv, task_idx, affordance.type, method, approach_planner, "full", full, free_grasp);
             nof_successful[method + " " + approach_planner] += full.metrics.success_info.success;
             if (VISUALIZE && full.metrics.success_info.success)
             {
@@ -1129,18 +1275,25 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         // Unified
         const auto plan_unified = [&]() {
             PhaseResult approach;
-            cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(lc_id);
-            cca_req.task_description.affordance_info = getScrewInfo(affordance);
-            cca_req.task_description.goal.affordance = 0.0; // theta_grasp
-            cca_req.task_description.goal.canonical_pose = T_base_grasp.matrix();
-            planWithCca(planning_scene, robot_config, start_state, cca_req, approach.metrics, approach.trajectory);
+            planCcaApproach(robot_config, planning_scene, lc_id, affordance, T_base_grasp, 0.0, approach);
             finishPhase(planning_scene, start_state, T_base_grasp, approach);
             const PhaseResult post_grasp = planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach);
             return std::make_pair(approach, post_grasp);
         };
         plan_unified(); // Warm-up, not recorded. The first method would otherwise start with cold caches.
         const auto [unified_approach, unified_post_grasp] = plan_unified();
-        finish_method("Unified", "CCA", unified_approach, unified_post_grasp);
+        finish_method("Unified", "CCA", unified_approach, unified_post_grasp, T_base_goal);
+
+        // Unified with a free grasp. Translations have no grasps to choose from.
+        if (affordance.type != "translation")
+        {
+            const FreeGraspResult free_grasp =
+                planWithFreeGrasp(robot_config, planning_scene, lc_id, affordance, T_base_grasp);
+            motion_planning_exp_utils::Affordance to_goal = affordance;
+            to_goal.displacement += free_grasp.theta_grasp.value_or(0.0);
+            finish_method("Unified_free", "CCA", free_grasp.approach, free_grasp.post_grasp,
+                          moveAlongAffordance(to_goal, T_base_grasp), &free_grasp);
+        }
 
         // MoveIt approach, then both post-grasp solvers from the same approach path
         for (const auto &planner_id : approach_planner_ids)
@@ -1158,9 +1311,11 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
             }
             finishPhase(planning_scene, start_state, T_base_grasp, approach);
             finish_method("MoveIt+CCA_PROJ", planner_id, approach,
-                          planPostGrasp(robot_config, planning_scene, projection_id, affordance, approach));
+                          planPostGrasp(robot_config, planning_scene, projection_id, affordance, approach),
+                          T_base_goal);
             finish_method("MoveIt+CCA_LC", planner_id, approach,
-                          planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach));
+                          planPostGrasp(robot_config, planning_scene, lc_id, affordance, approach),
+                          T_base_goal);
         }
         csv.flush(); // Keep the finished rows if the run is interrupted
         RCLCPP_INFO(logger, "Completed task %zu/%zu", task_idx + 1, tasks.size());
