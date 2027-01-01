@@ -99,12 +99,13 @@ ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 # 🎯 Starts, Goals and Tasks
 
 The starts, goals and affordative tasks of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
-methods and reruns get the same ones. Each run uses one start; the joint states published by the robot are not used.
-Results go to
-`/tmp/planner_metrics_<experiment>_<robot>_<start>.csv`.
+methods and reruns get the same ones. It has 150 independent queries, each with its own start, one goal (for `pose_goal` and `gamma`)
+and one task (for `full_sequence`). One launch runs them all; the joint states published by the robot are not used.
+Results go to `/tmp/planner_metrics_<experiment>_<robot>.csv`. `queries_<robot>_unrestricted.yaml` was sampled without the
+start and goal criteria; select it with `query_file:=<path>`.
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_goal start:=carry # first start in the file if not given
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_goal
 ```
 
 `experiment` sets the planners:
@@ -118,20 +119,20 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
   collision) or `not_attempted` (the approach failed).
 
 A task is a grasp pose and an affordance (rotation, translation or screw) to move along after the grasp, for the
-`full_sequence` experiment. Tasks are kept only if the post-grasp motion succeeds from at least one IK
+`full_sequence` experiment. The three types take turns, so there are 50 of each. Tasks are kept only if the post-grasp motion succeeds from at least one IK
 solution at the grasp, with LC-IK or with projection.
 
-To sample a new query file (seed, criteria, affordance ranges and nominal postures are set at the top of `cca_approach_exp_node.cpp`),
+To sample a new query file (seed, criteria and affordance ranges are set at the top of `cca_approach_exp_node.cpp`),
 start the robot's state publisher and move group as above and run the following. The published state provides the joints
 outside of the arm. This takes several minutes, mostly for the tasks. Launch files use the installed copy, so rebuild after replacing the one in `queries/`.
 
 ```bash
-ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/queries_spot.yaml
+ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py sample_to:=/tmp/queries_spot.yaml # sample_unrestricted:=true to leave out the criteria and tasks
 ```
 
 # 📊 Tables and Figures
 
-Copy the detailed CSVs (`planner_metrics_<experiment>_<robot>_<start>.csv`) to `cca_approach_exp/data/revision/` and run the
+Copy the detailed CSVs (`planner_metrics_<experiment>_<robot>.csv`) to `cca_approach_exp/data/revision/` and run the
 following, which needs pandas and matplotlib. LaTeX tables, figures and summary CSVs go to `data/revision/analysis/`.
 
 ```bash

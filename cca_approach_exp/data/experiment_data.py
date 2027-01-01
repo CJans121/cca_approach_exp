@@ -1,5 +1,4 @@
 """Loading and statistics shared by the scripts that evaluate the cca_approach_exp CSVs."""
-import glob
 import math
 import os
 
@@ -21,13 +20,9 @@ METRICS = {
 
 
 def find_files(data_dir, experiment):
-    """Detailed CSVs of an experiment as (path, robot, start)."""
-    files = []
-    for robot in ROBOTS:
-        prefix = f'planner_metrics_{experiment}_{robot}_'
-        for path in sorted(glob.glob(os.path.join(data_dir, prefix + '*.csv'))):
-            files.append((path, robot, os.path.basename(path)[len(prefix):-len('.csv')]))
-    return files
+    """Detailed CSVs of an experiment as (path, robot)."""
+    files = [(os.path.join(data_dir, f'planner_metrics_{experiment}_{robot}.csv'), robot) for robot in ROBOTS]
+    return [f for f in files if os.path.exists(f[0])]
 
 
 def finish(df):
@@ -36,15 +31,15 @@ def finish(df):
     df['success'] = df['success'].astype(float) == 1.0
     df['time_ms'] = 1000.0 * df['time_ms']
     df.loc[~df['success'], list(METRICS.values())] = float('nan')
-    df['query'] = df['start'] + '/' + df['query'].astype(str)
+    df['query'] = df['query'].astype(int)  # Index in the query file
     return df
 
 
 def load_pose_goals(data_dir, experiment):
     """Loads 'pose_goal' or 'gamma' CSVs, which have one row per goal, into one row per goal and planner."""
     parts = []
-    for path, robot, start in find_files(data_dir, experiment):
-        wide = pd.read_csv(path, skiprows=1, dtype=str)  # The first line has the start configuration
+    for path, robot in find_files(data_dir, experiment):
+        wide = pd.read_csv(path, dtype=str)
         wide = wide[wide['pose_index'].str.fullmatch(r'\d+')]  # Drop the row with the aggregates
         suffix = '_partial_success'
         for planner in [c[:-len(suffix)] for c in wide.columns if c.endswith(suffix)]:
@@ -53,14 +48,14 @@ def load_pose_goals(data_dir, experiment):
             invalid = wide[f'{planner}_validation_failure'].astype(float) == 1.0
             part['failure'] = ['none' if s == 1.0 else 'invalid_path' if i else 'no_path'
                                for s, i in zip(part['success'], invalid)]
-            parts.append(part.assign(robot=robot, start=start, query=wide['pose_index'], planner=planner))
+            parts.append(part.assign(robot=robot, query=wide['pose_index'], planner=planner))
     return finish(pd.concat(parts, ignore_index=True)) if parts else None
 
 
 def load_full_sequence(data_dir):
     """Loads 'full_sequence' CSVs, one row per task, method, approach planner and phase."""
-    parts = [pd.read_csv(path, keep_default_na=False, na_values=['']).assign(robot=robot, start=start)
-             for path, robot, start in find_files(data_dir, 'full_sequence')]
+    parts = [pd.read_csv(path, keep_default_na=False, na_values=['']).assign(robot=robot)
+             for path, robot in find_files(data_dir, 'full_sequence')]
     return finish(pd.concat(parts, ignore_index=True).rename(columns={'task': 'query'})) if parts else None
 
 

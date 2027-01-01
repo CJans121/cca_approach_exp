@@ -3,7 +3,7 @@
 Usage: python analyze_results.py [data dir] [output dir]
 Defaults: revision/ next to this script, and analysis/ in the data directory.
 
-Reads planner_metrics_<experiment>_<robot>_<start>.csv, pooled over the starts of a robot, and skips missing experiments:
+Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own start, and skips missing experiments:
   pose_goal      table_pose_goal.tex, fig_pose_goal, pose_goal_summary.csv
   full_sequence  table_full_sequence.tex   main comparison: MoveIt + CCA (projection) vs. Unified (LC-IK)
                  table_ablation_solver.tex   ablation 1: projection vs. LC-IK after the same MoveIt approach

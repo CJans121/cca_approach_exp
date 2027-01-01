@@ -12,7 +12,7 @@
 #                  Reached"
 # Also writes approach_gamma_summary.csv with the distances.
 # Usage: python plot_approach_gamma_sensitivity.py [data dir] [output dir]
-# Input files: planner_metrics_gamma_<robot>_<start>.csv, by default in
+# Input files: planner_metrics_gamma_<robot>.csv, by default in
 # ../revision; the output goes to <data dir>/analysis. The older CSVs next to this script have a different protocol;
 # the version of this script that plots them is in the git history.
 ##########################################################################
@@ -72,7 +72,7 @@ os.makedirs(output_dir, exist_ok=True)
 
 df = load_pose_goals(data_dir, 'gamma')
 if df is None:
-    raise ValueError(f'No planner_metrics_gamma_<robot>_<start>.csv files in {data_dir}')
+    raise ValueError(f'No planner_metrics_gamma_<robot>.csv files in {data_dir}')
 
 # Planner names are e.g. CCA_ROT_g0.001000 and CCA_ROT_PROJ_g0.001000
 df['gamma'] = df['planner'].str.extract(r'_g([0-9.]+)$')[0].astype(float)

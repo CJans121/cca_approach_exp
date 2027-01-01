@@ -339,6 +339,9 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   for (const auto &name : reference_state.getVariableNames())
     queries.reference_state[name] = reference_state.getVariablePosition(name);
 
+  // Without criteria, this leaves only collisions and joint limits
+  queries.criteria = info.criteria.value_or(StartCriteria{.joint_margin = 0.0, .self_clearance = 0.0});
+
   // Draw random configurations and measure them
   std::mt19937 start_gen(info.seed);
   std::vector<std::vector<double>> configs;
@@ -347,7 +350,7 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   while (static_cast<int>(translational.size()) < info.num_random_configs) {
     configs.push_back(sampleRandomConfiguration(group, start_gen));
     checks.push_back(checkStart(scene, withGroupPositions(reference_state, group, configs.back()), info.planning_group,
-                                info.ee_link, info.criteria));
+                                info.ee_link, queries.criteria));
     if (checks.back().collision_free) {
       translational.push_back(checks.back().manipulability.translational);
       rotational.push_back(checks.back().manipulability.rotational);
@@ -355,116 +358,88 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   }
 
   // Set the manipulability thresholds
-  queries.criteria = info.criteria;
-  queries.criteria.translational_manipulability = percentile(translational, info.manipulability_percentile);
-  queries.criteria.rotational_manipulability = percentile(rotational, info.manipulability_percentile);
+  if (info.criteria) {
+    queries.criteria.translational_manipulability = percentile(translational, info.manipulability_percentile);
+    queries.criteria.rotational_manipulability = percentile(rotational, info.manipulability_percentile);
+  }
 
   queries.affordance_ranges = info.affordance_ranges;
   queries.post_grasp_solvers = info.post_grasp_solvers;
 
-  // Nominal starts that meet the criteria come first
-  for (const auto &[name, q] : info.nominal_starts) {
-    StartQuery start;
-    start.name = name;
-    start.joints = q;
-    start.check = checkStart(scene, withGroupPositions(reference_state, group, q), info.planning_group, info.ee_link,
-                             queries.criteria);
-    RCLCPP_INFO(logger,
-                "Nominal start %s %s: margin %.1f%%, self-clearance %.1f cm, manipulability %.4f (translational) and "
-                "%.4f (rotational)",
-                name.c_str(), start.check.passes() ? "passes" : "is rejected", 100.0 * start.check.joint_margin,
-                100.0 * start.check.self_clearance, start.check.manipulability.translational,
-                start.check.manipulability.rotational);
-    if (start.check.passes() && static_cast<int>(queries.starts.size()) < info.num_starts)
-      queries.starts.push_back(start);
-  }
-
-  // Then the first random configurations that do
-  int random_starts = 0;
+  // The first random configurations that meet the criteria are the starts
   for (size_t i = 0; i < configs.size(); ++i) {
     checkManipulability(queries.criteria, checks[i]);
     ++queries.start_counts.samples;
     countRejections(checks[i], queries.start_counts);
-    if (checks[i].passes() && static_cast<int>(queries.starts.size()) < info.num_starts) {
-      StartQuery start;
-      start.name = "rand" + std::to_string(++random_starts);
-      start.joints = configs[i];
-      start.check = checks[i];
-      queries.starts.push_back(start);
+    if (checks[i].passes() && static_cast<int>(queries.queries.size()) < info.num_queries) {
+      Query query;
+      query.start = configs[i];
+      query.start_check = checks[i];
+      queries.queries.push_back(query);
     }
   }
-  if (static_cast<int>(queries.starts.size()) < info.num_starts)
+  if (static_cast<int>(queries.queries.size()) < info.num_queries)
     throw std::runtime_error("Too few random configurations meet the start criteria");
 
-  // Goals around the EE of each start
-  for (size_t s = 0; s < queries.starts.size(); ++s) {
-    auto &start = queries.starts[s];
-    std::seed_seq seed{info.seed, static_cast<unsigned int>(s + 1)}; // Independent of the other starts
+  // One goal around the EE of each start
+  for (size_t i = 0; i < queries.queries.size(); ++i) {
+    auto &query = queries.queries[i];
+    std::seed_seq seed{info.seed, static_cast<unsigned int>(i + 1)}; // Independent of the other queries
     std::mt19937 goal_gen(seed);
-    const auto start_state = withGroupPositions(reference_state, group, start.joints);
+    const auto start_state = withGroupPositions(reference_state, group, query.start);
     const Eigen::Isometry3d ee_transform = start_state.getGlobalLinkTransform(info.base_frame).inverse() *
                                            start_state.getGlobalLinkTransform(info.ee_link);
-    auto &counts = start.goal_counts;
+    auto &counts = query.goal_counts;
 
-    while (static_cast<int>(start.goals.size()) < info.num_goals) {
-      if (counts.samples >= info.num_goals * info.max_samples_per_goal)
-        throw std::runtime_error("Too few reachable goals around start " + start.name);
+    while (counts.passed == 0) {
+      if (counts.samples >= info.max_samples_per_goal)
+        throw std::runtime_error("No reachable goal found for query " + std::to_string(i));
       ++counts.samples;
 
-      GoalQuery goal;
-      goal.pose = sampleRandomPose(info.box, info.rpy_bounds, ee_transform, goal_gen);
+      query.goal.pose = sampleRandomPose(info.box, info.rpy_bounds, ee_transform, goal_gen);
       Eigen::Isometry3d T_goal;
-      tf2::fromMsg(goal.pose, T_goal);
+      tf2::fromMsg(query.goal.pose, T_goal);
 
       bool found_ik = false;
       StartCheck any; // Criteria met by at least one of the IK solutions
       bool passes = false;
       for (int attempt = 0; attempt < info.ik_attempts && !passes; ++attempt) {
-        const auto ik_seed = attempt == 0 ? start.joints : sampleRandomConfiguration(group, goal_gen);
-        if (!solveIk(start_state, group, info.base_frame, info.ee_link, T_goal, ik_seed, goal.ik_solution))
+        const auto ik_seed = attempt == 0 ? query.start : sampleRandomConfiguration(group, goal_gen);
+        if (!solveIk(start_state, group, info.base_frame, info.ee_link, T_goal, ik_seed, query.goal.ik_solution))
           continue;
         found_ik = true;
-        const auto check = checkStart(scene, withGroupPositions(start_state, group, goal.ik_solution),
+        const auto check = checkStart(scene, withGroupPositions(start_state, group, query.goal.ik_solution),
                                       info.planning_group, info.ee_link, queries.criteria);
         addCheck(check, any);
         passes = check.passes();
       }
 
-      if (passes) {
+      if (passes)
         ++counts.passed;
-        start.goals.push_back(goal);
-      } else if (!found_ik) {
+      else if (!found_ik)
         ++counts.no_ik;
-      } else {
+      else
         countGoalRejection(any, counts);
-      }
     }
-    RCLCPP_INFO(logger, "Start %s: %d goals from %d samples", start.name.c_str(), counts.passed, counts.samples);
   }
 
-  // Tasks. After the goals of all starts, because KDL draws from the global std::rand() when it is stuck, so that goals would
+  // One task per start. After all goals, because KDL draws from the global std::rand() when it is stuck, so that goals would
   // otherwise depend on the tasks before them.
-  for (size_t s = 0; s < queries.starts.size() && info.num_tasks > 0; ++s) {
-    auto &start = queries.starts[s];
-    const auto start_state = withGroupPositions(reference_state, group, start.joints);
+  const std::vector<std::string> types = {"rotation", "translation", "screw"};
+  for (size_t i = 0; i < queries.queries.size() && info.sample_tasks; ++i) {
+    auto &query = queries.queries[i];
+    const auto start_state = withGroupPositions(reference_state, group, query.start);
     const Eigen::Isometry3d ee_transform = start_state.getGlobalLinkTransform(info.base_frame).inverse() *
                                            start_state.getGlobalLinkTransform(info.ee_link);
-    std::seed_seq task_seed{info.seed, static_cast<unsigned int>(s + 1), 1u};
+    std::seed_seq task_seed{info.seed, static_cast<unsigned int>(i + 1), 1u};
     std::mt19937 task_gen(task_seed);
-    const std::vector<std::string> types = {"rotation", "translation", "screw"};
-    for (int t = 0; t < info.num_tasks; ++t) {
-      const auto &type = types[t % types.size()];
-      std::optional<TaskQuery> task;
-      for (int i = 0; i < info.max_samples_per_task && !task; ++i)
-        task = sampleTask(scene, start_state, info, queries.criteria, start.joints, ee_transform, type, task_gen,
-                          start.task_counts[type]);
-      if (!task)
-        throw std::runtime_error("No feasible " + type + " found around start " + start.name);
-      start.tasks.push_back(*task);
-    }
-    for (const auto &[type, c] : start.task_counts)
-      RCLCPP_INFO(logger, "Start %s: %d %s tasks from %d samples", start.name.c_str(), c.passed, type.c_str(),
-                  c.grasp.samples);
+    const auto &type = types[i % types.size()];
+    for (int sample = 0; sample < info.max_samples_per_task && !query.task; ++sample)
+      query.task = sampleTask(scene, start_state, info, queries.criteria, query.start, ee_transform, type, task_gen,
+                              query.task_counts);
+    if (!query.task)
+      throw std::runtime_error("No feasible " + type + " found for query " + std::to_string(i));
+    RCLCPP_INFO(logger, "Query %zu: %s task from %d samples", i, type.c_str(), query.task_counts.grasp.samples);
   }
   return queries;
 }
@@ -493,34 +468,31 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
   root["joint_names"].SetStyle(YAML::EmitterStyle::Flow);
   root["reference_state"] = queries.reference_state;
   root["rejected_start_samples"] = toYaml(queries.start_counts, false);
-  for (const auto &start : queries.starts) {
-    YAML::Node s;
-    s["name"] = start.name;
-    s["joints"] = toYaml(start.joints);
-    s["joint_margin"] = start.check.joint_margin;
-    s["self_clearance"] = start.check.self_clearance;
-    s["translational_manipulability"] = start.check.manipulability.translational;
-    s["rotational_manipulability"] = start.check.manipulability.rotational;
-    s["rejected_goal_samples"] = toYaml(start.goal_counts, true);
-    for (const auto &goal : start.goals)
-      s["goals"].push_back(toYaml(goal));
-    for (const auto &[type, counts] : start.task_counts)
-      s["rejected_task_samples"][type] = toYaml(counts);
-    for (const auto &task : start.tasks) {
+  for (const auto &query : queries.queries) {
+    YAML::Node q;
+    q["start"] = toYaml(query.start);
+    q["joint_margin"] = query.start_check.joint_margin;
+    q["self_clearance"] = query.start_check.self_clearance;
+    q["translational_manipulability"] = query.start_check.manipulability.translational;
+    q["rotational_manipulability"] = query.start_check.manipulability.rotational;
+    q["rejected_goal_samples"] = toYaml(query.goal_counts, true);
+    q["goal"] = toYaml(query.goal);
+    if (query.task) {
+      q["rejected_task_samples"] = toYaml(query.task_counts);
       YAML::Node t;
-      t["grasp"] = toYaml(task.grasp);
-      const auto &a = task.affordance;
+      t["grasp"] = toYaml(query.task->grasp);
+      const auto &a = query.task->affordance;
       t["affordance"]["type"] = a.type;
       t["affordance"]["axis"] = toYaml(a.axis);
       t["affordance"]["location"] = toYaml(a.location);
       t["affordance"]["pitch"] = a.pitch;
       t["affordance"]["displacement"] = a.displacement;
-      t["ik_solutions"] = task.ik_solutions;
-      for (size_t i = 0; i < task.nof_successful.size(); ++i)
-        t["successful_post_grasps"][queries.post_grasp_solvers.at(i)] = task.nof_successful[i];
-      s["tasks"].push_back(t);
+      t["ik_solutions"] = query.task->ik_solutions;
+      for (size_t i = 0; i < query.task->nof_successful.size(); ++i)
+        t["successful_post_grasps"][queries.post_grasp_solvers.at(i)] = query.task->nof_successful[i];
+      q["task"] = t;
     }
-    root["starts"].push_back(s);
+    root["queries"].push_back(q);
   }
 
   std::ofstream file(path);
@@ -549,13 +521,11 @@ QuerySet readQueries(const std::string &path) {
     queries.criteria.self_clearance_ignored_pairs.emplace_back(pair[0].as<std::string>(), pair[1].as<std::string>());
   queries.joint_names = root["joint_names"].as<std::vector<std::string>>();
   queries.reference_state = root["reference_state"].as<std::map<std::string, double>>();
-  for (const auto &s : root["starts"]) {
-    StartQuery start;
-    start.name = s["name"].as<std::string>();
-    start.joints = s["joints"].as<std::vector<double>>();
-    for (const auto &g : s["goals"])
-      start.goals.push_back(goalFromYaml(g));
-    for (const auto &t : s["tasks"]) {
+  for (const auto &q : root["queries"]) {
+    Query query;
+    query.start = q["start"].as<std::vector<double>>();
+    query.goal = goalFromYaml(q["goal"]);
+    if (const auto t = q["task"]) {
       TaskQuery task;
       task.grasp = goalFromYaml(t["grasp"]);
       task.affordance.type = t["affordance"]["type"].as<std::string>();
@@ -563,21 +533,21 @@ QuerySet readQueries(const std::string &path) {
       task.affordance.location = vectorFromYaml(t["affordance"]["location"]);
       task.affordance.pitch = t["affordance"]["pitch"].as<double>();
       task.affordance.displacement = t["affordance"]["displacement"].as<double>();
-      start.tasks.push_back(task);
+      query.task = task;
     }
-    queries.starts.push_back(start);
+    queries.queries.push_back(query);
   }
   return queries;
 }
 
 moveit::core::RobotState getStartState(const moveit::core::RobotModelConstPtr &model, const QuerySet &queries,
-                                       const StartQuery &start) {
+                                       const Query &query) {
   moveit::core::RobotState state(model);
   state.setToDefaultValues();
   for (const auto &[name, value] : queries.reference_state)
     state.setVariablePosition(name, value);
   for (size_t i = 0; i < queries.joint_names.size(); ++i)
-    state.setVariablePosition(queries.joint_names[i], start.joints.at(i));
+    state.setVariablePosition(queries.joint_names[i], query.start.at(i));
   state.update();
   return state;
 }

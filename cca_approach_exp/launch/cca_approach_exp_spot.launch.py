@@ -25,15 +25,16 @@ def generate_launch_description():
                               choices=['pose_goal', 'gamma', 'full_sequence'],
                               default_value='pose_goal'),
         DeclareLaunchArgument('query_file',
-                              description='Starts and goals to run',
+                              description='Queries to run, each with its own start',
                               default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
                                                          'queries_spot.yaml')),
-        DeclareLaunchArgument('start',
-                              description='Name of the start to run, all starts in the query file if empty',
-                              default_value=''),
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
                               default_value=''),
+        DeclareLaunchArgument('sample_unrestricted',
+                              description='With sample_to: sample without the start and goal criteria, and without tasks',
+                              choices=['true', 'false'],
+                              default_value='false'),
         DeclareLaunchArgument('rviz',
                               description='Also open RViz and start the CCA validation and visualization server. Use false when timing planners',
                               choices=['true', 'false'],
@@ -61,7 +62,8 @@ def generate_launch_description():
     )
 
     exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
-                  for name in ('experiment', 'query_file', 'start', 'sample_to')}
+                  for name in ('experiment', 'query_file', 'sample_to')}
+    exp_params['sample_unrestricted'] = ParameterValue(LaunchConfiguration('sample_unrestricted'), value_type=bool)
 
     # RViz and the CCA validation and visualization server
     visualization = GroupAction(

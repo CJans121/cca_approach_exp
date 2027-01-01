@@ -209,19 +209,19 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   queries.criteria.self_clearance_ignored_pairs = {{"leg1", "tip"}};
   queries.joint_names = {"j1", "j2"};
   queries.reference_state = {{"j1", 0.0}, {"j2", 0.0}};
-  StartQuery start;
-  start.name = "rand1";
-  start.joints = {0.1, -1.0 / 3.0};
+  Query query;
+  query.start = {0.1, -1.0 / 3.0};
   GoalQuery goal;
   goal.pose.position.x = 2.0 / 3.0;
   goal.pose.orientation.w = 1.0;
   goal.ik_solution = {0.1, 0.2};
-  start.goals = {goal};
+  query.goal = goal;
   TaskQuery task;
-  task.grasp = start.goals.at(0);
+  task.grasp = goal;
   task.affordance = {"screw", Eigen::Vector3d::UnitY(), Eigen::Vector3d(0.1, 1.0 / 3.0, -2.0), 1.0 / 9.0, 1.0 / 11.0};
-  start.tasks = {task};
-  queries.starts = {start};
+  Query query_without_task = query;
+  query.task = task;
+  queries.queries = {query, query_without_task};
 
   const std::string path = (std::filesystem::temp_directory_path() / "query_file_round_trip_test.yaml").string();
   writeQueries(queries, path);
@@ -233,8 +233,10 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   EXPECT_EQ(read.criteria.translational_manipulability, 1.0 / 3.0); // Exact, so that reruns use the same numbers
   EXPECT_EQ(read.criteria.rotational_manipulability, 1.0 / 7.0);
   EXPECT_EQ(read.criteria.self_clearance_ignored_pairs, queries.criteria.self_clearance_ignored_pairs);
-  ASSERT_EQ(read.starts.at(0).tasks.size(), 1u);
-  const auto &read_task = read.starts[0].tasks[0];
+  ASSERT_EQ(read.queries.size(), 2u);
+  EXPECT_FALSE(read.queries[1].task.has_value());
+  ASSERT_TRUE(read.queries[0].task.has_value());
+  const auto &read_task = *read.queries[0].task;
   EXPECT_EQ(read_task.grasp.pose, task.grasp.pose);
   EXPECT_EQ(read_task.grasp.ik_solution, task.grasp.ik_solution);
   EXPECT_EQ(read_task.affordance.type, "screw");
@@ -242,11 +244,9 @@ TEST_F(StartCriteriaTests, QueryFileRoundTrip)
   EXPECT_EQ(read_task.affordance.location, task.affordance.location);
   EXPECT_EQ(read_task.affordance.pitch, 1.0 / 9.0);
   EXPECT_EQ(read_task.affordance.displacement, 1.0 / 11.0);
-  ASSERT_EQ(read.starts.size(), 1u);
-  EXPECT_EQ(read.starts[0].joints, start.joints);
-  ASSERT_EQ(read.starts[0].goals.size(), 1u);
-  EXPECT_EQ(read.starts[0].goals[0].pose, goal.pose);
-  EXPECT_EQ(getStartState(model_, read, read.starts[0]).getVariablePosition("j2"), -1.0 / 3.0);
+  EXPECT_EQ(read.queries[0].start, query.start);
+  EXPECT_EQ(read.queries[0].goal.pose, goal.pose);
+  EXPECT_EQ(getStartState(model_, read, read.queries[0]).getVariablePosition("j2"), -1.0 / 3.0);
 }
 
 TEST(ManipulabilityTests, SeparatesTranslationAndRotation)

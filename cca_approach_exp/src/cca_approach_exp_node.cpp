@@ -40,10 +40,6 @@ const std::string BASE_FRAME = "arm0_base_link";
 const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
 const std::string MOVEIT_NAMESPACE = "/spot_moveit";
 const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// Nominal postures, used as starts only if they meet the start criteria
-const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = {
-    {"ready", {-0.0003623962, -0.8995525837, 1.8030341864, 0.0075726509, -0.8988518715, -0.0024976730}},
-    {"carry", {-0.0041, -1.91044, 2.50288, 0.067544, -0.544375, -0.0605698}}};
 // Neighboring links that are never START_SELF_CLEARANCE apart (at most 1.8 and 2.5 cm), so the criterion skips them
 const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {
     {"arm0_base_link", "arm0_shoulder_pitch"}, {"arm0_base_link", "arm0_shoulder_roll"}};
@@ -58,8 +54,6 @@ const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect
 // const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
 // const std::string MOVEIT_NAMESPACE = "";
 // const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// const std::vector<std::pair<std::string, std::vector<double>>> NOMINAL_STARTS = {
-//     {"home", {0.0, 0.26, 3.14, -2.27, 0.0, 0.96, 1.57}}};
 // const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {};
 // // From the robot moveit_config package, ompl_planning.yaml
 // const std::vector<std::string> OMPL_PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
@@ -155,14 +149,13 @@ const double BOX_YAW_MIN = -M_PI / 4.0, BOX_YAW_MAX = M_PI / 4.0;
 
 // Sampling of starts and goals
 const unsigned int SAMPLING_SEED = 1;
-const int NUM_STARTS = 5;       // Nominal and random ones
-const int NUM_VALID_POSES = 30; // Goals per start
+const int NUM_QUERIES = 150; // Each has its own start, with one goal and one task
 const double START_JOINT_MARGIN = 0.15;                // Fraction of the joint range, from both limits
 const double START_SELF_CLEARANCE = 0.03;              // meters, only link pairs that involve the arm
 const double START_MANIPULABILITY_PERCENTILE = 25.0;   // Of random collision-free configurations
 const int NUM_RANDOM_CONFIGS = 10000;                  // Collision-free ones to draw
 const int IK_ATTEMPTS = 100;                           // IK seeds per goal
-const int MAX_SAMPLES_PER_GOAL = 100;
+const int MAX_SAMPLES_PER_GOAL = 5000;
 
 // Sampling of affordative tasks. The ranges span the real tasks in the paper, measured at the grasp:
 //   door closing    30 deg at 0.84 m radius, i.e. 0.44 m arc length
@@ -183,7 +176,6 @@ const motion_planning_exp_utils::AffordanceRanges AFFORDANCE_RANGES = {
     .screw_angle_max = 3.0 * M_PI / 2.0,
     .screw_lead_min = 0.001,
     .screw_lead_max = 0.01};
-const int NUM_TASKS = 30;              // Per start
 const int MAX_IK_SOLUTIONS = 10;       // Distinct ones per grasp to try the post-grasp motion from
 const int MAX_SAMPLES_PER_TASK = 5000;
 
@@ -196,7 +188,7 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
-// Output files, each followed by _<experiment>_<robot>.csv, or _<experiment>_<robot>_<start>.csv if only one start is run
+// Output files, each followed by _<experiment>_<robot>.csv
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
     "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
@@ -1075,11 +1067,11 @@ int main(int argc, char **argv)
     const std::string experiment = node->declare_parameter<std::string>("experiment", "pose_goal");
     const std::vector<std::string> planner_ids = getPlannerIds(experiment);
 
-    // Query file to run and the start in it (all of them, one after the other, if empty). If sample_to is set, sample a new query file to that
-    // path instead and exit.
+    // Query file to run. If sample_to is set, sample a new query file to that path instead and exit. With
+    // sample_unrestricted, without the start and goal criteria and without tasks.
     const std::string query_file = node->declare_parameter<std::string>("query_file", "");
-    const std::string start_name = node->declare_parameter<std::string>("start", "");
     const std::string sample_to = node->declare_parameter<std::string>("sample_to", "");
+    const bool sample_unrestricted = node->declare_parameter<bool>("sample_unrestricted", false);
 
     // Spin the node
     std::jthread spinner_thread([node]() { rclcpp::spin(node); });
@@ -1153,21 +1145,24 @@ int main(int argc, char **argv)
         sampling_info.base_frame = BASE_FRAME;
         sampling_info.ee_link = EE_LINK;
         sampling_info.seed = SAMPLING_SEED;
-        sampling_info.criteria.joint_margin = START_JOINT_MARGIN;
-        sampling_info.criteria.self_clearance = START_SELF_CLEARANCE;
-        sampling_info.criteria.self_clearance_ignored_pairs = START_SELF_CLEARANCE_IGNORED_PAIRS;
+        if (!sample_unrestricted)
+        {
+            motion_planning_exp_utils::StartCriteria criteria;
+            criteria.joint_margin = START_JOINT_MARGIN;
+            criteria.self_clearance = START_SELF_CLEARANCE;
+            criteria.self_clearance_ignored_pairs = START_SELF_CLEARANCE_IGNORED_PAIRS;
+            sampling_info.criteria = criteria;
+        }
         sampling_info.manipulability_percentile = START_MANIPULABILITY_PERCENTILE;
         sampling_info.num_random_configs = NUM_RANDOM_CONFIGS;
-        sampling_info.nominal_starts = NOMINAL_STARTS;
-        sampling_info.num_starts = NUM_STARTS;
-        sampling_info.num_goals = NUM_VALID_POSES;
+        sampling_info.num_queries = NUM_QUERIES;
         sampling_info.box = sampling_box;
         sampling_info.rpy_bounds = rpy_bounds;
         sampling_info.ik_attempts = IK_ATTEMPTS;
         sampling_info.max_samples_per_goal = MAX_SAMPLES_PER_GOAL;
 
         const auto scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
-        sampling_info.num_tasks = NUM_TASKS;
+        sampling_info.sample_tasks = !sample_unrestricted;
         sampling_info.affordance_ranges = AFFORDANCE_RANGES;
         sampling_info.post_grasp_solvers = {"loop_closure", "projection"};
         sampling_info.check_post_grasp = [&](const moveit::core::RobotState &grasp_state,
@@ -1183,37 +1178,27 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    // Get the starts, goals and tasks from the query file. Every goal and every task has its own entry in the start states.
+    // Get the queries. Each has its own start.
     const auto queries = motion_planning_exp_utils::readQueries(query_file);
     if (queries.robot != ROBOT || queries.planning_group != PLANNING_GROUP || queries.base_frame != BASE_FRAME ||
         queries.ee_link != EE_LINK)
         throw std::runtime_error("Query file is for a different robot or frames: " + query_file);
-    std::vector<moveit::core::RobotStatePtr> goal_start_states, task_start_states;
+    std::vector<moveit::core::RobotStatePtr> start_states;
     std::vector<geometry_msgs::msg::Pose> poses;
     std::vector<motion_planning_exp_utils::TaskQuery> tasks;
-    for (const auto &start_query : queries.starts)
+    for (const auto &query : queries.queries)
     {
-        if (!start_name.empty() && start_query.name != start_name)
-            continue;
-        const auto start_state = std::make_shared<moveit::core::RobotState>(
-            motion_planning_exp_utils::getStartState(move_group_ptr->getRobotModel(), queries, start_query));
-        for (const auto &goal : start_query.goals)
-        {
-            goal_start_states.push_back(start_state);
-            poses.push_back(goal.pose);
-        }
-        for (const auto &task : start_query.tasks)
-        {
-            task_start_states.push_back(start_state);
-            tasks.push_back(task);
-        }
+        start_states.push_back(std::make_shared<moveit::core::RobotState>(
+            motion_planning_exp_utils::getStartState(move_group_ptr->getRobotModel(), queries, query)));
+        poses.push_back(query.goal.pose);
+        if (query.task)
+            tasks.push_back(*query.task);
     }
-    const std::string output_suffix =
-        "_" + experiment + "_" + ROBOT + (start_name.empty() ? "" : "_" + start_name) + ".csv";
+    const std::string output_suffix = "_" + experiment + "_" + ROBOT + ".csv";
     const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
     const std::string summary_csv_path = SUMMARY_CSV_OUTPUT_PATH + output_suffix;
     const std::string threshold_summary_csv_path = THRESHOLD_SUMMARY_CSV_OUTPUT_PATH + output_suffix;
-    RCLCPP_INFO(node->get_logger(), "%zu goals and %zu tasks from %s", poses.size(), tasks.size(), query_file.c_str());
+    RCLCPP_INFO(node->get_logger(), "%zu queries, %zu with a task, from %s", poses.size(), tasks.size(), query_file.c_str());
 
     // Planning scene used to plan and to validate the trajectories of all planners. Its current state is the start of the
     // query, which is set before each one.
@@ -1238,19 +1223,16 @@ int main(int argc, char **argv)
 
     if (experiment == "full_sequence")
     {
-        if (tasks.empty())
-            throw std::runtime_error("No tasks in " + query_file);
+        if (tasks.size() != start_states.size())
+            throw std::runtime_error("Not every query has a task in " + query_file);
         for (const auto &p : {pipeline, pilz_pipeline})
             p->displayComputedMotionPlans(false); // Shows the full sequences instead
-        runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, task_start_states, tasks,
-                        planner_ids, csv_path, display_publisher, node->get_logger());
+        runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, start_states, tasks, planner_ids,
+                        csv_path, display_publisher, node->get_logger());
         RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
         rclcpp::shutdown();
         return 0;
     }
-
-    if (poses.empty())
-        throw std::runtime_error("No goals in " + query_file);
 
     // Open CSV file and write header
     std::ofstream csv(csv_path);
@@ -1272,7 +1254,7 @@ int main(int argc, char **argv)
     for (size_t pose_idx = 0; pose_idx < poses.size(); ++pose_idx)
     {
         const auto &pose = poses[pose_idx];
-        const auto &start_state = goal_start_states[pose_idx];
+        const auto &start_state = start_states[pose_idx];
         planning_scene->setCurrentState(*start_state);
         std::vector<PlanningMetrics> current_pose_metrics;
         current_pose_metrics.reserve(planner_ids.size());

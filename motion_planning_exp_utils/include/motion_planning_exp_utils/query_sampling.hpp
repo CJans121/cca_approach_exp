@@ -11,6 +11,7 @@
 #include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
 #include <functional>
 #include <map>
+#include <optional>
 #include <random>
 #include <string>
 #include <utility>
@@ -142,16 +143,15 @@ struct TaskCounts {
 };
 
 /**
- * @brief A start configuration of the planning group, its goals and its tasks.
+ * @brief A start configuration of the planning group with the one goal and the one task that are planned from it.
  */
-struct StartQuery {
-  std::string name;
-  std::vector<double> joints;
-  StartCheck check;
+struct Query {
+  std::vector<double> start;
+  StartCheck start_check;
   RejectionCounts goal_counts;
-  std::vector<GoalQuery> goals;
-  std::map<std::string, TaskCounts> task_counts; /**< By affordance type. */
-  std::vector<TaskQuery> tasks;
+  GoalQuery goal;
+  TaskCounts task_counts;
+  std::optional<TaskQuery> task; /**< Not in every query file. */
 };
 
 /**
@@ -169,7 +169,7 @@ struct QuerySet {
   RejectionCounts start_counts;
   AffordanceRanges affordance_ranges{};
   std::vector<std::string> post_grasp_solvers; /**< Order of TaskQuery::nof_successful. */
-  std::vector<StartQuery> starts;
+  std::vector<Query> queries;
 };
 
 /**
@@ -181,23 +181,22 @@ struct QuerySamplingInfo {
   std::string base_frame;
   std::string ee_link;
   unsigned int seed;
-  StartCriteria criteria;           /**< The manipulability thresholds are computed and overwritten. */
+  /** The manipulability thresholds are computed and overwritten. Without criteria, starts and goals only have to be
+   * collision-free and within the joint limits. */
+  std::optional<StartCriteria> criteria;
   double manipulability_percentile; /**< Of the collision-free random configurations, sets both thresholds. */
   int num_random_configs;           /**< Number of collision-free random configurations to draw. */
-  /** Named configurations to use as starts if they meet the criteria. */
-  std::vector<std::pair<std::string, std::vector<double>>> nominal_starts;
-  int num_starts; /**< Nominal plus random ones. */
-  int num_goals;  /**< Per start. */
+  int num_queries;                  /**< Each has its own start, goal and task. */
   Box box;
   RpyBounds rpy_bounds;
   int ik_attempts;           /**< IK seeds tried per goal before rejecting it. */
-  int max_samples_per_goal;  /**< Gives up with an exception after this many samples per requested goal. */
-  int num_tasks;             /**< Per start, the affordance types take turns. */
+  int max_samples_per_goal;  /**< Gives up with an exception after this many samples. */
+  bool sample_tasks;         /**< The affordance types take turns from query to query. */
   AffordanceRanges affordance_ranges;
   std::vector<std::string> post_grasp_solvers;
   PostGraspCheck check_post_grasp;
   int max_ik_solutions;      /**< Distinct IK solutions per grasp that the post-grasp motion is tried from. */
-  int max_samples_per_task;  /**< Gives up with an exception after this many samples per requested task. */
+  int max_samples_per_task;  /**< Gives up with an exception after this many samples. */
 };
 
 /**
@@ -234,7 +233,7 @@ Affordance sampleAffordance(const std::string &type, const Eigen::Vector3d &gras
                             std::mt19937 &gen);
 
 /**
- * @brief Samples starts, goals and tasks. Gives the same result for the same seed.
+ * @brief Samples independent queries: a start, and a goal and a task around it. Gives the same result for the same seed.
  *
  * @param reference_state State that provides the joints outside of the group.
  */
@@ -255,7 +254,7 @@ QuerySet readQueries(const std::string &path);
  * @brief Full robot state of a start query.
  */
 moveit::core::RobotState getStartState(const moveit::core::RobotModelConstPtr &model, const QuerySet &queries,
-                                       const StartQuery &start);
+                                       const Query &query);
 
 } // namespace motion_planning_exp_utils
 
