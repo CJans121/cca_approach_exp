@@ -572,7 +572,8 @@ These replace the 5 x 30 design, the missing jump rule and the 10-waypoint appro
      self-collision; for each path sample only that an IK solution exists (within the IK solver's joint limits) and that joint
      velocity, acceleration and deceleration stay within the limits. **It does not check the path for self-collision**: the function has
      an option for it, which is off by default and which LIN does not set. It never checks collisions with the scene. MoveIt's
-     check of the finished path is off for all planners in our node, because the shared validation does it.
+     check of the finished path is off for all planners in our node, because the shared validation does it. Since then, the node
+     checks Pilz's waypoints itself, see "Waypoint check for Pilz LIN".
 6. **Free grasp** (`32c7fd0`): `Unified_free` in E2, rotation and screw tasks only.
    - `theta_grasp` is CCA's own input (`goal.affordance` of the approach), with the fixed grasp as reference. The approach ends at the
      fixed grasp moved by theta_grasp along the affordance (for screws including the pitch); checked to about 1e-6 m.
@@ -616,3 +617,19 @@ A separate implementation of the statistics agrees on all 2752 values checked.
 - **Joint jump rule:** rejects mostly `computeCartesianPath`: 31 and 14 paths in E1, 28 and 24 approaches in E2, 53 and 18 in the unrestricted
   run. CCA: 4 in E1 (the same 4 at each gamma with LC-IK) and 3 approaches of Unified, all on Spot, no post-grasp path. Pilz: none. Thresholds of 0.5 or
   2 rad change success by at most 3.4 percentage points.
+
+### Waypoint check for Pilz LIN (2027-01-01, decided by Janak)
+
+- Pilz LIN now gets the same timed check of joint limits and collisions at each of its raw waypoints as CCA (one shared function), after
+  planning and before the message is built. Failure reason `waypoint_check`. Tested on an unrestricted Kinova query where Pilz's path was
+  invalid: the check rejects it.
+- **Only Pilz LIN was rerun** (E1, and its approaches in E2 with both post-grasp solvers; all 150 queries per robot) and only its data was
+  replaced. CCA and `computeCartesianPath` ran before it as in the full runs, but were not kept.
+- **Outcomes are unchanged on every query:** 111 and 128 successes in E1, 115 and 119 approaches in E2 (Spot, Kinova). Full sequences: 90 and 98 with
+  projection, 89 and 98 with LC-IK.
+- Median time in E1: 5.01 to 6.67 ms on Spot, 1.27 to 1.42 ms on Kinova. The check takes 1.86 and 0.24 ms (351 and 56 waypoints). CCA,
+  `computeCartesianPath` and Pilz without the check were 1 to 6% faster than in the full runs, so Pilz has a small advantage from the machine.
+- The unrestricted run was not repeated, so its Pilz times do not include the check. Its success counts are not affected.
+- New output `analysis/planning_time_breakdown.csv`: median total time, time of the waypoint check and time without it, for CCA, Unified and
+  Pilz LIN, on the queries every method solved. In E2 both phases together, so Pilz's rows include the check of CCA's post-grasp motion.
+  The main tables stay on the total time.

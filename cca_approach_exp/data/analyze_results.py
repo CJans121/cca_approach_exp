@@ -12,7 +12,9 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                                              rotation and screw tasks. The free grasp is in no other table.
                  full_sequence_text.tex, fig_full_sequence, full_sequence_summary.csv
   both           path_rule_summary.csv   effect of the joint jump rule, and success at other thresholds
-                 waypoint_summary.csv    raw waypoints per path, their spacing, and the time of CCA's waypoint check
+                 waypoint_summary.csv    raw waypoints per path, their spacing, and the time of the waypoint check of CCA and Pilz
+                 planning_time_breakdown.csv   median planning time of CCA and Pilz LIN with and without that check, on the
+                                         queries every method solved
   gamma          runs approach_gamma/plot_approach_gamma_sensitivity.py
 
 Statistics: success over all queries with 95% Wilson intervals. Times and distances are medians [IQR] over the queries that
@@ -417,6 +419,30 @@ def analyze_paths(experiments, out):
         print(f'Wrote {os.path.join(out, name)}.csv')
 
 
+def analyze_time_breakdown(pose_goals, full_sequence, out):
+    """Median planning time, time of the waypoint check, and time without it, for the methods that have a separate check.
+    On the queries every method of the experiment solved. Full sequences: both phases together, without the free grasp."""
+    frames = []
+    if pose_goals is not None:
+        frames.append(('pose_goal', pose_goals.assign(method=pose_goals['planner'])))
+    if full_sequence is not None:
+        d = full_sequence[(full_sequence['phase'] == 'full') & (full_sequence['method'] != FREE_GRASP)]
+        frames.append(('full_sequence', d.assign(method=d['method'] + ' ' + d['approach_planner'])))
+    rows = []
+    for experiment, df in frames:
+        for robot, d in df.groupby('robot', sort=False):
+            common = solved_by_all(d, 'method')
+            for method in ('CCA_ROT', 'LIN', f'{UNIFIED} CCA', f'{PROJECTION} LIN', f'{LC_IK} LIN'):
+                g = d[(d['method'] == method) & d['query'].isin(common)]
+                if len(g):
+                    rows.append({'experiment': experiment, 'robot': robot, 'method': method, 'queries': len(g),
+                                 'time_ms': g['time_ms'].median(), 'check_ms': g['check_ms'].median(),
+                                 'time_without_check_ms': (g['time_ms'] - g['check_ms']).median()})
+    path = os.path.join(out, 'planning_time_breakdown.csv')
+    pd.DataFrame(rows).to_csv(path, index=False, float_format='%.6g')
+    print(f'Wrote {path}')
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'revision')
@@ -430,6 +456,7 @@ def main():
         experiments['full_sequence'] = full_sequence.assign(planner=full_sequence['approach_planner'], raw_median_ee_step=math.nan)
     if experiments:
         analyze_paths(experiments, out)
+        analyze_time_breakdown(pose_goals, full_sequence, out)
     if pose_goals is not None:
         analyze_pose_goals(pose_goals, out)
     if full_sequence is not None:

@@ -5,17 +5,17 @@
 On the Spot Arm (6-DoF), Unified (LC-IK) solved 58.7\% of the 150 tasks (95\% interval 50.7 to 66.2\%), and MoveIt + CCA (projection) 60.0 to 78.7\%, depending on the approach planner. Over the 53 tasks that every method solved, the median planning time was 0.575 ms against 6.51 to 5007 ms, a factor of 11.3 to 8705. The median path took 3.33 against 3.16 to 3.83 rad of joint distance, 0.638 against 0.635 to 0.734 m of EE positional distance and 1.08 against 1.08 to 1.82 rad of EE rotational distance.
 
 % Ablation 1: solver
-After the same MoveIt approach, replacing projection with LC-IK changed the number of solved post-grasp motions by at most 1 per approach planner and made post-grasp planning 6.48 to 7.11 times faster (median ratio per task).
+After the same MoveIt approach, replacing projection with LC-IK changed the number of solved post-grasp motions by at most 1 per approach planner and made post-grasp planning 6.42 to 7.11 times faster (median ratio per task).
 
 % Ablation 2: unified planning
 With LC-IK on both sides, MoveIt + CCA (LC-IK) solved 59.3 to 78.7\% of the tasks, against 58.7\% for Unified. Over the 53 tasks that every method solved, the median planning time was 0.575 ms against 4.20 to 5005 ms, a factor of 7.31 to 8702. The median path took 3.33 against 3.18 to 3.84 rad of joint distance, 0.638 against 0.636 to 0.735 m of EE positional distance and 1.08 against 1.08 to 1.82 rad of EE rotational distance.
 
 % Kinova Gen3 (7-DoF)
 % Main comparison
-On the Kinova Gen3 (7-DoF), Unified (LC-IK) solved 82.0\% of the 150 tasks (95\% interval 75.1 to 87.3\%), and MoveIt + CCA (projection) 65.3 to 80.7\%, depending on the approach planner. Over the 64 tasks that every method solved, the median planning time was 0.586 ms against 4.04 to 5009 ms, a factor of 6.89 to 8544. The median path took 3.49 against 3.48 to 6.68 rad of joint distance, 0.656 against 0.651 to 1.55 m of EE positional distance and 1.63 against 1.63 to 5.39 rad of EE rotational distance.
+On the Kinova Gen3 (7-DoF), Unified (LC-IK) solved 82.0\% of the 150 tasks (95\% interval 75.1 to 87.3\%), and MoveIt + CCA (projection) 65.3 to 80.7\%, depending on the approach planner. Over the 64 tasks that every method solved, the median planning time was 0.586 ms against 4.26 to 5009 ms, a factor of 7.27 to 8544. The median path took 3.49 against 3.48 to 6.68 rad of joint distance, 0.656 against 0.651 to 1.55 m of EE positional distance and 1.63 against 1.63 to 5.39 rad of EE rotational distance.
 
 % Ablation 1: solver
-After the same MoveIt approach, replacing projection with LC-IK changed the number of solved post-grasp motions by at most 1 per approach planner and made post-grasp planning 6.59 to 7.49 times faster (median ratio per task).
+After the same MoveIt approach, replacing projection with LC-IK changed the number of solved post-grasp motions by at most 1 per approach planner and made post-grasp planning 6.59 to 9.10 times faster (median ratio per task).
 
 % Ablation 2: unified planning
-With LC-IK on both sides, MoveIt + CCA (LC-IK) solved 65.3 to 81.3\% of the tasks, against 82.0\% for Unified. Over the 64 tasks that every method solved, the median planning time was 0.586 ms against 1.62 to 5006 ms, a factor of 2.76 to 8539. The median path took 3.49 against 3.49 to 6.69 rad of joint distance, 0.656 against 0.652 to 1.55 m of EE positional distance and 1.63 against 1.63 to 5.39 rad of EE rotational distance.
+With LC-IK on both sides, MoveIt + CCA (LC-IK) solved 65.3 to 81.3\% of the tasks, against 82.0\% for Unified. Over the 64 tasks that every method solved, the median planning time was 0.586 ms against 1.71 to 5006 ms, a factor of 2.92 to 8539. The median path took 3.49 against 3.49 to 6.69 rad of joint distance, 0.656 against 0.652 to 1.55 m of EE positional distance and 1.63 against 1.63 to 5.39 rad of EE rotational distance.

@@ -81,9 +81,11 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   before sending, for every method. Run MoveIt planners inside the node (PlanningPipeline) so no action round trip to
   move_group is counted. Call CCA directly, without the val-and-viz server. The time includes: for OMPL, MoveIt's default
   request adapters (with time parameterization) and the conversion to the message; for `computeCartesianPath`, time
-  parameterization with the same method (TOTG) and the conversion; for Pilz, the conversion; for CCA, a check of joint limits and
-  collisions at each of its waypoints (the `isStateColliding` check of `computeCartesianPath`; a plan that fails it is a failure, and its
-  time is also recorded separately), uniform timestamps and building the message. CCA's time step is the shortest at which the path's largest joint step stays within the velocity
+  parameterization with the same method (TOTG) and the conversion; for Pilz, the waypoint check and the
+  conversion; for CCA, the waypoint check, uniform timestamps and building the message. The waypoint check covers joint limits and
+  collisions at each raw waypoint (the `isStateColliding` check of `computeCartesianPath`), because neither CCA nor Pilz LIN checks its
+  path itself. A plan that fails it is a failure, and its time is also recorded separately. So every method's time includes a
+  collision check of its own path. CCA's time step is the shortest at which the path's largest joint step stays within the velocity
   scaling the MoveIt planners use (10% of each joint's limit); computing it is timed. The trajectory in the goal is the one that is validated and measured. An untimed
   warm-up call of the first method (CCA in E1 and gamma, Unified in E2) precedes each query.
 - **Validation:** same validator for every method, not counted in planning time. Joint limits at waypoints
@@ -108,7 +110,8 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 - Pilz is already loaded by Spot's move_group (default config builder); no extra config needed there.
 - `computeCartesianPath`: count success only at fraction 1.0; eef_step 0.01 m; MoveIt's jump check is off (`JumpThreshold(0.0)`), so the
   validator's 1 rad rule is the only check on IK branch flips. Pilz also rejects jumps itself, through its joint velocity limits.
-- Pilz LIN checks self-collision only at the goal, not along its path, and never collisions with the scene.
+- Pilz LIN checks self-collision only at the goal, not along its path, and never collisions with the scene. The node
+  therefore checks its waypoints within the planning time.
 - RRTstar and PRMstar always use the full planning time; their time is a setting, not a result.
 - move_group crashes (GLUT on a non-main thread) when loading the depth-camera octomap updaters in
   `spot_moveit_config/config/sensors_3d.yaml`; rename that file locally (never commit the rename).

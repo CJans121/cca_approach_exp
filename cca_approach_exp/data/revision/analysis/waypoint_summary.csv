@@ -6,7 +6,7 @@ pose_goal,spot,RRTConnect,RRTConnect,approach,150,167.5,0.00209465,,0
 pose_goal,spot,PRM,PRM,approach,150,134,0.00216086,,0
 pose_goal,spot,PRMstar,PRMstar,approach,150,103.5,0.00275594,,0
 pose_goal,spot,CartesianPath,CartesianPath,approach,142,30,0.00978271,,0
-pose_goal,spot,LIN,LIN,approach,111,351,0.000749999,,0
+pose_goal,spot,LIN,LIN,approach,111,351,0.000749999,1.85667,3.57358
 pose_goal,kinova,CCA_ROT,CCA_ROT,approach,150,30,0.00978885,0.134875,0.164083
 pose_goal,kinova,RRTkConfigDefault,RRTkConfigDefault,approach,150,214.5,0.00518486,,0
 pose_goal,kinova,RRTstarkConfigDefault,RRTstarkConfigDefault,approach,150,143.5,0.00308726,,0
@@ -14,7 +14,7 @@ pose_goal,kinova,RRTConnectkConfigDefault,RRTConnectkConfigDefault,approach,150,
 pose_goal,kinova,PRMkConfigDefault,PRMkConfigDefault,approach,150,216,0.00490036,,0
 pose_goal,kinova,PRMstarkConfigDefault,PRMstarkConfigDefault,approach,150,133.5,0.00291531,,0
 pose_goal,kinova,CartesianPath,CartesianPath,approach,150,31,0.0097514,,0
-pose_goal,kinova,LIN,LIN,approach,128,56,0.00558725,,0
+pose_goal,kinova,LIN,LIN,approach,128,56,0.00558725,0.238646,0.364459
 gamma,spot,CCA_ROT_g0.001000,CCA_ROT_g0.001000,approach,150,30,0.00939331,0.156624,0.198458
 gamma,spot,CCA_ROT_g0.010000,CCA_ROT_g0.010000,approach,150,30,0.00939331,0.161459,0.227709
 gamma,spot,CCA_ROT_g0.100000,CCA_ROT_g0.100000,approach,150,30,0.00939331,0.162271,0.218375
@@ -71,10 +71,10 @@ full_sequence,spot,MoveIt+CCA_PROJ,CartesianPath,approach,145,30,,,0
 full_sequence,spot,MoveIt+CCA_PROJ,CartesianPath,post_grasp,145,30,,0.158,0.217708
 full_sequence,spot,MoveIt+CCA_LC,CartesianPath,approach,145,30,,,0
 full_sequence,spot,MoveIt+CCA_LC,CartesianPath,post_grasp,145,30,,0.158416,0.229708
-full_sequence,spot,MoveIt+CCA_PROJ,LIN,approach,115,374,,,0
-full_sequence,spot,MoveIt+CCA_PROJ,LIN,post_grasp,115,30,,0.156292,0.220541
-full_sequence,spot,MoveIt+CCA_LC,LIN,approach,115,374,,,0
-full_sequence,spot,MoveIt+CCA_LC,LIN,post_grasp,115,30,,0.157583,0.213708
+full_sequence,spot,MoveIt+CCA_PROJ,LIN,approach,115,374,,1.98533,3.03729
+full_sequence,spot,MoveIt+CCA_PROJ,LIN,post_grasp,115,30,,0.160834,0.221167
+full_sequence,spot,MoveIt+CCA_LC,LIN,approach,115,374,,1.98533,3.03729
+full_sequence,spot,MoveIt+CCA_LC,LIN,post_grasp,115,30,,0.154208,0.206583
 full_sequence,kinova,Unified,CCA,approach,150,30,,0.137917,0.177417
 full_sequence,kinova,Unified,CCA,post_grasp,147,30,,0.138083,0.168458
 full_sequence,kinova,Unified_free,CCA,approach,80,30,,0.654792,0.896292
@@ -103,7 +103,7 @@ full_sequence,kinova,MoveIt+CCA_PROJ,CartesianPath,approach,150,30,,,0
 full_sequence,kinova,MoveIt+CCA_PROJ,CartesianPath,post_grasp,150,30,,0.139583,0.166334
 full_sequence,kinova,MoveIt+CCA_LC,CartesianPath,approach,150,30,,,0
 full_sequence,kinova,MoveIt+CCA_LC,CartesianPath,post_grasp,149,30,,0.132875,0.159541
-full_sequence,kinova,MoveIt+CCA_PROJ,LIN,approach,119,55,,,0
-full_sequence,kinova,MoveIt+CCA_PROJ,LIN,post_grasp,119,30,,0.139375,0.171
-full_sequence,kinova,MoveIt+CCA_LC,LIN,approach,119,55,,,0
-full_sequence,kinova,MoveIt+CCA_LC,LIN,post_grasp,118,30,,0.133354,0.170458
+full_sequence,kinova,MoveIt+CCA_PROJ,LIN,approach,119,55,,0.240417,0.385708
+full_sequence,kinova,MoveIt+CCA_PROJ,LIN,post_grasp,119,30,,0.1405,0.161708
+full_sequence,kinova,MoveIt+CCA_LC,LIN,approach,119,55,,0.240417,0.385708
+full_sequence,kinova,MoveIt+CCA_LC,LIN,post_grasp,118,30,,0.134771,0.1645

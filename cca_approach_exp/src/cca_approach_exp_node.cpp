@@ -219,7 +219,7 @@ struct SuccessInfo
 struct PlanningMetrics
 {
     SuccessInfo success_info;
-    // none, no_path (none or incomplete), waypoint_check (CCA's own check of its waypoints, part of the planning), or from the
+    // none, no_path (none or incomplete), waypoint_check (check of CCA's and Pilz's waypoints, part of the planning), or from the
     // validation: joint_jump (a step above MAX_JOINT_STEP) or invalid_path (joint limits or collision)
     std::string failure = "no_path";
     bool valid_without_jump_rule = false; // Passes everything except possibly the joint jump rule
@@ -231,7 +231,7 @@ struct PlanningMetrics
     double median_ee_step = 0.0; // Median end-effector distance between two waypoints, meters
     double planning_time = 10000.0;
     double elapsed_time = 0.0;        // Same as the planning time, but also for failed plans
-    double waypoint_check_time = 0.0; // CCA only, included in the planning time
+    double waypoint_check_time = 0.0; // CCA and Pilz only, included in the planning time
     size_t num_points = 0;
     double joint_length = 10000.0;
     double cartesian_length_pos = 10000.0;
@@ -363,7 +363,7 @@ void validateTrajectory(const planning_scene::PlanningSceneConstPtr &planning_sc
     rt.setRobotTrajectoryMsg(start_state, robot_trajectory);
     if (metrics.raw_num_points == 0)
         recordRawPath(rt, metrics);
-    if (!metrics.success_info.success) // Already failed CCA's waypoint check
+    if (!metrics.success_info.success) // Already failed the waypoint check
         return;
     metrics.valid_without_jump_rule =
         motion_planning_exp_utils::isTrajectoryValid(planning_scene, rt, PATH_RESOLUTION);
@@ -375,8 +375,34 @@ void validateTrajectory(const planning_scene::PlanningSceneConstPtr &planning_sc
     metrics.success_info.validation_failure = !metrics.success_info.success;
 }
 
-// Function to plan to a pose with a MoveIt planner in this process, including the request adapters of the pipeline. Fills
-// in success, planning time and the trajectory.
+// Function to check joint limits and collisions of a single waypoint, with the same collision check as computeCartesianPath
+// does at its waypoints. Updates the transforms of the state.
+bool isWaypointValid(const planning_scene::PlanningSceneConstPtr &planning_scene, moveit::core::RobotState &state)
+{
+    state.update();
+    return state.satisfiesBounds(state.getJointModelGroup(PLANNING_GROUP)) &&
+           !planning_scene->isStateColliding(state, PLANNING_GROUP);
+}
+
+// Function to check each waypoint of a Pilz path. Stops at the first invalid one.
+bool arePilzWaypointsValid(const planning_scene::PlanningSceneConstPtr &planning_scene,
+                           const robot_trajectory::RobotTrajectory &path)
+{
+    moveit::core::RobotState state(path.getWayPoint(0));
+    for (size_t i = 0; i < path.getWayPointCount(); ++i)
+    {
+        state.setVariablePositions(path.getWayPoint(i).getVariablePositions());
+        if (!isWaypointValid(planning_scene, state))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Function to plan to a pose with a MoveIt planner in this process, including the request adapters of the pipeline, and to
+// check the waypoints of Pilz, which does not check its path for collisions. A path that fails the check counts as a failure of
+// the planner. Fills in success, planning time (including the check) and the trajectory.
 void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
                     const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
                     const geometry_msgs::msg::Pose &pose, PlanningMetrics &metrics,
@@ -400,20 +426,34 @@ void planWithMoveIt(const planning_pipeline::PlanningPipelinePtr &pipeline,
     planning_interface::MotionPlanResponse res;
     const auto start_time = std::chrono::steady_clock::now();
     const bool planned = pipeline->generatePlan(planning_scene, req, res);
-    metrics.success_info.success = planned && res.error_code_.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS &&
-                                   res.trajectory_ && !res.trajectory_->empty();
+    metrics.complete = planned && res.error_code_.val == moveit_msgs::msg::MoveItErrorCodes::SUCCESS &&
+                       res.trajectory_ && !res.trajectory_->empty();
+    metrics.success_info.success = metrics.complete;
     metrics.elapsed_time = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_time).count();
-    if (metrics.success_info.success)
+    if (metrics.complete)
     {
+        if (planner_id == PILZ_LIN_PLANNER_ID)
+        {
+            const auto check_start_time = std::chrono::steady_clock::now();
+            metrics.success_info.success = arePilzWaypointsValid(planning_scene, *res.trajectory_);
+            metrics.waypoint_check_time =
+                std::chrono::duration<double>(std::chrono::steady_clock::now() - check_start_time).count();
+        }
         const auto goal_msg = buildGoal(*res.trajectory_, planning_scene->getCurrentState());
         const auto end_time = std::chrono::steady_clock::now();
-        metrics.planning_time = std::chrono::duration<double>(end_time - start_time).count();
-        metrics.elapsed_time = metrics.planning_time;
+        metrics.elapsed_time = std::chrono::duration<double>(end_time - start_time).count();
+        if (metrics.success_info.success)
+        {
+            metrics.planning_time = metrics.elapsed_time;
+        }
+        else
+        {
+            metrics.failure = "waypoint_check";
+        }
         robot_trajectory.joint_trajectory = goal_msg.trajectory;
         // Pilz times its paths itself, so this is its raw output. For OMPL it is the path after time parameterization, which
         // the pipeline includes; the jump rule does not apply to it.
         metrics.jump_rule_applies = planner_id == PILZ_LIN_PLANNER_ID;
-        metrics.complete = true;
     }
 }
 
@@ -473,21 +513,18 @@ void planWithCartesianPath(const planning_scene::PlanningSceneConstPtr &planning
     }
 }
 
-// Function to check joint limits and collisions at each waypoint of a CCA path. Uses the same collision check as
-// computeCartesianPath does at its waypoints. Stops at the first invalid one.
+// Function to check each waypoint of a CCA path. Stops at the first invalid one.
 bool areCcaWaypointsValid(const planning_scene::PlanningSceneConstPtr &planning_scene,
                           const moveit::core::RobotState &start_state, const std::vector<std::string> &joint_names,
                           const std::vector<Eigen::VectorXd> &joint_trajectory)
 {
     moveit::core::RobotState state(start_state);
-    const auto *joint_model_group = state.getJointModelGroup(PLANNING_GROUP);
     return std::all_of(joint_trajectory.begin(), joint_trajectory.end(), [&](const Eigen::VectorXd &point) {
         for (size_t i = 0; i < joint_names.size(); ++i)
         {
             state.setVariablePosition(joint_names[i], point[static_cast<Eigen::Index>(i)]);
         }
-        state.update();
-        return state.satisfiesBounds(joint_model_group) && !planning_scene->isStateColliding(state, PLANNING_GROUP);
+        return isWaypointValid(planning_scene, state);
     });
 }
 
