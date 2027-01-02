@@ -596,3 +596,23 @@ accepted step, success at 0.5, 1 and 2 rad) and `waypoint_summary.csv` (raw wayp
 | post-grasp: joint limits | 38 | 13 | 104 | 3 | 1 | 8 |
 | post-grasp: collision | 4 | 4 | 1 | 0 | 0 | 0 |
 | **kept** | **50** | **50** | **50** | **50** | **50** | **50** |
+
+### Step 9, second set of full runs (2027-01-01)
+
+Replaces the first set. Took about 2 h. Tables and figures in `cca_approach_exp/data/revision/analysis/`, conditions in the README next to it.
+A separate implementation of the statistics agrees on all 2752 values checked.
+
+- **E1, success of 150:** CCA 111 on Spot, 147 on Kinova; `computeCartesianPath` 111 and 136; Pilz LIN 111 and 128; OMPL 150. On Spot, the three
+  Cartesian methods solve exactly the same 111 goals. CCA's median time is 0.29 ms on both, of which 0.16 and 0.13 ms are the
+  waypoint check.
+- **E2, success of 150:** Unified 88 (58.7%) on Spot, 123 (82.0%) on Kinova; MoveIt + CCA (projection) 90 to 118 and 98 to 121. So Unified is
+  lowest on Spot and highest on Kinova. Median time 0.58 and 0.59 ms.
+- **Free grasp:** solves 57 against 54 (Spot) and 80 against 78 (Kinova) of the 100 rotation and screw tasks, and every task the fixed grasp
+  solves. It is slower: 2.1 and 1.9 ms against 0.58 and 0.59 ms. Starting the threads counts, and each waypoint check takes 4 to 5 times as
+  long in the approach phase with 8 threads at once. If no candidate works, up to 22 ms.
+- **Gamma:** LC-IK has the same outcome, distance and largest step on every goal at every gamma. Projection solves 3 to 8 goals fewer up to gamma = 10
+  and none from 100 on.
+- **Unrestricted, success of 150:** CCA 78 (Spot) and 123 (Kinova), `computeCartesianPath` 78 and 127, Pilz LIN 75 and 114, RRT, RRTConnect and PRM 150.
+- **Joint jump rule:** rejects mostly `computeCartesianPath`: 31 and 14 paths in E1, 28 and 24 approaches in E2, 53 and 18 in the unrestricted
+  run. CCA: 4 in E1 (the same 4 at each gamma with LC-IK) and 3 approaches of Unified, all on Spot, no post-grasp path. Pilz: none. Thresholds of 0.5 or
+  2 rad change success by at most 3.4 percentage points.

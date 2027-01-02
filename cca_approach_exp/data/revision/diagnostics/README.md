@@ -1,5 +1,7 @@
 # Joint jumps in computeCartesianPath (diagnostic, 2027-01-01)
 
+**This belongs to the first set of full runs (commit `fbbf8d1`, 5 starts x 30 queries), which has since been replaced.**
+
 Not part of the main results, which are unchanged. `computeCartesianPath` was rerun on the E1 and E2 queries of both robots,
 without a jump check (as in the main runs) and with `JumpThreshold(0.5, 0.0)`, i.e. 0.5 rad absolute.
 
