@@ -801,3 +801,12 @@ inside `cca_approach_exp_node`, with 30 + 30 waypoints, was taken out again.) It
 - **NaN paths:** projection can diverge to NaN and report a full path. NaN passes the joint limits and crashed the collision check, in the gamma study at goal 37
   (gamma 100 or 1000). Now counted as `no_path`, with a warning. Once in 150 goals. The library itself is not changed.
 - **Results:** see `data/revision/analysis`. Only 18 E2 tasks are solved by all methods, so the medians of that comparison are over few tasks.
+
+### One script for the whole study (2027-01-02, requested by Janak)
+
+- `cca_approach_exp/scripts/run_study.py` runs E1, E2, gamma and unrestricted for the three robots, one at a time, then the real-robot tasks, and then the analysis. How to
+  use it on a fresh machine is in the README.
+- It starts every program in its own process group and stops the whole group afterwards, since leftovers of an interrupted launch have made later runs hang.
+- `ros2 launch` returns 0 even if the node crashed. The script therefore also checks for a crash in the log, for fresh CSVs, and that every query has a result.
+- Results are copied to `data/revision` only when all runs have succeeded, so old and new ones are not mixed.
+- **Not yet tested on Linux.** The full study has not been run with it either, only the test with 3 queries per run.
