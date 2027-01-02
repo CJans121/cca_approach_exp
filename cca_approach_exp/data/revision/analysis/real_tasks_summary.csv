@@ -1,6 +1,11 @@
-task,trials,solved,failure,failed_phase,time_ms_mean,time_ms_std,time_ms_median,approach_ms_median,post_grasp_ms_median,approach_max_joint_step,waypoints_approach,draft_ms_mean,draft_ms_std,draft_waypoints_approach,draft_waypoints_post_grasp
-Closing door,20,20,none,,0.63276,0.0350735,0.626416,0.297458,0.328833,0.478372,30,7.5,0.7,20,10
-Opening cabinet,20,20,none,,0.594152,0.015796,0.592875,0.293833,0.295709,0.311751,30,24.9,1.7,15,15
-Closing drawer,20,0,waypoint_check,approach,0.196948,0.00762423,0.196854,0.196854,,2.32724,30,10.7,1.1,15,15
-Opening drawer,20,20,none,,0.600092,0.0153942,0.599625,0.300021,0.293813,0.299591,30,34.5,2.3,15,15
-Turning valve,20,20,none,,0.609438,0.0109094,0.608021,0.298708,0.3055,0.340522,30,4.6,0.3,20,30
+task,solver,trials,solved,time_ms_mean,time_ms_std,time_ms_median,approach_waypoints,post_grasp_waypoints,draft_ms_mean,draft_ms_std
+Closing door,loop_closure,20,20,1.05685,0.018633,1.0565,20,10,7.5,0.7
+Closing door,projection,20,20,8.33235,1.89243,7.442,20,10,7.5,0.7
+Opening cabinet,loop_closure,20,20,1.0631,0.0234294,1.063,15,15,24.9,1.7
+Opening cabinet,projection,20,20,21.9822,0.228623,21.9055,15,15,24.9,1.7
+Closing drawer,loop_closure,20,0,0.1873,0.00457798,0.1875,15,15,10.7,1.1
+Closing drawer,projection,20,20,9.89475,0.0988427,9.906,15,15,10.7,1.1
+Opening drawer,loop_closure,20,20,1.0442,0.0267692,1.038,15,15,34.5,2.3
+Opening drawer,projection,20,20,31.0229,0.187913,31.025,15,15,34.5,2.3
+Turning valve,loop_closure,20,20,1.7358,0.0227101,1.7395,20,30,4.6,0.3
+Turning valve,projection,20,20,4.23865,0.0407538,4.2375,20,30,4.6,0.3

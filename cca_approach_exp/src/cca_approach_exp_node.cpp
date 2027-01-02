@@ -122,10 +122,6 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
         ids.push_back(PILZ_LIN_PLANNER_ID);
         return ids;
     }
-    if (experiment == "real_tasks")
-    {
-        return {}; // Unified only
-    }
     throw std::runtime_error("Unknown experiment: " + experiment);
 }
 
@@ -195,7 +191,6 @@ const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longe
 // the threads start.
 const std::vector<double> FREE_GRASPS = {0,   45,   -45, 90,   -90, 135,  -135, 180,
                                          -180, 225, -225, 270, -270, 315, -315};
-const int NUM_REAL_TASK_TRIALS = 20; // Timed runs of each real-robot task, as in the paper
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
@@ -953,13 +948,12 @@ affordance_util::ScrewInfo getScrewInfo(const motion_planning_exp_utils::Afforda
     return screw_info;
 }
 
-// Function to turn a CCA request into the post-grasp motion of an affordance, starting at the grasp. By default, the grasp is
-// rigid, i.e. the end effector moves with the object.
-void setPostGraspTask(const motion_planning_exp_utils::Affordance &affordance, cca_ros::PlanningRequest &cca_req,
-                      affordance_util::VirtualScrewOrder vir_screw_order = affordance_util::VirtualScrewOrder::NONE)
+// Function to turn a CCA request into the post-grasp motion of an affordance, starting at the grasp. The grasp is rigid, i.e.
+// the end effector moves with the object.
+void setPostGraspTask(const motion_planning_exp_utils::Affordance &affordance, cca_ros::PlanningRequest &cca_req)
 {
     cc_affordance_planner::TaskDescription task(cc_affordance_planner::PlanningType::AFFORDANCE);
-    task.vir_screw_order = vir_screw_order;
+    task.vir_screw_order = affordance_util::VirtualScrewOrder::NONE;
     task.trajectory_density = CCA_POST_GRASP_TRAJECTORY_DENSITY;
     task.affordance_info = getScrewInfo(affordance);
     task.goal.affordance = affordance.displacement;
@@ -1086,11 +1080,10 @@ void planCcaApproach(const affordance_util::RobotConfig &robot_config,
 void planCcaPostGrasp(const affordance_util::RobotConfig &robot_config,
                       const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
                       const motion_planning_exp_utils::Affordance &affordance,
-                      const moveit::core::RobotState &grasp_state, PhaseResult &result,
-                      affordance_util::VirtualScrewOrder vir_screw_order = affordance_util::VirtualScrewOrder::NONE)
+                      const moveit::core::RobotState &grasp_state, PhaseResult &result)
 {
     cca_ros::PlanningRequest cca_req = getCcaPlanningRequestBase(planner_id);
-    setPostGraspTask(affordance, cca_req, vir_screw_order);
+    setPostGraspTask(affordance, cca_req);
     planWithCca(planning_scene, robot_config, grasp_state, cca_req, result.metrics, result.trajectory);
 }
 
@@ -1115,8 +1108,7 @@ void finishPostGrasp(const planning_scene::PlanningSceneConstPtr &planning_scene
 // evaluated for other thresholds.
 PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
                           const planning_scene::PlanningSceneConstPtr &planning_scene, const std::string &planner_id,
-                          const motion_planning_exp_utils::Affordance &affordance, const PhaseResult &approach,
-                          affordance_util::VirtualScrewOrder vir_screw_order = affordance_util::VirtualScrewOrder::NONE)
+                          const motion_planning_exp_utils::Affordance &affordance, const PhaseResult &approach)
 {
     PhaseResult result;
     if (!approach.metrics.valid_without_jump_rule)
@@ -1124,7 +1116,7 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
         return result;
     }
     const moveit::core::RobotState grasp_state = getGraspState(planning_scene, approach);
-    planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance, grasp_state, result, vir_screw_order);
+    planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance, grasp_state, result);
     finishPostGrasp(planning_scene, affordance, grasp_state, approach, result);
     return result;
 }
@@ -1262,13 +1254,6 @@ PhaseResult joinPhases(const moveit::core::RobotState &start_state, const Eigen:
     }
     return full;
 }
-
-// Columns that writeFullSequenceRow writes
-const std::string FULL_SEQUENCE_CSV_HEADER =
-    "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
-    "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
-    "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
-    "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores\n";
 
 // Function to write one phase of a full sequence as a CSV row. Metrics are empty if the phase failed.
 void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string &affordance_type,
@@ -1420,7 +1405,10 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
 
     std::ofstream csv(csv_path);
     csv << std::fixed << std::setprecision(10);
-    csv << FULL_SEQUENCE_CSV_HEADER;
+    csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
+           "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
+           "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
+           "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores\n";
     std::ofstream causes_csv(failure_causes_csv_path);
     causes_csv << "task,affordance,method,theta_grasp_deg,chosen,phase,failure,first_invalid_waypoint,joints_beyond_limits,"
                   "limit_excess,colliding_links\n";
@@ -1519,60 +1507,6 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     }
     for (const auto &[method, count] : nof_successful)
         RCLCPP_INFO(logger, "%s - Full sequences: %d/%zu", method.c_str(), count, tasks.size());
-}
-
-// Function to time Unified on the real-robot tasks of the paper, NUM_REAL_TASK_TRIALS times each, planned, timed and validated as
-// in runFullSequence. Unlike the sampled tasks, they can have a theta_grasp other than 0 and leave end-effector rotations free
-// after the grasp.
-void runRealTasks(const affordance_util::RobotConfig &robot_config, const planning_scene::PlanningScenePtr &planning_scene,
-                  const std::vector<moveit::core::RobotStatePtr> &start_states,
-                  const std::vector<motion_planning_exp_utils::TaskQuery> &tasks, const std::string &csv_path,
-                  const rclcpp::Logger &logger)
-{
-    using affordance_util::VirtualScrewOrder;
-    const std::map<std::string, VirtualScrewOrder> vir_screw_orders = {
-        {"NONE", VirtualScrewOrder::NONE}, {"YZ", VirtualScrewOrder::YZ}, {"XYZ", VirtualScrewOrder::XYZ}};
-    const std::string planner_id = "CCA_ROT";
-
-    std::ofstream csv(csv_path);
-    csv << std::fixed << std::setprecision(10);
-    csv << "name,trial," << FULL_SEQUENCE_CSV_HEADER;
-    for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
-    {
-        planning_scene->setCurrentState(*start_states[task_idx]);
-        const moveit::core::RobotState &start_state = planning_scene->getCurrentState();
-        const auto &task = tasks[task_idx];
-        const auto vir_screw_order = vir_screw_orders.at(task.free_ee_rotations);
-        motion_planning_exp_utils::Affordance to_grasp = task.affordance;
-        to_grasp.displacement = task.theta_grasp;
-        Eigen::Isometry3d T_base_affordative;
-        tf2::fromMsg(task.grasp.pose, T_base_affordative);
-        const Eigen::Isometry3d T_base_grasp = moveAlongAffordance(to_grasp, T_base_affordative);
-
-        const auto plan_unified = [&]() {
-            PhaseResult approach;
-            planCcaApproach(robot_config, planning_scene, planner_id, task.affordance, T_base_affordative,
-                            task.theta_grasp, approach);
-            finishPhase(planning_scene, start_state, T_base_grasp, approach);
-            const PhaseResult post_grasp =
-                planPostGrasp(robot_config, planning_scene, planner_id, task.affordance, approach, vir_screw_order);
-            return std::make_pair(approach, post_grasp);
-        };
-        for (int trial = 0; trial < NUM_REAL_TASK_TRIALS; ++trial)
-        {
-            plan_unified(); // Warm-up, not recorded
-            const auto [approach, post_grasp] = plan_unified();
-            const PhaseResult full =
-                joinPhases(start_state, moveAlongAffordance(task.affordance, T_base_grasp), approach, post_grasp);
-            for (const auto &[phase, result] : {std::pair("approach", &approach), {"post_grasp", &post_grasp}, {"full", &full}})
-            {
-                csv << task.name << "," << trial << ",";
-                writeFullSequenceRow(csv, task_idx, task.affordance.type, "Unified", "CCA", phase, *result);
-            }
-            if (trial == 0)
-                RCLCPP_INFO(logger, "%s: %s", task.name.c_str(), full.failure == "none" ? "solved" : full.failure.c_str());
-        }
-    }
 }
 
 int main(int argc, char **argv)
@@ -1723,7 +1657,7 @@ int main(int argc, char **argv)
     }
     // The unrestricted run gets its own files, so that it does not overwrite the results of the main queries
     const auto &criteria = queries.criteria;
-    const bool unrestricted = experiment != "real_tasks" && criteria.joint_margin == 0.0 && criteria.self_clearance == 0.0 &&
+    const bool unrestricted = criteria.joint_margin == 0.0 && criteria.self_clearance == 0.0 &&
                               criteria.translational_manipulability == 0.0 && criteria.rotational_manipulability == 0.0;
     const std::string output_suffix = "_" + experiment + (unrestricted ? "_unrestricted" : "") + "_" + ROBOT + ".csv";
     const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
@@ -1734,16 +1668,6 @@ int main(int argc, char **argv)
     // Planning scene used to plan and to validate the trajectories of all planners. Its current state is the start of the
     // query, which is set before each one.
     auto planning_scene = std::make_shared<planning_scene::PlanningScene>(move_group_ptr->getRobotModel());
-
-    if (experiment == "real_tasks")
-    {
-        if (tasks.size() != start_states.size())
-            throw std::runtime_error("Not every query has a task in " + query_file);
-        runRealTasks(cca_robot_config, planning_scene, start_states, tasks, csv_path, node->get_logger());
-        RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
-        rclcpp::shutdown();
-        return 0;
-    }
 
     // MoveIt planning pipelines. OMPL uses the request adapters in the robot's MoveIt config, which are MoveIt's default
     // ones and include time parameterization. Pilz times its paths itself and has none. Solutions are not checked inside

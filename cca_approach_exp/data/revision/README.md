@@ -15,8 +15,8 @@
 - **Queries:** `queries/queries_<robot>.yaml`, 150 independent ones per robot, each with its own start, one goal and one task.
 - **`planner_metrics_pose_goal_unrestricted_<robot>.csv`:** E1 without RRTstar and PRMstar on `queries/queries_<robot>_unrestricted.yaml` (150 start and goal pairs, only
   collision-free).
-- **`planner_metrics_real_tasks_spot.csv`:** the five real-robot tasks of the paper (`queries/real_tasks_spot.yaml`), 20 trials each, run on the same
-  machine after the other runs, with the commit that adds this line. Load average 1.8.
+- **`real_tasks_times.csv`, `real_tasks_paths.csv`:** the five real-robot tasks of the paper, 20 trials each with projection and with LC-IK, at the
+  settings of the draft, from `exp_planning_times` of `cca_approach_demo`. Nothing else running.
 - **`trajectories_pose_goal_spot.csv`:** the solved trajectories of CCA and RRTConnect on the E1 queries, for the joint trajectory figure. The node now
   writes them with E1, outside of the timing; here they are from a separate run on the same day with only these two planners. CCA's are the
   ones of E1. RRTConnect is random, so its paths differ from those measured in E1. A rerun of E1 gives both from the same run.
@@ -49,7 +49,7 @@ It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, 
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
 | Joint trajectories of CCA and RRTConnect on a representative Spot goal (Fig. 13 of the draft) | `fig_joint_trajectories.{pdf,png}`, `joint_trajectories_summary.csv` |
-| Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv` |
+| Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv`, `real_tasks_path_comparison.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 
 Input, for each robot (`spot`, `kinova`):
@@ -62,7 +62,7 @@ Input, for each robot (`spot`, `kinova`):
 | `planner_metrics_gamma_<robot>.csv` | `/tmp/`, same name, `experiment:=gamma` |
 | `planner_metrics_pose_goal_unrestricted_<robot>.csv` | `/tmp/`, same name, `experiment:=pose_goal query_file:=<path>/queries_<robot>_unrestricted.yaml` |
 | `trajectories_pose_goal_spot.csv` (Spot only) | `/tmp/`, same name, `experiment:=pose_goal` |
-| `planner_metrics_real_tasks_spot.csv` | `/tmp/`, same name, `experiment:=real_tasks query_file:=<path>/real_tasks_spot.yaml` (Spot only) |
+| `real_tasks_times.csv`, `real_tasks_paths.csv` (Spot arm only) | `/tmp/`, same names, by `ros2 launch cca_approach_demo exp_planning_times.launch.py` |
 
 For a rerun: copy the CSVs of this table from `/tmp` to this directory, in any order and also after all runs, and run the command. Every run has its
 own file names; the node recognizes the unrestricted queries by their criteria, which are all 0. `RRTstar` and `PRMstar` were taken out of `OMPL_PLANNER_IDS` for the unrestricted run; the analysis takes the planners it

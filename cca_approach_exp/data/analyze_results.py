@@ -31,6 +31,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  fig_joint_trajectories.{pdf,png}, joint_trajectories_summary.csv   CCA and RRTConnect on a representative Spot
                                          goal, from trajectories_pose_goal_spot.csv, which the node writes with pose_goal
   real_tasks     table_real_tasks.tex, real_tasks_summary.csv   planning times of the five real-robot tasks, next to the draft's
+                 real_tasks_path_comparison.csv   largest joint difference between the paths of LC-IK and projection
+                 from real_tasks_times.csv and real_tasks_paths.csv of cca_approach_demo
 full_sequence also needs failure_causes_full_sequence_<robot>.csv, which the node writes with it.
 The list of all outputs is in revision/README.md. The same CSVs give the same files, byte by byte, with the same package versions.
 
@@ -813,48 +815,55 @@ def analyze_unrestricted(data_dir, out):
 
 
 # ---------------------------------------- Real-robot tasks ----------------------------------------
-# Table I of the draft: original projection solver, mean and standard deviation over 20 trials (ms), and its waypoints for the
-# approach and the post-grasp motion, from cca_approach_demo/src/exp_planning_times.cpp
-DRAFT_TIMES = {'Closing door': (7.5, 0.7, 20, 10), 'Opening cabinet': (24.9, 1.7, 15, 15), 'Closing drawer': (10.7, 1.1, 15, 15),
-               'Opening drawer': (34.5, 2.3, 15, 15), 'Turning valve': (4.6, 0.3, 20, 30)}
+# Table I of the draft: projection solver, mean and standard deviation over 20 trials (ms)
+DRAFT_TIMES = {'Closing door': (7.5, 0.7), 'Opening cabinet': (24.9, 1.7), 'Closing drawer': (10.7, 1.1), 'Opening drawer': (34.5, 2.3),
+               'Turning valve': (4.6, 0.3)}
 
 
 def analyze_real_tasks(data_dir, out):
-    """Planning times of the real-robot tasks over repeated trials. CCA gives the same path in every trial."""
-    path = os.path.join(data_dir, 'planner_metrics_real_tasks_spot.csv')
-    if not os.path.exists(path):
-        print(f'No real_tasks CSV in {data_dir}')
+    """Planning times of the real-robot tasks with LC-IK, and how far its paths are from those of the projection solver. Both are from
+    exp_planning_times of cca_approach_demo, at the settings of the draft."""
+    times_path, paths_path = (os.path.join(data_dir, f'real_tasks_{name}.csv') for name in ('times', 'paths'))
+    if not (os.path.exists(times_path) and os.path.exists(paths_path)):
+        print(f'No real_tasks CSVs in {data_dir}')
         return
-    df = pd.read_csv(path, keep_default_na=False, na_values=[''])
-    df['elapsed_ms'] = 1000.0 * df['elapsed_time']
-    rows, summary, notes = [], [], []
-    for task, (draft_mean, draft_std, draft_approach, draft_post_grasp) in DRAFT_TIMES.items():
-        d = df[df['name'] == task]
-        full, approach = d[d['phase'] == 'full'], d[d['phase'] == 'approach']
-        times, solved = full['elapsed_ms'], int(full['success'].sum())
-        if full['failure'].nunique() != 1:
-            raise ValueError(f'The trials of {task} differ')
-        failed_phase = None if solved else 'approach' if not approach['success'].any() else 'post-grasp motion'
-        measured = [f'{times.mean():.3f} $\\pm$ {times.std():.3f}', f'{times.median():.3f}']
-        if not solved:
-            notes.append(f'{task}: no valid path, the {failed_phase} fails in every trial; the time until then is '
-                         f'{measured[0]}~ms (median {measured[1]}~ms).')
-        rows.append([task, f'{draft_mean:.1f} $\\pm$ {draft_std:.1f}'] + (measured if solved else ['--', '--']))
-        summary.append({'task': task, 'trials': len(full), 'solved': solved, 'failure': full['failure'].iloc[0],
-                        'failed_phase': failed_phase, 'time_ms_mean': times.mean(), 'time_ms_std': times.std(),
-                        'time_ms_median': times.median(), 'approach_ms_median': approach['elapsed_ms'].median(),
-                        'post_grasp_ms_median': d.loc[d['phase'] == 'post_grasp', 'elapsed_ms'].median() if solved else None,
-                        'approach_max_joint_step': approach['max_joint_step'].iloc[0],
-                        'waypoints_approach': int(approach['raw_point_count'].iloc[0]), 'draft_ms_mean': draft_mean, 'draft_ms_std': draft_std,
-                        'draft_waypoints_approach': draft_approach, 'draft_waypoints_post_grasp': draft_post_grasp})
+    times, paths = pd.read_csv(times_path), pd.read_csv(paths_path)
+    times['ms'] = 1000.0 * times['planning_time']
+    joints = list(paths.columns[3:])
+    rows, summary, comparison, notes = [], [], [], []
+    for task, (draft_mean, draft_std) in DRAFT_TIMES.items():
+        for solver in ('loop_closure', 'projection'):
+            t = times[(times['task'] == task) & (times['solver'] == solver)]
+            if t['success'].nunique() != 1:
+                raise ValueError(f'The trials of {task} differ')
+            solved, ms = bool(t['success'].iloc[0]), t['ms']
+            summary.append({'task': task, 'solver': solver, 'trials': len(t), 'solved': int(t['success'].sum()), 'time_ms_mean': ms.mean(),
+                            'time_ms_std': ms.std(), 'time_ms_median': ms.median(), 'approach_waypoints': t['approach_waypoints'].iloc[0],
+                            'post_grasp_waypoints': t['post_grasp_waypoints'].iloc[0], 'draft_ms_mean': draft_mean,
+                            'draft_ms_std': draft_std})
+            if solver == 'loop_closure':
+                cells = [f'{ms.mean():.2f} $\\pm$ {ms.std():.2f}', f'{ms.median():.2f}']
+                if not solved:
+                    notes.append(f'{task}: the path exceeds a joint limit in every trial; finding it took {cells[0]}~ms.')
+                rows.append([task, f'{draft_mean:.1f} $\\pm$ {draft_std:.1f}'] + (cells if solved else ['--', '--']))
+        # Largest difference of any joint at the same waypoint
+        p, l = (paths[(paths['task'] == task) & (paths['solver'] == solver)].set_index('waypoint')[joints]
+                for solver in ('projection', 'loop_closure'))
+        row, nof_approach = {'task': task, 'projection_waypoints': len(p), 'loop_closure_waypoints': len(l)}, t['approach_waypoints'].iloc[0]
+        difference = (p - l).abs().dropna()
+        for phase, d in (('', difference), ('approach_', difference[difference.index < nof_approach]),
+                         ('post_grasp_', difference[difference.index >= nof_approach])):
+            waypoint = d.max(axis=1).idxmax()
+            row.update({f'{phase}max_difference_rad': d.max().max(), f'{phase}joint': d.loc[waypoint].idxmax(), f'{phase}waypoint': waypoint})
+        comparison.append(row)
     pd.DataFrame(summary).to_csv(os.path.join(out, 'real_tasks_summary.csv'), index=False, float_format='%.6g')
+    pd.DataFrame(comparison).to_csv(os.path.join(out, 'real_tasks_path_comparison.csv'), index=False, float_format='%.6g')
     caption = (f'Planning time of the real-robot tasks over {summary[0]["trials"]} trials: mean $\\pm$ standard deviation, and median. '
-               'Original: projection solver, as in the draft, with 15 to 20 waypoints for the approach and 10 to 30 after the grasp, on '
-               'another setup. LC-IK: 30 waypoints for each phase, including the check of the waypoints and building the '
-               'trajectory message. ' + ' '.join(notes))
+               'Arm-only planning of the approach and the post-grasp motion, including the check of joint limits and collisions at each waypoint. '
+               + ' '.join(notes))
     lines = ['% Generated by analyze_results.py. Needs booktabs.', r'\begin{table}[t]', r'\centering', rf'\caption{{{caption}}}',
              r'\label{tab:real_tasks}', r'\begin{tabular}{lccc}', r'\toprule',
-             r'& Original (ms) & \multicolumn{2}{c}{LC-IK (ms)} \\', r'\cmidrule(lr){2-2} \cmidrule(lr){3-4}',
+             r'& Draft (ms) & \multicolumn{2}{c}{LC-IK (ms)} \\', r'\cmidrule(lr){2-2} \cmidrule(lr){3-4}',
              r'Task & Mean $\pm$ std & Mean $\pm$ std & Median \\', r'\midrule'] + [' & '.join(r) + r' \\' for r in rows] + [
              r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
     path = os.path.join(out, 'table_real_tasks.tex')

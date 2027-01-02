@@ -118,8 +118,11 @@ ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_go
   (`approach`, `post_grasp`, `full`). `failure` is `no_path` (none or incomplete), `invalid_path` (joint limits or
   collision) or `not_attempted` (the approach failed).
 
-- `real_tasks` (Spot only, with `query_file:=<path>/real_tasks_spot.yaml`): planning times of `Unified` on the five real-robot tasks of the
-  paper, 20 trials each.
+The planning times of the five real-robot tasks are separate from these experiments. With the offline Spot state publisher running:
+
+```bash
+ros2 launch cca_approach_demo exp_planning_times.launch.py
+```
 
 A task is a grasp pose and an affordance (rotation, translation or screw) to move along after the grasp, for the
 `full_sequence` experiment. The three types take turns, so there are 50 of each. Tasks are kept only if the post-grasp motion succeeds from at least one IK

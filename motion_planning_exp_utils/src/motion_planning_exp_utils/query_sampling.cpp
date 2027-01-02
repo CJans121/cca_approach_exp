@@ -535,9 +535,6 @@ QuerySet readQueries(const std::string &path) {
       task.affordance.location = vectorFromYaml(t["affordance"]["location"]);
       task.affordance.pitch = t["affordance"]["pitch"].as<double>();
       task.affordance.displacement = t["affordance"]["displacement"].as<double>();
-      task.name = t["name"].as<std::string>(task.name);
-      task.theta_grasp = t["theta_grasp"].as<double>(task.theta_grasp);
-      task.free_ee_rotations = t["free_ee_rotations"].as<std::string>(task.free_ee_rotations);
       query.task = task;
     }
     queries.queries.push_back(query);
