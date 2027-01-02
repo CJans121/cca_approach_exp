@@ -11,3 +11,9 @@ pose_goal,kinova,RRTConnectkConfigDefault,RRTConnectkConfigDefault,approach,150,
 pose_goal,kinova,PRMkConfigDefault,PRMkConfigDefault,approach,150,221.5,0.00420256,,0
 pose_goal,kinova,CartesianPath,CartesianPath,approach,146,32,0.00979066,,0
 pose_goal,kinova,LIN,LIN,approach,115,57,0.00556538,,0
+pose_goal,spot_body_arm,CCA_ROT,CCA_ROT,approach,150,30,0.0109124,1.26181,2.05258
+pose_goal,spot_body_arm,RRT,RRT,approach,150,1519.5,0.000575789,,0
+pose_goal,spot_body_arm,RRTConnect,RRTConnect,approach,150,1390,0.000697619,,0
+pose_goal,spot_body_arm,PRM,PRM,approach,150,1585.5,0.000634387,,0
+pose_goal,spot_body_arm,CartesianPath,CartesianPath,approach,148,33,0.00982161,,0
+pose_goal,spot_body_arm,LIN,LIN,approach,141,415,0.00075,16.9273,26.4368

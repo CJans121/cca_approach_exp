@@ -106,10 +106,11 @@ sampleRandomPose(const motion_planning_exp_utils::Box &box,
  * @brief Computes total joint-space path length of a trajectory.
  *
  * @param trajectory Joint trajectory.
- * @return Sum of Euclidean distances between subsequent joint position vectors.
+ * @param joint_names Joints to include.
+ * @return Sum of Euclidean distances between subsequent position vectors of these joints.
  */
 double computeJointTrajectoryLength(
-    const trajectory_msgs::msg::JointTrajectory &trajectory);
+    const trajectory_msgs::msg::JointTrajectory &trajectory, const std::vector<std::string> &joint_names);
 
 /**
  * @brief Computes the shortest uniform time step between waypoints that keeps

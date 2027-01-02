@@ -196,7 +196,7 @@ std::optional<TaskQuery> sampleTask(const planning_scene::PlanningScene &scene,
     });
     if (duplicate)
       continue;
-    const auto check = checkStart(scene, state, info.planning_group, info.ee_link, criteria);
+    const auto check = checkStart(scene, state, info.criteria_group, info.ee_link, criteria);
     addCheck(check, any);
     if (!check.collision_free || !state.satisfiesBounds(group))
       continue;
@@ -330,10 +330,14 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   const auto *group = reference_state.getJointModelGroup(info.planning_group);
   if (!group || !group->getSolverInstance())
     throw std::runtime_error("No planning group with an IK solver named " + info.planning_group);
+  const auto *criteria_group = reference_state.getJointModelGroup(info.criteria_group);
+  if (!criteria_group)
+    throw std::runtime_error("No planning group named " + info.criteria_group);
 
   QuerySet queries;
   queries.robot = info.robot;
   queries.planning_group = info.planning_group;
+  queries.criteria_group = info.criteria_group;
   queries.base_frame = info.base_frame;
   queries.ee_link = info.ee_link;
   queries.seed = info.seed;
@@ -350,9 +354,10 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
   std::vector<StartCheck> checks;
   std::vector<double> translational, rotational; // Manipulabilities of the collision-free ones
   while (static_cast<int>(translational.size()) < info.num_random_configs) {
-    configs.push_back(sampleRandomConfiguration(group, start_gen));
-    checks.push_back(checkStart(scene, withGroupPositions(reference_state, group, configs.back()), info.planning_group,
-                                info.ee_link, queries.criteria));
+    const auto state =
+        withGroupPositions(reference_state, criteria_group, sampleRandomConfiguration(criteria_group, start_gen));
+    state.copyJointGroupPositions(group, configs.emplace_back());
+    checks.push_back(checkStart(scene, state, info.criteria_group, info.ee_link, queries.criteria));
     if (checks.back().collision_free) {
       translational.push_back(checks.back().manipulability.translational);
       rotational.push_back(checks.back().manipulability.rotational);
@@ -411,7 +416,7 @@ QuerySet sampleQueries(const planning_scene::PlanningScene &scene, const moveit:
           continue;
         found_ik = true;
         const auto check = checkStart(scene, withGroupPositions(start_state, group, query.goal.ik_solution),
-                                      info.planning_group, info.ee_link, queries.criteria);
+                                      info.criteria_group, info.ee_link, queries.criteria);
         addCheck(check, any);
         passes = check.passes();
       }
@@ -453,6 +458,8 @@ void writeQueries(const QuerySet &queries, const std::string &path) {
   root["base_frame"] = queries.base_frame;
   root["ee_link"] = queries.ee_link;
   root["seed"] = queries.seed;
+  if (queries.criteria_group != queries.planning_group)
+    root["criteria"]["group"] = queries.criteria_group;
   root["criteria"]["joint_margin"] = queries.criteria.joint_margin;
   root["criteria"]["self_clearance"] = queries.criteria.self_clearance;
   root["criteria"]["translational_manipulability"] = queries.criteria.translational_manipulability;

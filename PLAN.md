@@ -785,3 +785,19 @@ inside `cca_approach_exp_node`, with 30 + 30 waypoints, was taken out again.) It
 - **Choice of the goal:** closest to the 75th percentile of the ratio of the joint distances (RRTConnect / CCA, 111 Spot goals solved by both; 3.25), both in the
   E1 results and in the recorded trajectories: goal 6 (counted from 0), ratio 3.10 in both, 1.29 against 3.98 rad.
 - **Describe it as what it is:** an example near the 75th percentile. At the median the two are equally long (ratio 0.99), and RRTConnect is shorter on 56% of the goals.
+
+### Third robot: Spot's body and arm (2027-01-02, requested by Janak)
+
+- **One executable for all robots.** The robot-dependent constants of the node are now a table, and the launch file sets the parameter `robot`, so nothing has to be
+  commented in or out. New launch file `cca_approach_exp_spot_body_arm.launch.py`, which calls the one of the Spot arm.
+- **Group:** `body_and_arm`, `base_footprint` to `arm0_tool0`, 9 joints, KDL, added to the SRDF in memory. CCA's group is `mobile_body_and_arm`.
+- **Limits:** body velocity as shipped (0.1 m/s, 0.1 rad/s), body acceleration 1 m/s^2 and 1 rad/s^2 (10 times the velocity, as for the arm), body x and y within 2 m.
+- **Start criteria:** on the arm only, body at 0. The goals' IK solutions and the grasps have to meet the same arm criteria, with the body wherever IK puts it.
+- **Metrics:** joint distance of the arm, body translation and body rotation separately, in all CSVs (0 for the other robots) and in `table_body_motion.tex`.
+  E1 and gamma CSVs now also have the time of failed plans.
+- **`skip_star_planners`** launch argument, for every robot and experiment.
+- **Unchanged for the others:** the unrestricted query files of Spot and Kinova are reproduced byte by byte, and so are the sample counts of the first 80 and 126 tasks (I
+  stopped these runs early). The analysis with `--robots spot_arm kinova` gives the numbers of the previous commit.
+- **NaN paths:** projection can diverge to NaN and report a full path. NaN passes the joint limits and crashed the collision check, in the gamma study at goal 37
+  (gamma 100 or 1000). Now counted as `no_path`, with a warning. Once in 150 goals. The library itself is not changed.
+- **Results:** see `data/revision/analysis`. Only 18 E2 tasks are solved by all methods, so the medians of that comparison are over few tasks.

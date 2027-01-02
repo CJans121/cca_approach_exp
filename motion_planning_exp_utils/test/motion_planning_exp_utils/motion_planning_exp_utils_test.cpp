@@ -22,7 +22,7 @@ TEST(MetricsTests, JointTrajectoryLength_Simple)
   p3.positions = {2.0};
   traj.points = {p1, p2, p3};
 
-  EXPECT_NEAR(computeJointTrajectoryLength(traj), 2.0, 1e-6);
+  EXPECT_NEAR(computeJointTrajectoryLength(traj, traj.joint_names), 2.0, 1e-6);
 }
 
 TEST(MetricsTests, JointTrajectoryLength_MultiJoint)
@@ -36,7 +36,8 @@ TEST(MetricsTests, JointTrajectoryLength_MultiJoint)
   traj.points = {a, b, c};
 
   const auto expected = std::sqrt(5.0) + std::sqrt(9.0); // Dist from point 1 to 2 plus point 2 to 3
-  EXPECT_NEAR(computeJointTrajectoryLength(traj), expected, 1e-6);
+  EXPECT_NEAR(computeJointTrajectoryLength(traj, traj.joint_names), expected, 1e-6);
+  EXPECT_DOUBLE_EQ(computeJointTrajectoryLength(traj, {}), 0.0);
 }
 
 // ---- Uniform time step ----

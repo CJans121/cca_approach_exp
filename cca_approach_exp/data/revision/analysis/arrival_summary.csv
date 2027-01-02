@@ -33,3 +33,16 @@ kinova,MoveIt (Cartesian path) + CCA (LC-IK),all,150,24,22,104,16,14.6667,69.333
 kinova,MoveIt (Pilz LIN) + CCA (LC-IK),all,150,31,21,98,20.6667,14,65.3333,119,17.6471,11.8419,25.4757
 kinova,"Unified, fixed grasp",rotation+screw,100,1,21,78,1,21,78,99,21.2121,14.3135,30.2613
 kinova,"Unified, free grasp",rotation+screw,100,0,9,91,0,9,91,100,9,4.80725,16.2262
+spot_body_arm,"Unified, fixed grasp",all,150,11,54,85,7.33333,36,56.6667,139,38.8489,31.1501,47.1475
+spot_body_arm,MoveIt (RRT) + CCA (projection),all,150,0,75,75,0,50,50,150,50,42.099,57.901
+spot_body_arm,MoveIt (RRTConnect) + CCA (projection),all,150,0,80,70,0,53.3333,46.6667,150,53.3333,45.3662,61.1339
+spot_body_arm,MoveIt (PRM) + CCA (projection),all,150,0,91,59,0,60.6667,39.3333,150,60.6667,52.6766,68.124
+spot_body_arm,MoveIt (Cartesian path) + CCA (projection),all,150,6,56,88,4,37.3333,58.6667,144,38.8889,31.3141,47.0411
+spot_body_arm,MoveIt (Pilz LIN) + CCA (projection),all,150,5,55,90,3.33333,36.6667,60,145,37.931,30.4412,46.0438
+spot_body_arm,MoveIt (RRT) + CCA (LC-IK),all,150,0,76,74,0,50.6667,49.3333,150,50.6667,42.7497,58.5503
+spot_body_arm,MoveIt (RRTConnect) + CCA (LC-IK),all,150,0,80,70,0,53.3333,46.6667,150,53.3333,45.3662,61.1339
+spot_body_arm,MoveIt (PRM) + CCA (LC-IK),all,150,0,91,59,0,60.6667,39.3333,150,60.6667,52.6766,68.124
+spot_body_arm,MoveIt (Cartesian path) + CCA (LC-IK),all,150,6,57,87,4,38,58,144,39.5833,31.9665,47.7415
+spot_body_arm,MoveIt (Pilz LIN) + CCA (LC-IK),all,150,5,55,90,3.33333,36.6667,60,145,37.931,30.4412,46.0438
+spot_body_arm,"Unified, fixed grasp",rotation+screw,100,7,50,43,7,50,43,93,53.7634,43.6829,63.5454
+spot_body_arm,"Unified, free grasp",rotation+screw,100,1,22,77,1,22,77,99,22.2222,15.1581,31.3615

@@ -52,6 +52,13 @@ Finally, launch the node that performs sampled task planning through the Move Gr
 ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py
 ```
 
+To plan for the body and the arm together (`spot_body_arm`: body x, y and yaw on the ground, and the six arm joints), use the following launch file
+instead, with the same programs running. Its planning group is defined there, so `spot_moveit_config` stays as it is.
+
+```bash
+ros2 launch cca_approach_exp cca_approach_exp_spot_body_arm.launch.py
+```
+
 # Usage for Kinova
 
 ## 🦿 1. Launch the mock Kinova driver. This assumes you have installed the moveit config package from [here](https://github.com/Kinovarobotics/ros2_kortex) or as standard ROS binaries.
@@ -108,7 +115,7 @@ start and goal criteria; select it with `query_file:=<path>`.
 ros2 launch cca_approach_exp cca_approach_exp_spot.launch.py experiment:=pose_goal
 ```
 
-`experiment` sets the planners:
+`skip_star_planners:=true` leaves out RRTstar and PRMstar, which always use the full planning time of 5 s. `experiment` sets the planners:
 - `pose_goal` (default): CCA with LC-IK at gamma = 1, RRT, RRTstar, RRTConnect, PRM, PRMstar,
   `computeCartesianPath` (`CartesianPath` in the results) and Pilz LIN (`LIN`).
 - `gamma`: CCA with LC-IK and with projection, each at seven gammas.
@@ -143,7 +150,10 @@ following, which needs pandas and matplotlib. LaTeX tables, figures and summary 
 
 ```bash
 python cca_approach_exp/data/analyze_results.py # optional arguments: data directory, output directory
+python cca_approach_exp/data/analyze_results.py --robots spot_arm kinova # only these robots in the tables and figures
 ```
+
+The robots are `spot_arm`, `kinova` and `spot_body_arm`, by default all. In file names, the Spot arm is `spot`. Robots can have different planners.
 
 It also makes the gamma plots, with `data/approach_gamma/plot_approach_gamma_sensitivity.py`.
 

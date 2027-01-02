@@ -75,6 +75,11 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
 - **Queries:** 150 independent queries per robot, each with its own start, one goal (E1 and gamma) and one task (E2; 50
   rotations, 50 translations, 50 screws). The unrestricted file has 150 start and goal pairs without the criteria. One launch runs
   all queries of a file.
+- **Robots:** Spot arm (`spot_arm` in options, `spot` in file names), Kinova Gen3, and Spot's body and arm (`spot_body_arm`, 9 joints: body x, y, yaw and the arm;
+  decided 2027-01-02). The planning group of the last one is defined in this package's launch file (`base_footprint` to `arm0_tool0`, KDL), never in `spot_moveit_config`.
+  It has the shipped velocity limits of the body (0.1 m/s, 0.1 rad/s), acceleration limits of 10 times those, as for the arm, and body x and y within 2 m. Its start
+  criteria apply to the arm only (group `arm`), with the body starting at 0. Its joint distance is the one of the arm joints; the body's translation (m) and rotation
+  (rad) are recorded separately. On Janak's machine it runs without RRTstar and PRMstar (`skip_star_planners:=true`).
 - **CCA approaches have 30 waypoints** (`CCA_TRAJECTORY_DENSITY`), about 1 cm per step for the median approach, like
   `computeCartesianPath`, and as many as the post-grasp motion.
 - **Timing:** wall clock from the planner call until a `control_msgs` FollowJointTrajectory goal is built, in-process,

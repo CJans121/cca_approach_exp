@@ -161,6 +161,7 @@ struct Query {
 struct QuerySet {
   std::string robot;
   std::string planning_group;
+  std::string criteria_group; /**< Only written to the file, and only if it is not the planning group. */
   std::string base_frame;
   std::string ee_link;
   unsigned int seed = 0;
@@ -179,6 +180,8 @@ struct QuerySet {
 struct QuerySamplingInfo {
   std::string robot;
   std::string planning_group;
+  std::string criteria_group; /**< The criteria apply to this group, which can be a part of the planning group. Starts are random
+                                 for it, and have the other joints of the planning group at the reference state. */
   std::string base_frame;
   std::string ee_link;
   unsigned int seed;

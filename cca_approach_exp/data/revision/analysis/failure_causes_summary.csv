@@ -37,3 +37,59 @@ kinova,Unified_free,9,135,post_grasp,waypoint_check,limit: joint_6,6,6
 kinova,Unified_free,9,135,approach,waypoint_check,limit: joint_2,4,3
 kinova,Unified_free,9,135,post_grasp,no_path,,4,3
 kinova,Unified_free,9,135,post_grasp,waypoint_check,limit: joint_2,4,3
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_wrist_pitch,17,17
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_wrist_roll,10,10
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_elbow_roll,9,9
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_elbow_pitch,5,5
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_base_link/arm0_shoulder_roll,4,4
+spot_body_arm,Unified,65,65,approach,waypoint_check,limit: arm0_shoulder_pitch,2,2
+spot_body_arm,Unified,65,65,approach,waypoint_check,limit: arm0_wrist_pitch,2,2
+spot_body_arm,Unified,65,65,approach,waypoint_check,limit: arm0_wrist_roll,2,2
+spot_body_arm,Unified,65,65,approach,waypoint_check,collision: arm0_elbow_roll/arm0_shoulder_yaw,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_shoulder_yaw,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: arm0_shoulder_pitch,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_fingers/rear_left_upper_leg,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_elbow_roll/front_right_upper_leg;arm0_wrist_pitch/front_right_upper_leg,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_fingers/body;arm0_wrist_pitch/body;arm0_wrist_roll/body,1,1
+spot_body_arm,Unified,65,65,approach,waypoint_check,collision: arm0_wrist_pitch/body;arm0_wrist_roll/body,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_elbow_roll/body,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,collision: arm0_elbow_roll/arm0_shoulder_yaw;arm0_shoulder_yaw/arm0_wrist_pitch,1,1
+spot_body_arm,Unified,65,65,approach,waypoint_check,limit: arm0_elbow_roll,1,1
+spot_body_arm,Unified,65,65,approach,waypoint_check,limit: arm0_elbow_pitch,1,1
+spot_body_arm,Unified,65,65,approach,waypoint_check,collision: arm0_wrist_roll/front_right_upper_leg,1,1
+spot_body_arm,Unified,65,65,post_grasp,waypoint_check,limit: body_y,1,1
+spot_body_arm,Unified_free,23,345,approach,no_path,,114,14
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_wrist_pitch,35,8
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_elbow_roll,29,7
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_wrist_roll,27,6
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_wrist_pitch,26,6
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_elbow_roll,20,8
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_base_link/arm0_shoulder_roll,20,5
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_elbow_pitch,10,4
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_wrist_roll,9,4
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_shoulder_pitch,5,3
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,5,2
+spot_body_arm,Unified_free,23,345,post_grasp,no_path,,5,4
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_shoulder_pitch,3,3
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_elbow_roll;arm0_wrist_pitch,3,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_wrist_pitch/body,3,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_wrist_pitch/body;arm0_wrist_roll/body,3,1
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_elbow_pitch,3,2
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_elbow_pitch + collision: arm0_base_link/arm0_shoulder_roll,3,2
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,collision: arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/arm0_shoulder_yaw,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/arm0_shoulder_yaw;arm0_shoulder_yaw/arm0_wrist_pitch,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_wrist_pitch/front_left_upper_leg,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/front_left_upper_leg;arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_elbow_roll;arm0_wrist_pitch,2,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_shoulder_pitch;arm0_elbow_pitch + collision: arm0_elbow_roll/arm0_shoulder_pitch;arm0_elbow_roll/arm0_shoulder_yaw;arm0_shoulder_yaw/arm0_wrist_pitch,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/arm0_shoulder_pitch;arm0_elbow_roll/arm0_shoulder_yaw;arm0_shoulder_yaw/arm0_wrist_pitch,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_wrist_pitch + collision: arm0_base_link/arm0_shoulder_roll,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,limit: arm0_elbow_pitch + collision: arm0_base_link/arm0_shoulder_roll;arm0_shoulder_roll/front_left_upper_leg,1,1
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,collision: arm0_base_link/arm0_shoulder_roll,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_wrist_roll/front_left_upper_leg,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_fingers/front_left_lower_leg;arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_lower_leg;arm0_wrist_roll/front_left_upper_leg,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/front_left_upper_leg;arm0_fingers/front_left_lower_leg;arm0_fingers/front_left_upper_leg;arm0_wrist_pitch/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,1,1
+spot_body_arm,Unified_free,23,345,approach,waypoint_check,collision: arm0_elbow_roll/body,1,1
+spot_body_arm,Unified_free,23,345,post_grasp,waypoint_check,limit: arm0_wrist_pitch + collision: arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg,1,1

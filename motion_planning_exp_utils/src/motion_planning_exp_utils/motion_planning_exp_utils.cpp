@@ -1,4 +1,5 @@
 #include "motion_planning_exp_utils/motion_planning_exp_utils.hpp"
+#include <algorithm>
 #include <tf2_eigen/tf2_eigen.hpp>
 
 namespace motion_planning_exp_utils {
@@ -33,7 +34,7 @@ geometry_msgs::msg::Pose sampleRandomPose(const Box &box,
 
 // Computes total Euclidean length of joint trajectory in joint space
 double computeJointTrajectoryLength(
-    const trajectory_msgs::msg::JointTrajectory &trajectory) {
+    const trajectory_msgs::msg::JointTrajectory &trajectory, const std::vector<std::string> &joint_names) {
   if (trajectory.points.size() < 2)
     return 0.0;
 
@@ -43,6 +44,8 @@ double computeJointTrajectoryLength(
     const auto &prev = trajectory.points[i - 1].positions;
     const auto &curr = trajectory.points[i].positions;
     for (size_t j = 0; j < curr.size(); ++j) {
+      if (std::find(joint_names.begin(), joint_names.end(), trajectory.joint_names.at(j)) == joint_names.end())
+        continue;
       const double delta = curr[j] - prev[j];
       sq_dist += delta * delta;
     }

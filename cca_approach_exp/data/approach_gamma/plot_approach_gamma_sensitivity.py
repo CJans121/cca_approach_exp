@@ -1,6 +1,6 @@
 ##########################################################################
 # Description: This script reads the gamma study CSVs of cca_approach_exp for
-# two robot platforms (Spot Arm 6-DoF and Kinova Gen3 7-DoF) and both IK
+# the robot platforms (Spot Arm 6-DoF, Kinova Gen3 7-DoF, Spot Body and Arm 9-DoF) and both IK
 # solvers (LC-IK and projection), and plots success rate and planning time as
 # a function of gamma on a log-scale x-axis. Plot style matches the existing
 # task_data_plotter.py style.
@@ -11,7 +11,7 @@
 #                  of iterations, are drawn at the top as "Max Iterations
 #                  Reached"
 # Also writes approach_gamma_summary.csv with the distances.
-# Usage: python plot_approach_gamma_sensitivity.py [data dir] [output dir]
+# Usage: python plot_approach_gamma_sensitivity.py [data dir] [output dir] [--robots spot_arm kinova spot_body_arm]
 # Input files: planner_metrics_gamma_<robot>.csv, by default in
 # ../revision; the output goes to <data dir>/analysis. The older CSVs next to this script have a different protocol;
 # the version of this script that plots them is in the git history.
@@ -29,7 +29,7 @@ import pandas as pd
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(script_dir))
-from experiment_data import (FAILURES, ROBOTS, ROBOT_COLORS, load_pose_goals, quartiles, save_figure,  # noqa: E402
+from experiment_data import (FAILURES, ROBOTS, ROBOT_COLORS, load_pose_goals, parse_args, quartiles, save_figure,  # noqa: E402
                              solved_by_all, wilson)
 
 # -----------------------------------------------------------------------
@@ -67,8 +67,7 @@ SOLVERS = {'LC-IK': ('-', True, 0.88), 'Projection': ('--', False, 1.14)}
 # -----------------------------------------------------------------------
 # Load and summarize data
 # -----------------------------------------------------------------------
-data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(script_dir, '..', 'revision')
-output_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
+data_dir, output_dir, _ = parse_args('Plots the gamma study')
 os.makedirs(output_dir, exist_ok=True)
 
 df = load_pose_goals(data_dir, 'gamma')

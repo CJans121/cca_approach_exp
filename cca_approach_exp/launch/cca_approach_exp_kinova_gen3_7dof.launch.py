@@ -24,7 +24,9 @@ def generate_launch_description():
 
     exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
                   for name in ('experiment', 'query_file', 'sample_to')}
-    exp_params['sample_unrestricted'] = ParameterValue(LaunchConfiguration('sample_unrestricted'), value_type=bool)
+    exp_params['robot'] = 'kinova'
+    for name in ('sample_unrestricted', 'skip_star_planners'):
+        exp_params[name] = ParameterValue(LaunchConfiguration(name), value_type=bool)
 
     # RViz and the CCA validation and visualization server
     visualization = GroupAction(
@@ -47,6 +49,10 @@ def generate_launch_description():
                               description='Queries to run, each with its own start',
                               default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
                                                          'queries_kinova.yaml')),
+        DeclareLaunchArgument('skip_star_planners',
+                              description='Leave out RRTstar and PRMstar, which always use the full planning time',
+                              choices=['true', 'false'],
+                              default_value='false'),
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
                               default_value=''),

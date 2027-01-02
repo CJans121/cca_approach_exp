@@ -1,12 +1,16 @@
 """Loading and statistics shared by the scripts that evaluate the cca_approach_exp CSVs."""
+import argparse
 import math
 import os
 
 import numpy as np
 import pandas as pd
 
-ROBOTS = {'spot': 'Spot Arm (6-DoF)', 'kinova': 'Kinova Gen3 (7-DoF)'}
-ROBOT_COLORS = {'spot': '#1f77b4', 'kinova': '#ff7f0e'}
+# Robots to evaluate, by the name in the file names. parse_args keeps only the selected ones.
+ROBOTS = {'spot': 'Spot Arm (6-DoF)', 'kinova': 'Kinova Gen3 (7-DoF)', 'spot_body_arm': 'Spot Body and Arm (9-DoF)'}
+ROBOT_COLORS = {'spot': '#1f77b4', 'kinova': '#ff7f0e', 'spot_body_arm': '#7b3fa0'}
+ROBOT_OPTIONS = {'spot_arm': 'spot', 'kinova': 'kinova', 'spot_body_arm': 'spot_body_arm'}  # --robots -> name in the file names
+MOBILE_ROBOTS = ['spot_body_arm']  # Their joint distance is the one of the arm. The body is measured separately.
 
 # CSV column -> name used in the scripts
 METRICS = {
@@ -18,6 +22,9 @@ METRICS = {
     'final_position_error': 'pos_error',
     'final_orientation_error': 'rot_error',
 }
+# Length of the body's path on the ground (m) and its rotation along the path (rad), only for MOBILE_ROBOTS
+BODY_METRICS = {'body_translation': 'body_pos_dist', 'body_rotation': 'body_rot_dist'}
+OPTIONAL_COLUMNS = [*BODY_METRICS, 'elapsed_time']  # Not in the CSVs of pose goals from before these were added
 
 
 # Recorded for every complete path, also if it is rejected. CSV column -> name used in the scripts
@@ -31,6 +38,19 @@ FAILURES = ['no_path', 'waypoint_check', 'joint_jump', 'invalid_path', 'not_atte
 MAX_JOINT_STEP = 1.0  # As in cca_approach_exp_node.cpp
 
 
+def parse_args(description):
+    """Data directory, output directory and robots from the command line. Removes the other robots from ROBOTS."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument('data_dir', nargs='?', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'revision'))
+    parser.add_argument('output_dir', nargs='?', help='default: analysis/ in the data directory')
+    parser.add_argument('--robots', nargs='+', choices=list(ROBOT_OPTIONS), default=list(ROBOT_OPTIONS),
+                        help='robots in the tables and figures, default: all')
+    args = parser.parse_intermixed_args()
+    for robot in set(ROBOTS) - {ROBOT_OPTIONS[r] for r in args.robots}:
+        del ROBOTS[robot]
+    return args.data_dir, args.output_dir or os.path.join(args.data_dir, 'analysis'), args.robots
+
+
 def find_files(data_dir, experiment):
     """Detailed CSVs of an experiment as (path, robot)."""
     files = [(os.path.join(data_dir, f'planner_metrics_{experiment}_{robot}.csv'), robot) for robot in ROBOTS]
@@ -39,14 +59,16 @@ def find_files(data_dir, experiment):
 
 def finish(df):
     """Common clean-up: names, milliseconds, and no metrics for failed queries (the node writes placeholders)."""
-    df = df.rename(columns={**METRICS, **PATH_COLUMNS})
+    df = df.rename(columns={**METRICS, **PATH_COLUMNS, **BODY_METRICS})
     df['valid_without_jump_rule'] = df['valid_without_jump_rule'].astype(float) == 1.0
     df['check_ms'] = 1000.0 * df['check_ms']
     df['success'] = df['success'].astype(float) == 1.0
     df['time_ms'] = 1000.0 * df['time_ms']
     if 'elapsed_time' in df:
         df['elapsed_ms'] = 1000.0 * df['elapsed_time']  # Also for failures
-    df.loc[~df['success'], list(METRICS.values())] = float('nan')
+    for column in BODY_METRICS.values():
+        df[column] = (df[column] if column in df else pd.Series(index=df.index, dtype=float)).where(df['robot'].isin(MOBILE_ROBOTS))
+    df.loc[~df['success'], [*METRICS.values(), *BODY_METRICS.values()]] = float('nan')
     df['query'] = df['query'].astype(int)  # Index in the query file
     return df
 
@@ -60,6 +82,8 @@ def load_pose_goals(data_dir, experiment):
         suffix = '_partial_success'
         for planner in [c[:-len(suffix)] for c in wide.columns if c.endswith(suffix)]:
             part = pd.DataFrame({m: wide[f'{planner}_{m}'].astype(float) for m in [*METRICS, *PATH_COLUMNS, 'raw_median_ee_step']})
+            for m in OPTIONAL_COLUMNS:
+                part[m] = wide[f'{planner}_{m}'].astype(float) if f'{planner}_{m}' in wide else np.nan
             part['success'] = wide[f'{planner}_success'].astype(float)
             part['failure'] = wide[f'{planner}_failure']
             no_path = part['raw_point_count'] == 0

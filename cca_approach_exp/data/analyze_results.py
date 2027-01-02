@@ -1,7 +1,9 @@
 """Makes all tables, figures and summaries in the output directory from the result CSVs of cca_approach_exp, in one run.
 
-Usage: python analyze_results.py [data dir] [output dir]
-Defaults: revision/ next to this script, and analysis/ in the data directory.
+Usage: python analyze_results.py [data dir] [output dir] [--robots spot_arm kinova spot_body_arm]
+Defaults: revision/ next to this script, analysis/ in the data directory, and all robots. --robots sets the robots that appear in
+every table and figure. In the file names, <robot> is spot for spot_arm. Robots can have different planners, e.g. without RRTstar and
+PRMstar.
 
 Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own start, and skips missing experiments:
   pose_goal      table_pose_goal.tex, fig_pose_goal, pose_goal_summary.csv
@@ -26,6 +28,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  table_hybrid.tex, hybrid_summary.csv   CCA (Unified) with RRTConnect as the fallback, computed from the
                                          results of the two, next to both. Also a row in the tables above. For full
                                          sequences also the full system, whose Unified has the free grasp where there is one.
+                 table_body_motion.tex   for robots with a mobile body: distances of the arm joints and of the body, separately. In
+                                         all other tables, the joint distance of such a robot is the one of its arm joints.
   gamma          approach_gamma_planning_times, approach_gamma_success_rates, approach_gamma_summary.csv, from
                  approach_gamma/plot_approach_gamma_sensitivity.py
   unrestricted   from planner_metrics_pose_goal_unrestricted_<robot>.csv: the outputs of pose_goal and both for these, in
@@ -51,8 +55,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from experiment_data import (FAILURES, MAX_JOINT_STEP, METRICS, ROBOTS, jump_rule_applies, load_full_sequence,  # noqa: E402
-                             load_pose_goals, quartiles, save_figure, solved_by_all, successes_at, wilson)
+from experiment_data import (BODY_METRICS, FAILURES, MAX_JOINT_STEP, METRICS, MOBILE_ROBOTS, ROBOTS, jump_rule_applies,  # noqa: E402
+                             load_full_sequence, load_pose_goals, parse_args, quartiles, save_figure, solved_by_all, successes_at, wilson)
 
 COMPARED = ['time_ms', 'joint_dist', 'ee_pos_dist', 'ee_rot_dist']
 HEADERS = ['Time (ms)', 'Joint dist. (rad)', 'EE pos. dist. (m)', 'EE rot. dist. (rad)']
@@ -145,7 +149,7 @@ def summary_row(g, common, **keys):
            **{f: int((g['failure'] == f).sum()) for f in FAILURES},
            'common_queries': len(common)}
     c = g[g['query'].isin(common)]
-    for m in METRICS.values():
+    for m in [*METRICS.values(), *BODY_METRICS.values()]:
         row[m], row[m + '_q1'], row[m + '_q3'] = quartiles(c[m])
     row['time_ms_own'], row['time_ms_own_q1'], row['time_ms_own_q3'] = quartiles(g['time_ms'])
     return row
@@ -153,9 +157,10 @@ def summary_row(g, common, **keys):
 
 def check_complete(df, key):
     """Every method must have a result for every query of its robot, otherwise success rates do not compare."""
-    counts = df.groupby(['robot', key])['query'].nunique().unstack()
-    if counts.isna().any().any() or (counts.nunique(axis=1) > 1).any():
-        raise ValueError(f'Methods have different numbers of queries:\n{counts.T}')
+    for robot, d in df.groupby('robot'):
+        counts = d.groupby(key)['query'].nunique()
+        if counts.nunique() > 1:
+            raise ValueError(f'Methods have different numbers of queries on {robot}:\n{counts}')
 
 
 # ---------------------------------------- Figures ----------------------------------------
@@ -169,7 +174,7 @@ def plot_methods(panels, proposed, n_by_robot, path):
     panels: robot -> [(label, all results, results on the common queries)]"""
     nof_rows = max(len(rows) for rows in panels.values())
     fig, axes = plt.subplots(len(panels), 2, figsize=(7.16, len(panels) * (0.75 + 0.2 * nof_rows)), sharex='col',
-                             squeeze=False)
+                             squeeze=False, height_ratios=[len(rows) + 0.2 for rows in panels.values()])
     for (ax_rate, ax_time), (robot, rows) in zip(axes, panels.items()):
         for i, (label, g, c) in enumerate(rows):
             color = '#d62728' if label == proposed else '#59626d'
@@ -200,9 +205,11 @@ def plot_methods(panels, proposed, n_by_robot, path):
 
 # ---------------------------------------- Hybrid ----------------------------------------
 def failed_cca_times(g):
-    """Time of CCA's failed pose goals, which the node does not record: the recorded time of their own waypoint check plus the
+    """Time of CCA's failed pose goals. In CSVs from before the node recorded it: the recorded time of their own waypoint check plus the
     median time of everything else over the solved goals. That part hardly varies, since every path has the same waypoints."""
     failed = g[~g['success']]
+    if g['elapsed_ms'].notna().all():
+        return failed['elapsed_ms']
     assert failed['raw_points'].notna().all(), 'Only for complete paths'
     return failed['check_ms'] + (g['time_ms'] - g['check_ms'])[g['success']].median()
 
@@ -672,23 +679,31 @@ def analyze_arrival(df, causes, out):
 def plot_arrival(panels, path):
     """One bar per method, split by outcome, one panel per robot. The numbers on the bars are tasks."""
     fig, axes = plt.subplots(1, len(panels), figsize=(7.16, 4.6), sharey=True, squeeze=False)
+    # Robots can have fewer planners than others
+    all_groups = [(label, subset) for label, _, subset in max(panels.values(), key=len)]
+    assert all((label, subset) in all_groups for groups in panels.values() for label, _, subset in groups)
     for ax, (robot, groups) in zip(axes[0], panels.items()):
         positions, y, previous = [], 0.0, None
-        for label, g, subset in groups:
+        results = {(label, subset): g for label, g, subset in groups}
+        for label, subset in all_groups:
             block = (subset, label.rsplit('(', 1)[-1] if 'MoveIt' in label else UNIFIED)
             y += 1.0 if previous in (None, block) else 1.55
             previous = block
             positions.append(y)
             left = 0.0
+            if (label, subset) not in results:
+                ax.text(1, y, 'not run', va='center', color='#59626d', fontsize=7)
+                continue
+            g = results[label, subset]
             for outcome, (_, color, text_color) in OUTCOMES.items():
                 k = int((g['outcome'] == outcome).sum())
                 width = 100 * k / len(g)
                 ax.barh(y, width, left=left, height=0.74, color=color, edgecolor='white', linewidth=1.0)
-                if width >= 5:
+                if width >= 2.5 * max(2, len(panels)):  # Wide enough for the number
                     ax.text(left + width / 2, y, str(k), ha='center', va='center', color=text_color, fontsize=7)
                 left += width
         labels = [label.replace('MoveIt (', '').replace(') + CCA (', ' + CCA (') + (' †' if subset else '')
-                  for label, _, subset in groups]
+                  for label, subset in all_groups]
         ax.set_yticks(positions, labels)
         ax.set_ylim(positions[-1] + 0.6, positions[0] - 0.6)
         ax.set_xlim(0, 100)
@@ -765,7 +780,33 @@ def analyze_time_breakdown(pose_goals, full_sequence, out):
     print(f'Wrote {path}')
 
 
-def analyze(data_dir, out):
+def analyze_body_motion(pose_goals, full_sequence, out):
+    """For the robots with a mobile body, the distances of the arm joints and of the body, on the queries every method solved"""
+    columns, sections = ['joint_dist', *BODY_METRICS.values(), 'ee_pos_dist', 'ee_rot_dist'], []
+    for robot in [r for r in MOBILE_ROBOTS if r in ROBOTS]:
+        for title, df in (('goals', pose_goals), ('full-sequence tasks', full_sequence)):
+            if df is None or robot not in set(df['robot']):
+                continue
+            d = df[df['robot'] == robot]
+            if title == 'goals':
+                d = d.assign(label=d['planner'].map(base_name).replace('CCA_ROT', CCA).map(name))
+            else:
+                solver = d['method'].map({PROJECTION: 'projection', LC_IK: 'LC-IK'})
+                d = d.assign(label=('MoveIt (' + d['approach_planner'].map(base_name).map(name) + ') + CCA (' + solver + ')').fillna(UNIFIED))
+                d = d[(d['phase'] == 'full') & (d['method'] != FREE_GRASP)]
+            common = solved_by_all(d, 'label')
+            c = d[d['query'].isin(common)]
+            rows = [[label] + [median_iqr(g[m]) for m in columns] for label, g in c.groupby('label', sort=False)]
+            sections.append((f'{ROBOTS[robot]}: {len(common)} {title} solved by all', rows))
+    if sections:
+        write_table(os.path.join(out, 'table_body_motion.tex'),
+                    'Motion of the arm and of the body, each along the whole path: distance of the six arm joints, distance that the body '
+                    'moves on the ground, and how much it turns. Medians [IQR] over the queries that every method solved.',
+                    'tab:body_motion', ['Method', 'Arm joint dist. (rad)', 'Body transl. (m)', 'Body rot. (rad)', 'EE pos. dist. (m)',
+                                        'EE rot. dist. (rad)'], sections)
+
+
+def analyze(data_dir, out, robots):
     """Makes all outputs of the main runs"""
     os.makedirs(out, exist_ok=True)
     pose_goals, full_sequence = load_pose_goals(data_dir, 'pose_goal'), load_full_sequence(data_dir)
@@ -777,6 +818,7 @@ def analyze(data_dir, out):
     if experiments:
         analyze_paths(experiments, out)
         analyze_time_breakdown(pose_goals, full_sequence, out)
+    analyze_body_motion(pose_goals, full_sequence, out)
     hybrids = []
     if pose_goals is not None:
         hybrids += analyze_pose_goals(pose_goals, out)
@@ -796,7 +838,7 @@ def analyze(data_dir, out):
         write_hybrid(hybrids, out)
     if gamma is not None:
         subprocess.run([sys.executable, os.path.join(HERE, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
-                        out], check=True)
+                        out, '--robots', *robots], check=True)
     for experiment, found in (('pose_goal', pose_goals is not None), ('full_sequence', full_sequence is not None),
                               ('gamma', gamma is not None)):
         if not found:
@@ -942,11 +984,11 @@ def analyze_ee_paths(pose_goals, data_dir, out):
 
 
 def main():
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'revision')
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
-    analyze(data_dir, out)
+    data_dir, out, robots = parse_args('Makes all tables, figures and summaries from the result CSVs')
+    analyze(data_dir, out, robots)
     analyze_unrestricted(data_dir, os.path.join(out, 'unrestricted'))
-    analyze_real_tasks(data_dir, out)
+    if 'spot' in ROBOTS:  # Done with the Spot arm
+        analyze_real_tasks(data_dir, out)
     analyze_ee_paths(load_pose_goals(data_dir, 'pose_goal'), data_dir, out)
 
 

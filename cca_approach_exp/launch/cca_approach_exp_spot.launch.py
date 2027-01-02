@@ -10,9 +10,35 @@ from moveit_configs_utils import MoveItConfigsBuilder
 from moveit_configs_utils.launches import generate_move_group_launch
 from spot_description.get_accessories import get_accessories_from_env    
 from ament_index_python.packages import get_package_share_directory
+import copy
 import os
+import xacro
     
-def generate_launch_description():
+
+def add_body_and_arm_group(moveit_config, xacro_args):
+    """Adds the planning group of the robot spot_body_arm, Spot's body on the ground plane and its arm, to the MoveIt config in
+    memory. The mobile_body_and_arm group of spot_moveit_config also has the gripper joint and ends there, and has no IK solver."""
+    group = 'body_and_arm'
+    srdf = xacro.process_file(os.path.join(get_package_share_directory('spot_moveit_config'), 'config', 'spot.srdf.xacro'),
+                              mappings=xacro_args).toxml()
+    moveit_config.robot_description_semantic['robot_description_semantic'] = srdf.replace(
+        '</robot>', f'<group name="{group}"><chain base_link="base_footprint" tip_link="arm0_tool0"/></group></robot>')
+    kinematics = moveit_config.robot_description_kinematics['robot_description_kinematics']
+    kinematics[group] = dict(kinematics['arm'])  # KDL
+    moveit_config.planning_pipelines['ompl'][group] = copy.deepcopy(moveit_config.planning_pipelines['ompl']['arm'])
+    joint_limits = moveit_config.joint_limits['robot_description_planning']['joint_limits']
+    for joint in ('body_x', 'body_y', 'body_or'):
+        # The velocity limits are the ones of the URDF. It has no acceleration limits; these are 10 times the velocity limits, as for
+        # the arm.
+        joint_limits[joint] = {'has_velocity_limits': True, 'max_velocity': 0.1,
+                               'has_acceleration_limits': True, 'max_acceleration': 1.0}
+    for joint in ('body_x', 'body_y'):
+        # The URDF has 10 m. OMPL's distance between collision checks grows with the size of the space.
+        joint_limits[joint].update({'has_position_limits': True, 'min_position': -2.0, 'max_position': 2.0})
+
+
+def generate_launch_description(robot='spot'):
+    """robot: spot (the arm only) or spot_body_arm, for which there is a launch file that calls this one"""
 
     # Launch args
     launch_args = [
@@ -27,7 +53,11 @@ def generate_launch_description():
         DeclareLaunchArgument('query_file',
                               description='Queries to run, each with its own start',
                               default_value=os.path.join(get_package_share_directory('cca_approach_exp'), 'queries',
-                                                         'queries_spot.yaml')),
+                                                         f'queries_{robot}.yaml')),
+        DeclareLaunchArgument('skip_star_planners',
+                              description='Leave out RRTstar and PRMstar, which always use the full planning time',
+                              choices=['true', 'false'],
+                              default_value='false'),
         DeclareLaunchArgument('sample_to',
                               description='If set, sample a new query file to this path instead of planning',
                               default_value=''),
@@ -54,6 +84,9 @@ def generate_launch_description():
     ompl_config['planner_configs']['RRT'] = {'type': 'geometric::RRT', 'range': 0.0, 'goal_bias': 0.05}
     ompl_config['arm']['planner_configs'].append('RRT')
 
+    if robot == 'spot_body_arm':
+        add_body_and_arm_group(moveit_config, {**get_accessories_from_env(), 'kinematic_model': 'mobile_manipulation'})
+
     # Extract the CCA ros setup parameters for the robot
     cca_spot_ros_setup = os.path.join(
         get_package_share_directory('cca_spot'),
@@ -63,7 +96,9 @@ def generate_launch_description():
 
     exp_params = {name: ParameterValue(LaunchConfiguration(name), value_type=str)
                   for name in ('experiment', 'query_file', 'sample_to')}
-    exp_params['sample_unrestricted'] = ParameterValue(LaunchConfiguration('sample_unrestricted'), value_type=bool)
+    exp_params['robot'] = robot
+    for name in ('sample_unrestricted', 'skip_star_planners'):
+        exp_params[name] = ParameterValue(LaunchConfiguration(name), value_type=bool)
 
     # RViz and the CCA validation and visualization server
     visualization = GroupAction(

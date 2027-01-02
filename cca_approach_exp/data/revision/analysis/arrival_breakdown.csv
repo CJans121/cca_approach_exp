@@ -144,3 +144,78 @@ kinova,"Unified, free grasp",3,rotation,50,failure,no_path+waypoint_check
 kinova,"Unified, free grasp",6,rotation,50,joint,joint_6
 kinova,"Unified, free grasp",3,rotation,50,joint,joint_2
 kinova,"Unified, free grasp",3,rotation,50,joint,no path
+spot_body_arm,"Unified, fixed grasp",20,rotation,47,failure,waypoint_check
+spot_body_arm,"Unified, fixed grasp",4,translation,46,failure,waypoint_check
+spot_body_arm,"Unified, fixed grasp",30,screw,46,failure,waypoint_check
+spot_body_arm,"Unified, fixed grasp",4,rotation,47,joint,arm0_wrist_pitch
+spot_body_arm,"Unified, fixed grasp",2,translation,46,joint,arm0_wrist_pitch
+spot_body_arm,"Unified, fixed grasp",11,screw,46,joint,arm0_wrist_pitch
+spot_body_arm,"Unified, fixed grasp",5,rotation,47,joint,arm0_wrist_roll
+spot_body_arm,"Unified, fixed grasp",1,translation,46,joint,arm0_wrist_roll
+spot_body_arm,"Unified, fixed grasp",4,screw,46,joint,arm0_wrist_roll
+spot_body_arm,"Unified, fixed grasp",4,rotation,47,joint,arm0_elbow_roll
+spot_body_arm,"Unified, fixed grasp",5,screw,46,joint,arm0_elbow_roll
+spot_body_arm,"Unified, fixed grasp",1,rotation,47,joint,arm0_elbow_pitch
+spot_body_arm,"Unified, fixed grasp",4,screw,46,joint,arm0_elbow_pitch
+spot_body_arm,"Unified, fixed grasp",2,rotation,47,joint,collision arm0_base_link/arm0_shoulder_roll
+spot_body_arm,"Unified, fixed grasp",2,screw,46,joint,collision arm0_base_link/arm0_shoulder_roll
+spot_body_arm,"Unified, fixed grasp",1,translation,46,joint,arm0_shoulder_pitch
+spot_body_arm,"Unified, fixed grasp",1,screw,46,joint,arm0_shoulder_yaw
+spot_body_arm,"Unified, fixed grasp",1,rotation,47,joint,body_y
+spot_body_arm,"Unified, fixed grasp",1,rotation,47,joint,collision arm0_elbow_roll/arm0_shoulder_yaw;arm0_shoulder_yaw/arm0_wrist_pitch
+spot_body_arm,"Unified, fixed grasp",1,screw,46,joint,collision arm0_elbow_roll/body
+spot_body_arm,"Unified, fixed grasp",1,rotation,47,joint,collision arm0_elbow_roll/front_right_upper_leg;arm0_wrist_pitch/front_right_upper_leg
+spot_body_arm,"Unified, fixed grasp",1,rotation,47,joint,collision arm0_fingers/body;arm0_wrist_pitch/body;arm0_wrist_roll/body
+spot_body_arm,"Unified, fixed grasp",1,screw,46,joint,collision arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg
+spot_body_arm,"Unified, fixed grasp",1,screw,46,joint,collision arm0_fingers/rear_left_upper_leg
+spot_body_arm,MoveIt (RRT) + CCA (projection),22,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRT) + CCA (projection),14,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRT) + CCA (projection),39,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (projection),34,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (projection),13,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (projection),33,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (projection),34,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (projection),18,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (projection),39,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (projection),21,rotation,49,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (projection),4,translation,47,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (projection),31,screw,48,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (projection),20,rotation,49,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (projection),4,translation,48,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (projection),31,screw,48,failure,waypoint_check
+spot_body_arm,MoveIt (RRT) + CCA (LC-IK),22,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRT) + CCA (LC-IK),14,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRT) + CCA (LC-IK),1,translation,50,failure,no_path
+spot_body_arm,MoveIt (RRT) + CCA (LC-IK),39,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (LC-IK),34,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (LC-IK),13,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (RRTConnect) + CCA (LC-IK),33,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (LC-IK),34,rotation,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (LC-IK),18,translation,50,failure,waypoint_check
+spot_body_arm,MoveIt (PRM) + CCA (LC-IK),39,screw,50,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (LC-IK),21,rotation,49,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (LC-IK),4,translation,47,failure,waypoint_check
+spot_body_arm,MoveIt (Cartesian path) + CCA (LC-IK),32,screw,48,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (LC-IK),20,rotation,49,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (LC-IK),4,translation,48,failure,waypoint_check
+spot_body_arm,MoveIt (Pilz LIN) + CCA (LC-IK),31,screw,48,failure,waypoint_check
+spot_body_arm,"Unified, fixed grasp",20,rotation,47,failure,waypoint_check
+spot_body_arm,"Unified, fixed grasp",30,screw,46,failure,waypoint_check
+spot_body_arm,"Unified, free grasp",7,rotation,50,failure,waypoint_check
+spot_body_arm,"Unified, free grasp",3,rotation,50,failure,no_path+waypoint_check
+spot_body_arm,"Unified, free grasp",1,rotation,50,failure,no_path
+spot_body_arm,"Unified, free grasp",11,screw,49,failure,waypoint_check
+spot_body_arm,"Unified, free grasp",4,rotation,50,joint,arm0_elbow_roll
+spot_body_arm,"Unified, free grasp",4,screw,49,joint,arm0_elbow_roll
+spot_body_arm,"Unified, free grasp",6,screw,49,joint,arm0_wrist_pitch
+spot_body_arm,"Unified, free grasp",3,rotation,50,joint,arm0_wrist_roll
+spot_body_arm,"Unified, free grasp",1,screw,49,joint,arm0_wrist_roll
+spot_body_arm,"Unified, free grasp",4,rotation,50,joint,no path
+spot_body_arm,"Unified, free grasp",1,rotation,50,joint,arm0_shoulder_pitch
+spot_body_arm,"Unified, free grasp",2,screw,49,joint,arm0_shoulder_pitch
+spot_body_arm,"Unified, free grasp",1,rotation,50,joint,arm0_elbow_pitch
+spot_body_arm,"Unified, free grasp",1,screw,49,joint,arm0_elbow_pitch
+spot_body_arm,"Unified, free grasp",1,screw,49,joint,arm0_elbow_roll;arm0_wrist_pitch
+spot_body_arm,"Unified, free grasp",1,screw,49,joint,arm0_wrist_pitch + collision arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg
+spot_body_arm,"Unified, free grasp",1,rotation,50,joint,collision arm0_base_link/arm0_shoulder_roll
+spot_body_arm,"Unified, free grasp",1,screw,49,joint,collision arm0_fingers/front_left_upper_leg;arm0_wrist_roll/front_left_upper_leg

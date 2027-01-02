@@ -12,6 +12,9 @@
   planners. Same conditions, load average 3.0 (Spot) and 2.3 (Kinova). First of two runs. The fixed grasp ran before it, as in the full runs, but was not kept.
 - **`failure_causes_full_sequence_<robot>.csv`:** from that run. Why each failed task of Unified failed, one row per candidate grasp. `chosen` is
   1 for the fixed grasp and for the free grasp that was first. Joint values beyond a limit are in rad.
+- **`spot_body_arm`** (Spot's body and arm): all runs on 2027-01-01 and 02 with the code of the commit that adds this line, without RRTstar and PRMstar, in the order E1,
+  E2, gamma, unrestricted, one at a time. The gamma study was repeated after its first run crashed at goal 37, where projection returned a path with NaN joint
+  values; the node now counts that as no path. The other runs had no such path, which would have crashed them as well.
 - **Queries:** `queries/queries_<robot>.yaml`, 150 independent ones per robot, each with its own start, one goal and one task.
 - **`planner_metrics_pose_goal_unrestricted_<robot>.csv`:** E1 without RRTstar and PRMstar on `queries/queries_<robot>_unrestricted.yaml` (150 start and goal pairs, only
   collision-free).
@@ -32,13 +35,14 @@ python cca_approach_exp/data/analyze_results.py
 ```
 
 It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, numpy 2.5.5, pandas 3.1.2, matplotlib 3.11.2). Other directories:
-`analyze_results.py <data directory> <output directory>`. Nothing in `analysis/` comes from another script, except that this one starts
+`analyze_results.py <data directory> <output directory>`. `--robots spot_arm kinova` limits all tables and figures to these robots. Nothing in `analysis/` comes from another script, except that this one starts
 `approach_gamma/plot_approach_gamma_sensitivity.py` itself. The same CSVs give identical files with the same package versions.
 
 | Analysis | Output files in `analysis/` |
 |---|---|
 | E1, pose goals (with CCA + RRTConnect fallback) | `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv` |
 | E2, full sequences (with the Unified fallback) | `table_full_sequence.tex`, `fig_full_sequence.{pdf,png}`, `full_sequence_summary.csv`, `full_sequence_text.tex` |
+| E1 and E2, motion of the arm and of the body, separately (`spot_body_arm`) | `table_body_motion.tex` |
 | E2, ablations: post-grasp solver, unified against decoupled | `table_ablation_solver.tex`, `table_ablation_unified.tex` |
 | E2, free grasp | `table_free_grasp.tex`, `free_grasp_summary.csv` |
 | E2, why Unified fails | `failure_causes_summary.csv` |
@@ -52,7 +56,7 @@ It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, 
 | Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv`, `real_tasks_path_comparison.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 
-Input, for each robot (`spot`, `kinova`):
+Input, for each robot (`spot` for the Spot arm, `kinova`, `spot_body_arm`):
 
 | File here | Written by the node to |
 |---|---|
@@ -65,5 +69,5 @@ Input, for each robot (`spot`, `kinova`):
 | `real_tasks_times.csv`, `real_tasks_paths.csv` (Spot arm only) | `/tmp/`, same names, by `ros2 launch cca_approach_demo exp_planning_times.launch.py` |
 
 For a rerun: copy the CSVs of this table from `/tmp` to this directory, in any order and also after all runs, and run the command. Every run has its
-own file names; the node recognizes the unrestricted queries by their criteria, which are all 0. `RRTstar` and `PRMstar` were taken out of `OMPL_PLANNER_IDS` for the unrestricted run; the analysis takes the planners it
-finds. The CSVs of all runs must be replaced together, and the conditions at the top of this file updated.
+own file names; the node recognizes the unrestricted queries by their criteria, which are all 0. `skip_star_planners:=true` leaves out `RRTstar` and `PRMstar`, as in the unrestricted run and in all runs of `spot_body_arm`; the analysis takes
+the planners it finds. The CSVs of all runs must be replaced together, and the conditions at the top of this file updated.

@@ -35,34 +35,79 @@
 #include <utility>
 
 // ========== Parameters ==========
-// Robot-dependent parameters
-// Spot
-const std::string ROBOT = "spot";
-const std::string PLANNING_GROUP = "arm";
-const std::string EE_LINK = "arm0_tool0";
-const std::string BASE_FRAME = "arm0_base_link";
-const std::string RVIZ_VISUAL_TOOLS_FRAME = "arm0_base_link";
-const std::string MOVEIT_NAMESPACE = "/spot_moveit";
+// Robot-dependent parameters, selected with the ROS parameter robot, which the launch file sets
+struct RobotSetup
+{
+    std::string planning_group;
+    std::string cca_planning_group; // Name of the same joints in the robot's CCA config
+    std::string criteria_group;     // Group that the start and goal criteria apply to
+    std::string ee_link;
+    std::string base_frame; // Not moved by the planning group
+    std::string moveit_namespace;
+    // Joints that move the body. They are left out of the joint distance and measured separately.
+    std::vector<std::string> body_translation_joints, body_rotation_joints;
+    // Neighboring links that are never START_SELF_CLEARANCE apart, so the criterion skips them
+    std::vector<std::pair<std::string, std::string>> start_self_clearance_ignored_pairs;
+    std::vector<std::string> ompl_planner_ids; // From the robot moveit_config package, ompl_planning.yaml
+};
+// At most 1.8 and 2.5 cm apart
+const std::vector<std::pair<std::string, std::string>> SPOT_ARM_NEIGHBORS = {{"arm0_base_link", "arm0_shoulder_pitch"},
+                                                                             {"arm0_base_link", "arm0_shoulder_roll"}};
+// RRT is added in this package's launch file
+const std::vector<std::string> SPOT_OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar"};
+const std::map<std::string, RobotSetup> ROBOT_SETUPS = {
+    {"spot",
+     {.planning_group = "arm",
+      .cca_planning_group = "arm",
+      .criteria_group = "arm",
+      .ee_link = "arm0_tool0",
+      .base_frame = "arm0_base_link",
+      .moveit_namespace = "/spot_moveit",
+      .body_translation_joints = {},
+      .body_rotation_joints = {},
+      .start_self_clearance_ignored_pairs = SPOT_ARM_NEIGHBORS,
+      .ompl_planner_ids = SPOT_OMPL_PLANNER_IDS}},
+    // Spot's body on the ground plane and its arm. The planning group is defined in this package's launch file.
+    {"spot_body_arm",
+     {.planning_group = "body_and_arm",
+      .cca_planning_group = "mobile_body_and_arm",
+      .criteria_group = "arm",
+      .ee_link = "arm0_tool0",
+      .base_frame = "base_footprint",
+      .moveit_namespace = "/spot_moveit",
+      .body_translation_joints = {"body_x", "body_y"},
+      .body_rotation_joints = {"body_or"},
+      .start_self_clearance_ignored_pairs = SPOT_ARM_NEIGHBORS,
+      .ompl_planner_ids = SPOT_OMPL_PLANNER_IDS}},
+    // Kinova Gen3 7Dof
+    {"kinova",
+     {.planning_group = "manipulator",
+      .cca_planning_group = "manipulator",
+      .criteria_group = "manipulator",
+      .ee_link = "end_effector_link",
+      .base_frame = "base_link",
+      .moveit_namespace = "",
+      .body_translation_joints = {},
+      .body_rotation_joints = {},
+      .start_self_clearance_ignored_pairs = {},
+      .ompl_planner_ids = {"RRTkConfigDefault", "RRTstarkConfigDefault", "RRTConnectkConfigDefault",
+                           "PRMkConfigDefault", "PRMstarkConfigDefault"}}}};
 const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// Neighboring links that are never START_SELF_CLEARANCE apart (at most 1.8 and 2.5 cm), so the criterion skips them
-const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {
-    {"arm0_base_link", "arm0_shoulder_pitch"}, {"arm0_base_link", "arm0_shoulder_roll"}};
-// From the robot moveit_config package, ompl_planning.yaml (RRT is added in this package's launch file)
-const std::vector<std::string> OMPL_PLANNER_IDS = {"RRT", "RRTstar", "RRTConnect", "PRM", "PRMstar"};
+// Set once at the start of main
+std::string ROBOT;
+RobotSetup ROBOT_SETUP;
+std::string PLANNING_GROUP, EE_LINK, BASE_FRAME;
 
-// Kinova Gen3 7Dof
-// const std::string ROBOT = "kinova";
-// const std::string PLANNING_GROUP = "manipulator";
-// const std::string EE_LINK = "end_effector_link";
-// const std::string BASE_FRAME = "base_link";
-// const std::string RVIZ_VISUAL_TOOLS_FRAME = "base_link";
-// const std::string MOVEIT_NAMESPACE = "";
-// const std::string ROBOT_DESCRIPTION_TOPIC = "robot_description";
-// const std::vector<std::pair<std::string, std::string>> START_SELF_CLEARANCE_IGNORED_PAIRS = {};
-// // From the robot moveit_config package, ompl_planning.yaml
-// const std::vector<std::string> OMPL_PLANNER_IDS = {"RRTkConfigDefault", "RRTstarkConfigDefault",
-//                                                    "RRTConnectkConfigDefault", "PRMkConfigDefault",
-//                                                    "PRMstarkConfigDefault"};
+void setRobot(const std::string &robot)
+{
+    if (!ROBOT_SETUPS.contains(robot))
+        throw std::runtime_error("Unknown robot: " + robot);
+    ROBOT = robot;
+    ROBOT_SETUP = ROBOT_SETUPS.at(robot);
+    PLANNING_GROUP = ROBOT_SETUP.planning_group;
+    EE_LINK = ROBOT_SETUP.ee_link;
+    BASE_FRAME = ROBOT_SETUP.base_frame;
+}
 
 // CCA planner IDs are CCA_DEFAULT, CCA_ROT, CCA_TRANS and CCA_SCREW. They use loop-closure IK (LC-IK); append
 // CCA_PROJECTION_SUFFIX to use the projection solver, e.g. CCA_ROT_PROJ, and then optionally an approach gamma, e.g.
@@ -100,13 +145,20 @@ std::vector<std::string> expandCcaPlannerIDsWithApproachGammas(const std::vector
     return expanded;
 }
 
-// Planners that each experiment compares. For full_sequence, the ones that plan the approach for CCA.
-std::vector<std::string> getPlannerIds(const std::string &experiment)
+// Planners that each experiment compares. For full_sequence, the ones that plan the approach for CCA. skip_star_planners leaves
+// out RRTstar and PRMstar, which always use the full PLANNING_TIME.
+std::vector<std::string> getPlannerIds(const std::string &experiment, bool skip_star_planners)
 {
+    std::vector<std::string> ompl_ids;
+    for (const auto &id : ROBOT_SETUP.ompl_planner_ids)
+    {
+        if (!skip_star_planners || !(id.starts_with("RRTstar") || id.starts_with("PRMstar")))
+            ompl_ids.push_back(id);
+    }
     if (experiment == "pose_goal")
     {
         std::vector<std::string> ids = {"CCA_ROT"};
-        ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
+        ids.insert(ids.end(), ompl_ids.begin(), ompl_ids.end());
         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
         ids.push_back(PILZ_LIN_PLANNER_ID);
         return ids;
@@ -117,7 +169,7 @@ std::vector<std::string> getPlannerIds(const std::string &experiment)
     }
     if (experiment == "full_sequence")
     {
-        std::vector<std::string> ids = OMPL_PLANNER_IDS;
+        std::vector<std::string> ids = ompl_ids;
         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
         ids.push_back(PILZ_LIN_PLANNER_ID);
         return ids;
@@ -241,7 +293,9 @@ struct PlanningMetrics
     double elapsed_time = 0.0;        // Same as the planning time, but also for failed plans
     double waypoint_check_time = 0.0; // CCA and Pilz only, included in the planning time
     size_t num_points = 0;
-    double joint_length = 10000.0;
+    double joint_length = 10000.0;    // Without the joints that move the body
+    double body_translation = 0.0;    // meters, along the path on the ground
+    double body_rotation = 0.0;       // radians
     double cartesian_length_pos = 10000.0;
     double cartesian_length_or = 10000.0;
     double final_position_error = 10000.0;
@@ -560,8 +614,12 @@ void planWithCca(const planning_scene::PlanningSceneConstPtr &planning_scene,
     cc_affordance_planner::CcAffordancePlannerInterface planner(cca_req.planner_config);
     const cc_affordance_planner::PlannerResult result =
         planner.generate_joint_trajectory(robot_description, cca_req.task_description);
-    metrics.complete =
+    const bool full =
         result.success && result.trajectory_description == cc_affordance_planner::TrajectoryDescription::FULL;
+    // Projection can diverge to NaN and still report a full path, since comparisons with NaN never exceed its thresholds. That is no
+    // path. It would also pass the joint limits and then crash the collision check.
+    metrics.complete = full && std::all_of(result.joint_trajectory.begin(), result.joint_trajectory.end(),
+                                           [](const Eigen::VectorXd &point) { return point.allFinite(); });
     if (metrics.complete)
     {
         const auto check_start_time = std::chrono::steady_clock::now();
@@ -584,6 +642,10 @@ void planWithCca(const planning_scene::PlanningSceneConstPtr &planning_scene,
         motion_planning_exp_utils::computeUniformTimeStep(result.joint_trajectory, max_velocities));
     const auto end_time = std::chrono::steady_clock::now();
 
+    if (full && !metrics.complete)
+    {
+        RCLCPP_WARN(rclcpp::get_logger("cca_approach_exp"), "CCA returned a path with NaN or infinite joint values");
+    }
     if (metrics.complete && !metrics.success_info.success)
     {
         metrics.failure = "waypoint_check";
@@ -618,7 +680,17 @@ void computeMetricsFromTrajectory(const moveit_msgs::msg::RobotTrajectory &robot
     // Calculate metrics that are relevant on success
     const auto &traj = robot_traj.joint_trajectory;
     metrics.num_points = traj.points.size();
-    metrics.joint_length = motion_planning_exp_utils::computeJointTrajectoryLength(traj);
+    const auto &translation_joints = ROBOT_SETUP.body_translation_joints, &rotation_joints = ROBOT_SETUP.body_rotation_joints;
+    std::vector<std::string> other_joints;
+    for (const auto &name : traj.joint_names)
+    {
+        if (std::find(translation_joints.begin(), translation_joints.end(), name) == translation_joints.end() &&
+            std::find(rotation_joints.begin(), rotation_joints.end(), name) == rotation_joints.end())
+            other_joints.push_back(name);
+    }
+    metrics.joint_length = motion_planning_exp_utils::computeJointTrajectoryLength(traj, other_joints);
+    metrics.body_translation = motion_planning_exp_utils::computeJointTrajectoryLength(traj, translation_joints);
+    metrics.body_rotation = motion_planning_exp_utils::computeJointTrajectoryLength(traj, rotation_joints);
 
     robot_trajectory::RobotTrajectory rt(start_state.getRobotModel(), PLANNING_GROUP);
     rt.setRobotTrajectoryMsg(start_state, robot_traj);
@@ -756,7 +828,10 @@ void writeCSVHeader(std::ofstream &csv, const std::vector<std::string> &joint_na
             << "," << name << "_valid_without_jump_rule"
             << "," << name << "_raw_point_count"
             << "," << name << "_raw_median_ee_step"
-            << "," << name << "_waypoint_check_time";
+            << "," << name << "_waypoint_check_time"
+            << "," << name << "_body_translation"
+            << "," << name << "_body_rotation"
+            << "," << name << "_elapsed_time";
     }
     csv << ","
         << "common_success"
@@ -783,7 +858,7 @@ void writeCSVRow(std::ofstream &csv, size_t pose_idx, const moveit::core::RobotS
             << m.joint_length << "," << m.cartesian_length_pos << "," << m.cartesian_length_or << ","
             << m.final_position_error << "," << m.final_orientation_error << "," << m.failure << "," << m.max_joint_step
             << "," << m.valid_without_jump_rule << "," << m.raw_num_points << "," << m.median_ee_step << ","
-            << m.waypoint_check_time;
+            << m.waypoint_check_time << "," << m.body_translation << "," << m.body_rotation << "," << m.elapsed_time;
     }
     csv << "," << (common_success ? 1 : 0) << "\n";
 }
@@ -801,7 +876,7 @@ void writeCSVAggregates(std::ofstream &csv, size_t nof_joints, const std::vector
             << agg.central_tendencies.median_num_points << "," << agg.central_tendencies.avg_joint_length << ","
             << agg.central_tendencies.avg_cartesian_length_pos << "," << agg.central_tendencies.avg_cartesian_length_or
             << "," << agg.central_tendencies.avg_final_position_error << ","
-            << agg.central_tendencies.avg_final_orientation_error << ",,,,,,"; // No aggregates of the last columns
+            << agg.central_tendencies.avg_final_orientation_error << ",,,,,,,,,"; // No aggregates of the last columns
     }
     csv << ","
         << "\n"; // <- comma placeholder for unused common success column
@@ -855,7 +930,7 @@ std::pair<std::string, double> parseCcaPlannerId(const std::string &planner_id)
 cca_ros::PlanningRequest getCcaPlanningRequestBase(const std::string &planner_id)
 {
     cca_ros::PlanningRequest cca_req; // Function output
-    cca_req.planning_group = PLANNING_GROUP;
+    cca_req.planning_group = ROBOT_SETUP.cca_planning_group;
 
     // Parse the planner ID to determine the CCA variant and approach gamma
     auto [base_id, approach_gamma] = parseCcaPlannerId(planner_id);
@@ -1295,6 +1370,10 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     {
         csv << ",,";
     }
+    if (m.success_info.success)
+        csv << "," << m.body_translation << "," << m.body_rotation;
+    else
+        csv << ",,";
     csv << "\n";
 }
 
@@ -1408,7 +1487,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
     csv << "task,affordance,method,approach_planner,phase,success,failure,planning_time,trajectory_point_count,"
            "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
            "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
-           "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores\n";
+           "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores,body_translation,body_rotation\n";
     std::ofstream causes_csv(failure_causes_csv_path);
     causes_csv << "task,affordance,method,theta_grasp_deg,chosen,phase,failure,first_invalid_waypoint,joints_beyond_limits,"
                   "limit_excess,colliding_links\n";
@@ -1524,9 +1603,12 @@ int main(int argc, char **argv)
     node->declare_parameter<std::string>("robot_description_semantic", "");
     node->declare_parameter<std::string>("robot_description_kinematics", "");
 
+    setRobot(node->declare_parameter<std::string>("robot"));
+
     // Experiment to run, see getPlannerIds
     const std::string experiment = node->declare_parameter<std::string>("experiment", "pose_goal");
-    const std::vector<std::string> planner_ids = getPlannerIds(experiment);
+    const bool skip_star_planners = node->declare_parameter<bool>("skip_star_planners", false);
+    const std::vector<std::string> planner_ids = getPlannerIds(experiment, skip_star_planners);
 
     // Query file to run. If sample_to is set, sample a new query file to that path instead and exit. With
     // sample_unrestricted, without the start and goal criteria and without tasks.
@@ -1573,7 +1655,7 @@ int main(int argc, char **argv)
 
     // Initialize MoveGroup
     moveit::planning_interface::MoveGroupInterface::Options move_group_options(PLANNING_GROUP, ROBOT_DESCRIPTION_TOPIC,
-                                                                               MOVEIT_NAMESPACE);
+                                                                               ROBOT_SETUP.moveit_namespace);
     auto move_group_ptr = std::make_shared<moveit::planning_interface::MoveGroupInterface>(node, move_group_options);
     RCLCPP_INFO(node->get_logger(), "Initialized move group");
 
@@ -1588,7 +1670,7 @@ int main(int argc, char **argv)
     const affordance_util::RobotConfig cca_robot_config =
         cca_ros::CcaRos::get_planning_group_info_map(
             createNodeWithSameParameters(node, "cca_approach_exp_cca", false).get())
-            .at(PLANNING_GROUP)
+            .at(ROBOT_SETUP.cca_planning_group)
             .robot_config;
 
     // Sample starts, goals and tasks
@@ -1603,6 +1685,7 @@ int main(int argc, char **argv)
         motion_planning_exp_utils::QuerySamplingInfo sampling_info;
         sampling_info.robot = ROBOT;
         sampling_info.planning_group = PLANNING_GROUP;
+        sampling_info.criteria_group = ROBOT_SETUP.criteria_group;
         sampling_info.base_frame = BASE_FRAME;
         sampling_info.ee_link = EE_LINK;
         sampling_info.seed = SAMPLING_SEED;
@@ -1611,7 +1694,7 @@ int main(int argc, char **argv)
             motion_planning_exp_utils::StartCriteria criteria;
             criteria.joint_margin = START_JOINT_MARGIN;
             criteria.self_clearance = START_SELF_CLEARANCE;
-            criteria.self_clearance_ignored_pairs = START_SELF_CLEARANCE_IGNORED_PAIRS;
+            criteria.self_clearance_ignored_pairs = ROBOT_SETUP.start_self_clearance_ignored_pairs;
             sampling_info.criteria = criteria;
         }
         sampling_info.manipulability_percentile = START_MANIPULABILITY_PERCENTILE;
@@ -1739,9 +1822,9 @@ int main(int argc, char **argv)
         if (VISUALIZE)
         {
             const Eigen::Isometry3d T_rvt_box_frame =
-                motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, EE_LINK);
+                motion_planning_exp_utils::getTransform(start_state, BASE_FRAME, EE_LINK);
             const Eigen::Isometry3d T_rvt_pose_ref =
-                motion_planning_exp_utils::getTransform(start_state, RVIZ_VISUAL_TOOLS_FRAME, BASE_FRAME);
+                motion_planning_exp_utils::getTransform(start_state, BASE_FRAME, BASE_FRAME);
             rviz_visual_tools_->deleteAllMarkers();
             publishBox(rviz_visual_tools_, T_rvt_box_frame, sampling_box);
             motion_planning_exp_utils::publishPose(rviz_visual_tools_, T_rvt_pose_ref, pose);
