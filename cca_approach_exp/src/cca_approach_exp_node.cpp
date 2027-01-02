@@ -210,6 +210,8 @@ const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
 // Output files, each followed by _<experiment>_<robot>.csv, or _<experiment>_unrestricted_<robot>.csv for queries without criteria
 const std::string FAILURE_CAUSES_CSV_OUTPUT_PATH = "/tmp/failure_causes"; // Full sequences with Unified only
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
+const std::string TRAJECTORIES_CSV_OUTPUT_PATH = "/tmp/trajectories"; // Pose goals only, of TRAJECTORY_PLANNERS
+const std::vector<std::string> TRAJECTORY_PLANNERS = {"CCA_ROT", "RRTConnect"}; // Without the suffix of the Kinova planner IDs
 const std::string SUMMARY_CSV_OUTPUT_PATH =
     "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
 const std::string THRESHOLD_SUMMARY_CSV_OUTPUT_PATH =
@@ -1778,6 +1780,17 @@ int main(int argc, char **argv)
     csv << std::fixed << std::setprecision(10); // Lock in 10 decimals
     writeCSVHeader(csv, queries.joint_names, planner_ids);
 
+    // Solved trajectories of some planners, for the figure that compares them
+    std::ofstream trajectories_csv;
+    if (experiment == "pose_goal")
+    {
+        trajectories_csv.open(TRAJECTORIES_CSV_OUTPUT_PATH + output_suffix);
+        trajectories_csv << std::fixed << std::setprecision(6) << "pose_index,planner,waypoint,time";
+        for (const auto &name : queries.joint_names)
+            trajectories_csv << "," << name;
+        trajectories_csv << "\n";
+    }
+
     // Storage for all metrics
     std::vector<std::vector<PlanningMetrics>> all_planner_metrics(planner_ids.size());
     std::vector<std::vector<PlanningMetrics>> common_success_planner_metrics(planner_ids.size());
@@ -1825,6 +1838,7 @@ int main(int argc, char **argv)
         // Test each planner
         size_t planner_idx = 0;
         bool common_success = true;
+        std::vector<std::pair<std::string, trajectory_msgs::msg::JointTrajectory>> trajectories; // Written after all planners
         for (const auto &planner_id : planner_ids)
         {
             PlanningMetrics metrics;
@@ -1903,6 +1917,13 @@ int main(int argc, char **argv)
             // Capture metrics here for all planners
             computeMetricsFromTrajectory(robot_trajectory, *start_state, pose, metrics); // Returns metrics by ref
 
+            const std::string base_id = planner_id.substr(0, planner_id.find("kConfigDefault"));
+            if (trajectories_csv.is_open() && metrics.success_info.success &&
+                std::find(TRAJECTORY_PLANNERS.begin(), TRAJECTORY_PLANNERS.end(), base_id) != TRAJECTORY_PLANNERS.end())
+            {
+                trajectories.emplace_back(base_id, robot_trajectory.joint_trajectory);
+            }
+
             all_planner_metrics[planner_idx][pose_idx] = metrics;
             current_pose_metrics.push_back(metrics);
             ++planner_idx;
@@ -1920,6 +1941,20 @@ int main(int argc, char **argv)
         // Write row to CSV
         writeCSVRow(csv, pose_idx, *start_state, queries.joint_names, pose, current_pose_metrics, common_success);
         csv.flush(); // Keep the finished rows if the run is interrupted
+        for (const auto &[planner_id, trajectory] : trajectories)
+        {
+            for (size_t i = 0; i < trajectory.points.size(); ++i)
+            {
+                trajectories_csv << pose_idx << "," << planner_id << "," << i << ","
+                                 << rclcpp::Duration(trajectory.points[i].time_from_start).seconds();
+                for (const auto &name : queries.joint_names)
+                {
+                    const auto it = std::find(trajectory.joint_names.begin(), trajectory.joint_names.end(), name);
+                    trajectories_csv << "," << trajectory.points[i].positions.at(it - trajectory.joint_names.begin());
+                }
+                trajectories_csv << "\n";
+            }
+        }
 
         RCLCPP_INFO(node->get_logger(), "Completed pose %zu/%zu", pose_idx + 1, poses.size());
     }

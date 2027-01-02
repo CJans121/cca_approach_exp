@@ -736,6 +736,7 @@ Input files and how to copy them after a rerun: `data/revision/README.md`. `data
 | Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
+| Joint trajectories of CCA and RRTConnect on a representative Spot goal (Fig. 13 of the draft) | `fig_joint_trajectories.{pdf,png}`, `joint_trajectories_summary.csv` |
 | Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 
@@ -768,3 +769,13 @@ analysis outputs are unchanged. After a rerun, all CSVs can be copied from `/tmp
   2.3 rad. The same with 10 to 3000 waypoints. The projection solver gets across to the other branch with 10 or 15 waypoints, as in the draft,
   but has no complete path with 20 or more. Not tuned; what to report is open.
 - **Turning the valve** is close to the same problem: LC-IK solves it with 10 to 30 waypoints, but with 60 or more the elbow roll also exceeds its limit.
+
+### Joint trajectory figure, for the draft's Fig. 13 (2027-01-01, requested by Janak)
+
+- **Recording:** E1 now also writes the solved trajectories of CCA and RRTConnect to `/tmp/trajectories_pose_goal_<robot>.csv`, after all planners of a query, so
+  no timing changes. For the current results they were recorded in a separate Spot run with these two planners.
+- **Choice of the query:** closest to the median ratio of the joint distances (RRTConnect / CCA, 111 Spot goals solved by both), both in the E1 results and
+  in the recorded trajectories: goal 137 (counted from 0), ratio 0.992 and 0.990, median 0.989.
+- **What it shows:** the two are nearly the same. The ratio is skewed: RRTConnect is shorter on 56% of the goals, where it finds the almost
+  straight joint path, and more than 1.5 times longer on 39% (IQR 0.94 to 3.25). So the median goal does not support the draft's text
+  on Fig. 13, which shows a case with a large detour. The draft's figure was an overlay of the arm in RViz, this one plots the joints.

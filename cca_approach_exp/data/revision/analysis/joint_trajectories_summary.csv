@@ -1,0 +1,2 @@
+query,goals_solved_by_both,median_ratio,ratio,recorded_ratio,ratio_q1,ratio_q3,fraction_rrtconnect_shorter,fraction_ratio_above_1.5,cca_joint_dist,rrtconnect_joint_dist
+137,111,0.988732,0.991716,0.990454,0.939443,3.24992,0.558559,0.387387,0.831055,0.823122
