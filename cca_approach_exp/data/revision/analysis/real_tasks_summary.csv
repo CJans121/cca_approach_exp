@@ -1,0 +1,6 @@
+task,trials,solved,failure,failed_phase,time_ms_mean,time_ms_std,time_ms_median,approach_ms_median,post_grasp_ms_median,approach_max_joint_step,waypoints_approach,draft_ms_mean,draft_ms_std,draft_waypoints_approach,draft_waypoints_post_grasp
+Closing door,20,20,none,,0.63276,0.0350735,0.626416,0.297458,0.328833,0.478372,30,7.5,0.7,20,10
+Opening cabinet,20,20,none,,0.594152,0.015796,0.592875,0.293833,0.295709,0.311751,30,24.9,1.7,15,15
+Closing drawer,20,0,waypoint_check,approach,0.196948,0.00762423,0.196854,0.196854,,2.32724,30,10.7,1.1,15,15
+Opening drawer,20,20,none,,0.600092,0.0153942,0.599625,0.300021,0.293813,0.299591,30,34.5,2.3,15,15
+Turning valve,20,20,none,,0.609438,0.0109094,0.608021,0.298708,0.3055,0.340522,30,4.6,0.3,20,30

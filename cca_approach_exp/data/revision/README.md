@@ -15,6 +15,8 @@
 - **Queries:** `queries/queries_<robot>.yaml`, 150 independent ones per robot, each with its own start, one goal and one task.
 - **`planner_metrics_pose_goal_unrestricted_<robot>.csv`:** E1 without RRTstar and PRMstar on `queries/queries_<robot>_unrestricted.yaml` (150 start and goal pairs, only
   collision-free).
+- **`planner_metrics_real_tasks_spot.csv`:** the five real-robot tasks of the paper (`queries/real_tasks_spot.yaml`), 20 trials each, run on the same
+  machine after the other runs, with the commit that adds this line. Load average 1.8.
 - **`analysis/`:** all tables, figures and summaries, see below.
 - **`diagnostics/`:** separate diagnostics, not part of the analysis and not regenerated with it. See its README.
 
@@ -43,6 +45,7 @@ It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, 
 | Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
+| Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 
 Input, for each robot (`spot`, `kinova`):
@@ -54,7 +57,8 @@ Input, for each robot (`spot`, `kinova`):
 | `failure_causes_full_sequence_<robot>.csv` | `/tmp/`, same name, `experiment:=full_sequence` |
 | `planner_metrics_gamma_<robot>.csv` | `/tmp/`, same name, `experiment:=gamma` |
 | `planner_metrics_pose_goal_unrestricted_<robot>.csv` | `/tmp/`, same name, `experiment:=pose_goal query_file:=<path>/queries_<robot>_unrestricted.yaml` |
+| `planner_metrics_real_tasks_spot.csv` | `/tmp/`, same name, `experiment:=real_tasks query_file:=<path>/real_tasks_spot.yaml` (Spot only) |
 
 For a rerun: copy the CSVs of this table from `/tmp` to this directory, in any order and also after all runs, and run the command. Every run has its
 own file names; the node recognizes the unrestricted queries by their criteria, which are all 0. `RRTstar` and `PRMstar` were taken out of `OMPL_PLANNER_IDS` for the unrestricted run; the analysis takes the planners it
-finds. The CSVs of all four runs must be replaced together, and the conditions at the top of this file updated.
+finds. The CSVs of all runs must be replaced together, and the conditions at the top of this file updated.

@@ -128,6 +128,10 @@ struct TaskQuery {
   Affordance affordance;
   int ik_solutions = 0;            /**< Distinct valid IK solutions at the grasp that the filter tried. */
   std::vector<int> nof_successful; /**< Per solver, from how many of them the post-grasp motion succeeds. */
+  // Only in files of real-robot tasks
+  std::string name;
+  double theta_grasp = 0.0; /**< Where along the affordance the approach ends, from the grasp pose: meters or radians. */
+  std::string free_ee_rotations = "NONE"; /**< CCA's virtual screw order of the post-grasp motion, NONE for a rigid grasp. */
 };
 
 /**

@@ -736,6 +736,7 @@ Input files and how to copy them after a rerun: `data/revision/README.md`. `data
 | Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
+| Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 
 ### Step 9 approved, cross-check against `experiment-rerun` (2027-01-01, requested by Janak)
@@ -751,3 +752,19 @@ Input files and how to copy them after a rerun: `data/revision/README.md`. `data
 The node writes the results of a query file whose criteria are all 0 to `/tmp/planner_metrics_pose_goal_unrestricted_<robot>.csv`, so this run no longer
 overwrites E1. The recorded CSVs were renamed the same way and moved from `data/revision/unrestricted/` to `data/revision/`; their contents and all
 analysis outputs are unchanged. After a rerun, all CSVs can be copied from `/tmp` in any order.
+
+### Real-robot tasks re-timed (2027-01-01, requested by Janak)
+
+- **Definitions:** `cca_approach_demo/src/exp_planning_times.cpp` has the start, screw, affordative pose, theta_grasp and displacement of all five tasks. They
+  agree with the logged real-robot results (`cca_approach_demo/data/*/arm_res_*.txt`), which also give the end-effector rotations left free
+  after the grasp: all for closing the door and the drawer, YZ for the valve, none for opening the cabinet and the drawer. Kept as they were.
+- **Experiment `real_tasks`:** same functions, timing, warm-up and validation as `Unified` in E2; 30 + 30 waypoints, LC-IK, gamma 1, 20 trials each.
+  E2's results for `Unified` are unchanged (smoke test on both robots).
+- **Result (mean and standard deviation, ms; draft):** closing door 0.633 +- 0.035 (7.5 +- 0.7), opening cabinet 0.594 +- 0.016 (24.9 +- 1.7), opening drawer
+  0.600 +- 0.015 (34.5 +- 2.3), turning valve 0.609 +- 0.011 (4.6 +- 0.3). The draft's times are from another setup, with fewer
+  waypoints (30 in total, valve 50) and through `cca_ros`, so the ratio is not the solver's speedup alone.
+- **Closing drawer fails** in all trials: no valid approach (waypoint check, after 0.197 ms). The approach passes the wrist singularity (wrist pitch
+  0). LC-IK follows the continuous branch, which turns the elbow roll by about 180 deg to 3.1 rad, beyond its limit of 2.79 rad, with a step of
+  2.3 rad. The same with 10 to 3000 waypoints. The projection solver gets across to the other branch with 10 or 15 waypoints, as in the draft,
+  but has no complete path with 20 or more. Not tuned; what to report is open.
+- **Turning the valve** is close to the same problem: LC-IK solves it with 10 to 30 waypoints, but with 60 or more the elbow roll also exceeds its limit.
