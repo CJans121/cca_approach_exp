@@ -1,0 +1,73 @@
+--- a/cca_approach_exp/src/cca_approach_exp_node.cpp
++++ b/cca_approach_exp/src/cca_approach_exp_node.cpp
+@@ -9,7 +9,10 @@
+ #include <cmath>
+ #include <control_msgs/action/follow_joint_trajectory.hpp>
+ #include <condition_variable>
++#include <cstdlib>
+ #include <fstream>
++#include <iterator>
++#include <sstream>
+ #include <future>
+ #include <iomanip>
+ #include <map>
+@@ -104,6 +107,9 @@
+ {
+     if (experiment == "pose_goal")
+     {
++        // Diagnostic: planner IDs from the environment, e.g. "CCA_ROT CCA_ROT_n10" (_n: trajectory density)
++        std::istringstream diag_ids(std::getenv("CCA_DIAG_IDS"));
++        return {std::istream_iterator<std::string>(diag_ids), {}};
+         std::vector<std::string> ids = {"CCA_ROT"};
+         ids.insert(ids.end(), OMPL_PLANNER_IDS.begin(), OMPL_PLANNER_IDS.end());
+         ids.push_back(CARTESIAN_PATH_PLANNER_ID);
+@@ -850,7 +856,8 @@
+     cca_req.planning_group = PLANNING_GROUP;
+ 
+     // Parse the planner ID to determine the CCA variant and approach gamma
+-    auto [base_id, approach_gamma] = parseCcaPlannerId(planner_id);
++    const size_t density_pos = planner_id.rfind("_n");
++    auto [base_id, approach_gamma] = parseCcaPlannerId(planner_id.substr(0, density_pos));
+ 
+     // Select the IK solver
+     if (base_id.ends_with(CCA_PROJECTION_SUFFIX))
+@@ -907,7 +914,8 @@
+     }
+ 
+     // Set parameters common to all CCA variants
+-    cca_req.task_description.trajectory_density = CCA_TRAJECTORY_DENSITY;
++    cca_req.task_description.trajectory_density =
++        density_pos == std::string::npos ? CCA_TRAJECTORY_DENSITY : std::stoi(planner_id.substr(density_pos + 2));
+     cca_req.task_description.approach_gamma = approach_gamma;
+ 
+     return cca_req;
+@@ -1619,6 +1627,29 @@
+ 
+                 // Call CCA planner
+                 planWithCca(planning_scene, cca_robot_config, *start_state, cca_req, metrics, robot_trajectory);
++                if (const char *diag_paths = std::getenv("CCA_DIAG_PATHS"))
++                {
++                    // Raw path with the singular values of the tool Jacobian (m and rad) and the joint motion that
++                    // belongs to the smallest one
++                    std::ofstream out(diag_paths, std::ios::app);
++                    out << std::setprecision(12);
++                    moveit::core::RobotState state(*start_state);
++                    const auto &jt = robot_trajectory.joint_trajectory;
++                    for (size_t w = 0; w < jt.points.size(); ++w)
++                    {
++                        state.setVariablePositions(jt.joint_names, jt.points[w].positions);
++                        state.update();
++                        const Eigen::MatrixXd J = state.getJacobian(state.getJointModelGroup(PLANNING_GROUP));
++                        const Eigen::JacobiSVD<Eigen::MatrixXd> svd(J, Eigen::ComputeFullU | Eigen::ComputeFullV);
++                        out << planner_id << "," << pose_idx << "," << w;
++                        for (const double q : jt.points[w].positions)
++                            out << "," << q;
++                        out << "," << svd.singularValues()[5];
++                        for (Eigen::Index j = 0; j < J.cols(); ++j)
++                            out << "," << svd.matrixV()(j, 5);
++                        out << "\n";
++                    }
++                }
+ 
+                 // Plan again through cca_ros to visualize the trajectory
+                 if (VISUALIZE && metrics.success_info.success)

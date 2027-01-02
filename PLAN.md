@@ -633,3 +633,14 @@ A separate implementation of the statistics agrees on all 2752 values checked.
 - New output `analysis/planning_time_breakdown.csv`: median total time, time of the waypoint check and time without it, for CCA, Unified and
   Pilz LIN, on the queries every method solved. In E2 both phases together, so Pilz's rows include the check of CCA's post-grasp motion.
   The main tables stay on the total time.
+
+### Diagnostics: CCA's large steps, density and approach variants (2027-01-01, requested by Janak)
+
+Main results and the default approach unchanged. Data, patch and details in `cca_approach_exp/data/revision/diagnostics/`.
+
+- Of the nine Spot goals with a CCA step above 0.8 rad, eight pass near the wrist singularity without changing branch. One (50) passes the
+  shoulder singularity and switches branch. Of the 4 paths that the 1 rad rule rejects, 3 (18, 21, 29) are continuous motions sampled too
+  coarsely: with 300 waypoints no step exceeds 1 rad and they succeed (114/150). The fourth is goal 50, which then exceeds a joint limit.
+- Density 10, 20, 30: success 110, 111, 111 (Spot) and 144, 147, 147 (Kinova); without the rule 115 and 147 at every density. Time grows
+  in proportion to the density; joint distance barely changes.
+- The four approach variants of the original experiments have the same outcome on every goal with LC-IK.
