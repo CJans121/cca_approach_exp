@@ -1,0 +1,13 @@
+experiment,robot,method,queries,successes,success_rate,ci_lo,ci_hi,solved_by_first_alone,fraction_solved_by_first_alone,time_ms_median,time_ms_mean,joint_dist_median,common_queries,time_ms_median_common,time_ms_mean_common,joint_dist_median_common
+pose_goal,spot,CCA-Approach,150,111,0.74,0.664436,0.803579,,,0.291209,0.293597,1.32357,111,0.291209,0.293597,1.32357
+pose_goal,spot,RRTConnect,150,150,1,0.97503,1,,,30.8659,32.3896,2.37412,111,30.8234,32.3808,2.29337
+pose_goal,spot,CCA + RRTConnect fallback,150,150,1,0.97503,1,111,0.74,0.298416,8.70112,1.57935,111,0.291209,0.293597,1.32357
+pose_goal,kinova,CCA-Approach,150,147,0.98,0.942853,0.993175,,,0.289334,0.290154,1.58982,127,0.288875,0.28942,1.46727
+pose_goal,kinova,RRTConnect,150,150,1,0.97503,1,,,37.9677,35.7016,4.53223,127,37.9821,35.7177,4.52159
+pose_goal,kinova,CCA + RRTConnect fallback,150,150,1,0.97503,1,147,0.98,0.289583,1.05497,1.60755,127,0.288875,0.28942,1.46727
+full_sequence,spot,Unified,150,88,0.586667,0.506659,0.662347,,,0.576001,0.57671,3.58046,53,0.575125,0.573562,3.33446
+full_sequence,spot,MoveIt (RRTConnect) + CCA (LC-IK),150,111,0.74,0.664436,0.803579,,,34.2927,34.2481,4.5217,53,34.1049,35.1767,3.8359
+full_sequence,spot,Unified + MoveIt (RRTConnect) + CCA (LC-IK) fallback,150,128,0.853333,0.787915,0.901106,88,0.586667,0.593416,11.4821,3.88113,53,0.575125,0.573562,3.33446
+full_sequence,kinova,Unified,150,123,0.82,0.750777,0.873242,,,0.585333,0.589446,3.73493,64,0.586271,0.591044,3.49392
+full_sequence,kinova,MoveIt (RRTConnect) + CCA (LC-IK),150,122,0.813333,0.743443,0.867576,,,35.5104,34.9723,6.54752,64,36.1357,35.3686,6.43423
+full_sequence,kinova,Unified + MoveIt (RRTConnect) + CCA (LC-IK) fallback,150,137,0.913333,0.857372,0.948653,123,0.82,0.586083,4.1483,3.85372,64,0.586271,0.591044,3.49392

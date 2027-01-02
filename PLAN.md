@@ -681,3 +681,15 @@ Main results and the default approach unchanged. Data, patch and details in `cca
 - `table_free_grasp.tex` also has the success of MoveIt (RRTConnect) + CCA on the same tasks, which has the fixed grasp: 67 with either solver on
   Spot; 78 with projection and 79 with LC-IK on Kinova.
 - `path_rule_summary.csv` has no other thresholds for `Unified_free`, since the rule now decides which candidate is chosen.
+
+### Hybrid with RRTConnect as the fallback (2027-01-01, requested by Janak, analysis only)
+
+- New `table_hybrid.tex` and `hybrid_summary.csv`, and a row in the tables of E1, E2 and ablation 2. Not in the figures or the ratios. The other
+  numbers are unchanged. A separate implementation agrees.
+- **E1:** 100% on both robots. CCA alone solves 74.0% (Spot) and 98.0% (Kinova). Median time 0.298 and 0.290 ms, mean 8.70 and 1.05 ms.
+- **E2:** 128 of 150 (85.3%) on Spot, 137 (91.3%) on Kinova. Unified alone solves 58.7% and 82.0%. Median time 0.593 and 0.586 ms, mean 11.5
+  and 4.15 ms.
+- On the common set the hybrid never needs the fallback, so its time and distances there are those of CCA (Unified).
+- **Time of failed CCA goals in E1** was not recorded (42 goals). It is estimated as the recorded time of their own waypoint check plus
+  the median of the rest over the solved goals. On solved goals this is off by at most 0.09 ms. In E2 the time is recorded.
+- The fallback also starts after a joint jump (4 goals in E1, 3 tasks in E2, all Spot), but that rule is not timed for the fixed grasp.

@@ -17,6 +17,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  waypoint_summary.csv    raw waypoints per path, their spacing, and the time of the waypoint check of CCA and Pilz
                  planning_time_breakdown.csv   median planning time of CCA and Pilz LIN with and without that check, on the
                                          queries every method solved
+                 table_hybrid.tex, hybrid_summary.csv   CCA (Unified) with RRTConnect as the fallback, computed from the
+                                         results of the two, next to both. Also a row in the tables above.
   gamma          runs approach_gamma/plot_approach_gamma_sensitivity.py
 
 Statistics: success over all queries with 95% Wilson intervals. Times and distances are medians [IQR] over the queries that
@@ -45,6 +47,9 @@ NAMES = {'RRTstar': 'RRT*', 'PRMstar': 'PRM*', 'CartesianPath': 'Cartesian path'
 CCA = 'CCA-Approach'
 UNIFIED, PROJECTION, LC_IK = 'Unified', 'MoveIt+CCA_PROJ', 'MoveIt+CCA_LC'
 FREE_GRASP = 'Unified_free'
+FALLBACK = 'RRTConnect'
+CCA_HYBRID = f'CCA + {FALLBACK} fallback'
+UNIFIED_HYBRID = f'Unified + MoveIt ({FALLBACK}) + CCA (LC-IK) fallback'
 FREE_GRASPS = [0] + [sign * t for t in range(45, 360, 45) for sign in (1, -1)]  # As in cca_approach_exp_node.cpp
 
 
@@ -175,11 +180,70 @@ def plot_methods(panels, proposed, n_by_robot, path):
     print(f'Wrote {path}.png')
 
 
+# ---------------------------------------- Hybrid ----------------------------------------
+def failed_cca_times(g):
+    """Time of CCA's failed pose goals, which the node does not record: the recorded time of their own waypoint check plus the
+    median time of everything else over the solved goals. That part hardly varies, since every path has the same waypoints."""
+    failed = g[~g['success']]
+    assert failed['raw_points'].notna().all(), 'Only for complete paths'
+    return failed['check_ms'] + (g['time_ms'] - g['check_ms'])[g['success']].median()
+
+
+def make_hybrid(first, first_failed_ms, fallback):
+    """Takes the result of the first method if it succeeded, otherwise the one of the fallback, with the time of both.
+    first_failed_ms: time of the first method's failed queries, by the index of first."""
+    first, fallback = first.assign(failed_ms=first_failed_ms).set_index('query'), fallback.set_index('query')
+    assert first.index.is_unique and set(first.index) == set(fallback.index)
+    hybrid = fallback.loc[first.index].copy()
+    hybrid['time_ms'] += first['failed_ms']
+    hybrid[first['success']] = first.loc[first['success'], hybrid.columns]
+    return hybrid.assign(success=hybrid['success'].astype(bool)).reset_index()
+
+
+def hybrid_rows(robot, experiment, first_name, hybrid_name, groups, common):
+    """Rows of table_hybrid and hybrid_summary. groups: name -> results, of the first method, the fallback and the hybrid"""
+    first = groups[first_name].set_index('query')['success']
+    rows, summary = [], []
+    for label, g in groups.items():
+        own, c = g[g['success']], g[g['query'].isin(common)]
+        k, n = len(own), len(g)
+        alone = int(first.sum()) if label == hybrid_name else None
+        rows.append([label, success(g), '--' if alone is None else f'{100 * alone / n:.1f}', num(own['time_ms'].median()),
+                     num(own['time_ms'].mean()), median_iqr(own['joint_dist']), median_iqr(c['joint_dist'])])
+        lo, hi = wilson(k, n)
+        summary.append({'experiment': experiment, 'robot': robot, 'method': label, 'queries': n, 'successes': k,
+                        'success_rate': k / n, 'ci_lo': lo, 'ci_hi': hi,
+                        'solved_by_first_alone': alone, 'fraction_solved_by_first_alone': None if alone is None else alone / n,
+                        'time_ms_median': own['time_ms'].median(), 'time_ms_mean': own['time_ms'].mean(),
+                        'joint_dist_median': own['joint_dist'].median(), 'common_queries': len(common),
+                        'time_ms_median_common': c['time_ms'].median(), 'time_ms_mean_common': c['time_ms'].mean(),
+                        'joint_dist_median_common': c['joint_dist'].median()})
+    return rows, summary
+
+
+def write_hybrid(results, out):
+    """results: list of (title, rows, summary), one per experiment and robot"""
+    write_table(os.path.join(out, 'table_hybrid.tex'),
+                f'CCA-Approach and Unified with {FALLBACK} as the fallback, computed from the separate results of the two: if the '
+                'first method fails, the result of the fallback counts, with the time of both. Success rates have 95\\% Wilson '
+                'intervals. The next column is the share of all queries that the first method solved without the fallback. Times '
+                'and the first joint distance are over the queries that each method solved, the last column over those that '
+                'every planner of the experiment solved, where the hybrid never needs the fallback.', 'tab:hybrid',
+                ['Method', 'Success (\\%)', 'Without fallback (\\%)', 'Median time (ms)', 'Mean time (ms)',
+                 'Joint dist., solved (rad)', 'Joint dist., common (rad)'], [(title, rows) for title, rows, _ in results])
+    pd.DataFrame([row for _, _, summary in results for row in summary]).to_csv(
+        os.path.join(out, 'hybrid_summary.csv'), index=False, float_format='%.6g')
+
+
+HYBRID_NOTE = ('The row with the fallback takes the result of {} if {} fails, with the time of both; on the queries that every method '
+               'solved it never needs it, see Table~\\ref{{tab:hybrid}} for its time over all queries.')
+
+
 # ---------------------------------------- Pose goals ----------------------------------------
 def analyze_pose_goals(df, out):
     df['planner'] = df['planner'].map(base_name).replace('CCA_ROT', CCA)
     check_complete(df, 'planner')
-    sections, panels, sizes, summary = [], {}, {}, []
+    sections, panels, sizes, summary, hybrids = [], {}, {}, [], []
     for robot, d in df.groupby('robot', sort=False):
         common = solved_by_all(d, 'planner')
         groups = {p: d[d['planner'] == p] for p in [CCA] + SAMPLING + CARTESIAN if p in set(d['planner'])}
@@ -188,6 +252,11 @@ def analyze_pose_goals(df, out):
             c = g[g['query'].isin(common)]
             rows.append([name(planner), success(g)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
             summary.append(summary_row(g, common, robot=robot, planner=planner))
+        hybrid = make_hybrid(groups[CCA], failed_cca_times(groups[CCA]), groups[FALLBACK])
+        c = hybrid[hybrid['query'].isin(common)]
+        rows.insert(1, [CCA_HYBRID, success(hybrid)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
+        hybrids.append((f'Pose goals, {ROBOTS[robot]}', *hybrid_rows(
+            robot, 'pose_goal', CCA, CCA_HYBRID, {CCA: groups[CCA], FALLBACK: groups[FALLBACK], CCA_HYBRID: hybrid}, common)))
         rows += [row + ['--'] for row in normalized_rows(CCA, medians_of(groups, common), 1)]
         n = d['query'].nunique()
         sections.append((f'{ROBOTS[robot]}: {n} goals, {len(common)} solved by all', rows))
@@ -196,10 +265,12 @@ def analyze_pose_goals(df, out):
     write_table(os.path.join(out, 'table_pose_goal.tex'),
                 'Pose-goal planning. Success rate over all goals with its 95\\% Wilson interval; all other columns are '
                 'medians [IQR] over the goals that every planner solved. The last rows of each robot divide the median of '
-                f'{CCA} by the best median among the sampling-based and among the Cartesian planners.',
+                f'{CCA} by the best median among the sampling-based and among the Cartesian planners. '
+                + HYBRID_NOTE.format(FALLBACK, CCA),
                 'tab:pose_goal', ['Planner', 'Success (\\%)'] + HEADERS + ['Waypoints'], sections)
     pd.DataFrame(summary).to_csv(os.path.join(out, 'pose_goal_summary.csv'), index=False, float_format='%.6g')
     plot_methods(panels, CCA, sizes, os.path.join(out, 'fig_pose_goal'))
+    return hybrids
 
 
 # ---------------------------------------- Full sequence ----------------------------------------
@@ -207,7 +278,7 @@ def analyze_full_sequence(df, out):
     df['approach_planner'] = df['approach_planner'].map(base_name)
     df['key'] = df['method'] + ' ' + df['approach_planner']
     check_complete(df[df['phase'] == 'full'], 'key')
-    main, solver, unified, text, panels, sizes, summary = [], [], [], [], {}, {}, []
+    main, solver, unified, text, panels, sizes, summary, hybrids = [], [], [], [], {}, {}, [], []
     for robot, d in df.groupby('robot', sort=False):
         planners = [p for p in SAMPLING + CARTESIAN if p in set(d['approach_planner'])]
 
@@ -237,8 +308,17 @@ def analyze_full_sequence(df, out):
         groups = {method: {UNIFIED: uni, **{p: get(method, p, 'full') for p in planners}} for method in (PROJECTION, LC_IK)}
         medians = {method: medians_of(g, common) for method, g in groups.items()}
 
+        # Hybrid
+        fallback = get(LC_IK, FALLBACK, 'full')
+        hybrid = make_hybrid(uni, uni['elapsed_ms'], fallback)
+        hybrid_solved = set(hybrid.loc[hybrid['success'], 'query'])
+        hybrid_cells = [median_iqr(hybrid.loc[hybrid['query'].isin(common), m]) for m in COMPARED]
+        hybrids.append((f'Full sequences, {ROBOTS[robot]}', *hybrid_rows(
+            robot, 'full_sequence', UNIFIED, UNIFIED_HYBRID,
+            {UNIFIED: uni, f'MoveIt ({FALLBACK}) + CCA (LC-IK)': fallback, UNIFIED_HYBRID: hybrid}, common)))
+
         # Main comparison
-        rows = [result_row(UNIFIED, UNIFIED, 'CCA')]
+        rows = [result_row(UNIFIED, UNIFIED, 'CCA'), [UNIFIED_HYBRID, success(hybrid), '--', '--'] + hybrid_cells]
         rows += [result_row(f'MoveIt ({name(p)}) + CCA', PROJECTION, p) for p in planners]
         main.append((title, rows + normalized_rows(UNIFIED, medians[PROJECTION], 3)))
         sizes[robot] = (n, len(common))
@@ -266,7 +346,9 @@ def analyze_full_sequence(df, out):
         solver.append((f'{ROBOTS[robot]}: {n} tasks', rows))
 
         # Ablation 2: unified planning, with LC-IK on both sides
-        rows = [[UNIFIED, success(uni), '--'] + result_row('', UNIFIED, 'CCA')[4:]]
+        rows = [[UNIFIED, success(uni), '--'] + result_row('', UNIFIED, 'CCA')[4:],
+                [UNIFIED_HYBRID, success(hybrid), f'{len(uni_solved - hybrid_solved)} / {len(hybrid_solved - uni_solved)}']
+                + hybrid_cells]
         for p in planners:
             row = result_row(f'MoveIt ({name(p)}) + CCA (LC-IK)', LC_IK, p)
             rows.append(row[:2] + ['{} / {}'.format(*only_solved(LC_IK, p))] + row[4:])
@@ -291,7 +373,7 @@ def analyze_full_sequence(df, out):
                 'original projection solver [2]. Success rates have 95\\% Wilson intervals; the post-grasp rate is over the '
                 f'tasks with a valid approach. Other columns: {common_note}. {time_note} The last rows of each robot divide '
                 'the median of Unified by the best median among the sampling-based and among the Cartesian approach '
-                'planners.', 'tab:full_sequence',
+                'planners. ' + HYBRID_NOTE.format(f'MoveIt ({FALLBACK}) + CCA (LC-IK)', UNIFIED), 'tab:full_sequence',
                 ['Method', 'Success (\\%)', 'Approach (\\%)', 'Post-grasp (\\%)'] + HEADERS, main)
     write_table(os.path.join(out, 'table_ablation_solver.tex'),
                 'Ablation of the IK solver: CCA post-grasp planning with projection (P) and with LC-IK (L), both starting from '
@@ -303,13 +385,15 @@ def analyze_full_sequence(df, out):
     write_table(os.path.join(out, 'table_ablation_unified.tex'),
                 'Ablation of unified planning: a MoveIt approach followed by CCA with LC-IK against Unified, which uses LC-IK '
                 'for both phases. Success rates have 95\\% Wilson intervals; the next column counts the tasks that only Unified '
-                f'and that only the other method solved. Other columns: {common_note}.', 'tab:ablation_unified',
+                f'and that only the other method solved. Other columns: {common_note}. '
+                + HYBRID_NOTE.format(f'MoveIt ({FALLBACK}) + CCA (LC-IK)', UNIFIED), 'tab:ablation_unified',
                 ['Method', 'Success (\\%)', 'Only Unified / only other'] + HEADERS, unified)
     with open(os.path.join(out, 'full_sequence_text.tex'), 'w') as f:
         f.write('% Generated by analyze_results.py: the numbers for the text, to be edited into the paper.\n\n'
                 + '\n\n'.join(text) + '\n')
     pd.DataFrame(summary).to_csv(os.path.join(out, 'full_sequence_summary.csv'), index=False, float_format='%.6g')
     plot_methods(panels, UNIFIED, sizes, os.path.join(out, 'fig_full_sequence'))
+    return hybrids
 
 
 def span(values, f=num):
@@ -499,15 +583,18 @@ def main():
     if experiments:
         analyze_paths(experiments, out)
         analyze_time_breakdown(pose_goals, full_sequence, out)
+    hybrids = []
     if pose_goals is not None:
-        analyze_pose_goals(pose_goals, out)
+        hybrids += analyze_pose_goals(pose_goals, out)
     if full_sequence is not None:
         free = full_sequence['method'] == FREE_GRASP
         if free.any():
             tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
             analyze_free_grasp(full_sequence.merge(tasks, on=['robot', 'query']), out)
-        analyze_full_sequence(full_sequence[~free].copy(), out)
+        hybrids += analyze_full_sequence(full_sequence[~free].copy(), out)
         analyze_failure_causes(data_dir, out)
+    if hybrids:
+        write_hybrid(hybrids, out)
     if gamma is not None:
         subprocess.run([sys.executable, os.path.join(here, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
                         out], check=True)
