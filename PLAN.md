@@ -668,3 +668,16 @@ Main results and the default approach unchanged. Data, patch and details in `cca
   axis without advancing along it, and theta and theta - 360 are the same pose. The post-grasp motion keeps the real pitch. Replaces the note
   above that they end one lead apart. Rotation tasks and the fixed grasp are unaffected.
 - The targets used for the pose errors follow the same definition. The results are rerun together with the next change.
+
+### Free grasp: joint jump rule before a candidate is chosen (2027-01-01, decided by Janak)
+
+- Each thread applies the 1 rad rule to its raw waypoints, after the waypoint check and inside the timed region. Only a candidate that passes both
+  can be chosen. An approach with a jump gets no post-grasp plan. The shared validation of the chosen candidate stays untimed.
+- **Only `Unified_free` was rerun**, twice, together with the zero-pitch approach, and replaced by the first run. **Both runs solve the same tasks:**
+  73 of 100 on Spot and 91 on Kinova. The failure causes are identical too. Which candidate is chosen still varies (34 and 44 tasks differ).
+- Against the previous run only Spot task 44 is lost: it was solved at 270 deg with the pitch included, and has no complete path at the
+  object's actual height.
+- Median time 2.12 (Spot) and 2.11 ms (Kinova). A negative theta_grasp was chosen in 30 of 73 and 37 of 91 tasks.
+- `table_free_grasp.tex` also has the success of MoveIt (RRTConnect) + CCA on the same tasks, which has the fixed grasp: 67 with either solver on
+  Spot; 78 with projection and 79 with LC-IK on Kinova.
+- `path_rule_summary.csv` has no other thresholds for `Unified_free`, since the rule now decides which candidate is chosen.

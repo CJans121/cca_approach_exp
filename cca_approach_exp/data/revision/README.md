@@ -9,7 +9,7 @@
   Same conditions, load average 1.5 to 1.9. CCA and `computeCartesianPath` ran before it, as in the full runs, but were not kept;
   they were 1 to 6% faster than in the full runs. `unrestricted/` was not rerun: its Pilz times do not include the check.
 - **`Unified_free`** in E2 was rerun on the same day with 15 candidates instead of 8 (the commit that adds this line), without the MoveIt
-  planners. Same conditions, load average 1.6 (Spot) and 2.6 (Kinova). The fixed grasp ran before it, as in the full runs, but was not kept.
+  planners. Same conditions, load average 3.0 (Spot) and 2.3 (Kinova). First of two runs. The fixed grasp ran before it, as in the full runs, but was not kept.
 - **`failure_causes_full_sequence_<robot>.csv`:** from that run. Why each failed task of Unified failed, one row per candidate grasp. `chosen` is
   1 for the fixed grasp and for the free grasp that was first. Joint values beyond a limit are in rad.
 - **Queries:** `queries/queries_<robot>.yaml`, 150 independent ones per robot, each with its own start, one goal and one task.

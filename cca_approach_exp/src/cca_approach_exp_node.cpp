@@ -1119,6 +1119,25 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
     return result;
 }
 
+// Function to apply the joint jump rule to the raw waypoints of a CCA path that passed the waypoint check. CCA's trajectory
+// has its raw waypoints, so this is the same as the rule in the validation.
+void applyJointJumpRule(PhaseResult &result)
+{
+    const auto &points = result.trajectory.joint_trajectory.points;
+    for (size_t i = 1; result.metrics.success_info.success && i < points.size(); ++i)
+    {
+        for (size_t j = 0; j < points[i].positions.size(); ++j)
+        {
+            if (std::abs(points[i].positions[j] - points[i - 1].positions[j]) > MAX_JOINT_STEP)
+            {
+                result.metrics.success_info.success = false;
+                result.metrics.failure = "joint_jump";
+                break;
+            }
+        }
+    }
+}
+
 // Struct to hold the result of planning with several candidate grasps
 struct FreeGraspResult
 {
@@ -1135,8 +1154,8 @@ struct FreeGraspResult
 };
 
 // Function to plan approach and post-grasp for the candidate grasps FREE_GRASPS in parallel, one thread each. Takes the first
-// candidate that has a complete path for both phases that passes CCA's waypoint check. Only that one is validated, outside of
-// the planning time. The library cannot cancel a plan through the interface used here, so the other threads finish, also
+// candidate that has a complete path for both phases that passes CCA's waypoint check and the joint jump rule. Only that one
+// gets the shared validation, outside of the planning time. The library cannot cancel a plan through the interface used here, so the other threads finish, also
 // outside of the planning time, but before this function returns.
 FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_config,
                                   const planning_scene::PlanningSceneConstPtr &planning_scene,
@@ -1163,10 +1182,12 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
                 const double theta_grasp = FREE_GRASPS[i] * M_PI / 180.0;
                 planCcaApproach(robot_config, planning_scene, planner_id, getGraspRotation(affordance, theta_grasp),
                                 T_base_grasp, theta_grasp, approach);
+                applyJointJumpRule(approach);
                 if (approach.metrics.success_info.success)
                 {
                     planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance,
                                      getGraspState(planning_scene, approach), post_grasp);
+                    applyJointJumpRule(post_grasp);
                 }
                 const std::lock_guard<std::mutex> lock(mutex);
                 ++nof_returned;
@@ -1340,7 +1361,7 @@ void writeFreeGraspFailureCauses(std::ofstream &csv, const planning_scene::Plann
         }
         else
         {
-            // Apply the validation as for a chosen one. It would otherwise be unknown if the candidate fails the joint jump rule.
+            // Apply the validation as for a chosen one
             const moveit::core::RobotState grasp_state = getGraspState(planning_scene, approach);
             const auto to_grasp = getGraspRotation(affordance, FREE_GRASPS[i] * M_PI / 180.0);
             const bool post_grasp_planned = post_grasp.metrics.success_info.success;

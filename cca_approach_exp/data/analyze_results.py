@@ -355,7 +355,8 @@ def full_sequence_text(robot, n, nof_common, planners, groups, medians, speedups
 
 # ---------------------------------------- Free grasp ----------------------------------------
 def analyze_free_grasp(df, out):
-    """Unified with a fixed and with a free grasp. df has both methods, on all tasks that the free grasp was run on."""
+    """Unified with a fixed and with a free grasp. df has all methods, on all tasks that the free grasp was run on. For context,
+    also the success of MoveIt (RRTConnect) + CCA, which has the fixed grasp."""
     full = df[df['phase'] == 'full']
     sections, summary = [], []
     for robot, d in full.groupby('robot', sort=False):
@@ -368,7 +369,7 @@ def analyze_free_grasp(df, out):
                 assert set(g.index) == set(groups[other].index)
                 own = g.loc[g['success'], 'time_ms']
                 lo, hi = wilson(len(solved[m]), len(g))
-                rows.append([f'{label}, {grasp} grasp', success(g), str(len(solved[m] - solved[other])),
+                rows.append([f'{label}, Unified, {grasp} grasp', success(g), str(len(solved[m] - solved[other])),
                              median_iqr(g.loc[both, 'time_ms']), median_iqr(own), num(own.max()), num(g['elapsed_ms'].max())]
                             + [median_iqr(g.loc[both, 'joint_dist'])])
                 row = {'robot': robot, 'tasks': label, 'grasp': grasp, 'queries': len(g), 'successes': len(solved[m]),
@@ -384,11 +385,20 @@ def analyze_free_grasp(df, out):
                                **{f'chosen_{t}': int((g['theta_grasp_deg'] == t).sum()) for t in FREE_GRASPS})
                     assert g['theta_grasp_deg'].dropna().isin(FREE_GRASPS).all()
                 summary.append(row)
+            for m, solver in ((PROJECTION, 'projection'), (LC_IK, 'LC-IK')):
+                g = d[(d['method'] == m) & (d['approach_planner'].map(base_name) == 'RRTConnect') & d['affordance'].isin(types)]
+                assert set(g['query']) == set(groups[UNIFIED].index) and g['query'].is_unique
+                k = int(g['success'].sum())
+                lo, hi = wilson(k, len(g))
+                rows.append([f'{label}, MoveIt (RRTConnect) + CCA ({solver})', success(g)] + ['--'] * 6)
+                summary.append({'robot': robot, 'tasks': label, 'grasp': f'fixed, MoveIt (RRTConnect) + CCA ({solver})',
+                                'queries': len(g), 'successes': k, 'success_rate': k / len(g), 'ci_lo': lo, 'ci_hi': hi})
         sections.append((f'{ROBOTS[robot]}', rows))
     write_table(os.path.join(out, 'table_free_grasp.tex'),
                 'Unified planning with a fixed grasp and with a free grasp, i.e. the first of 15 candidates planned in '
-                'parallel for which approach and post-grasp succeed: every 45$^\\circ$ about the affordance axis, reached in both '
-                'directions. Rotation and screw tasks only. Success '
+                'parallel for which approach and post-grasp pass the waypoint check and the joint jump rule: every 45$^\\circ$ about '
+                'the affordance axis, reached in both directions. For context, also the success of a MoveIt approach followed by '
+                'CCA with either solver, for the fixed grasp. Rotation and screw tasks only. Success '
                 'rates have 95\\% Wilson intervals. Times are medians [IQR] over the tasks that both solved and over those that '
                 'the method solved, and the worst case over its solved tasks and over all tasks, including failures.',
                 'tab:free_grasp', ['Tasks', 'Success (\\%)', 'Only this', 'Time, both (ms)', 'Time, solved (ms)',
@@ -440,7 +450,8 @@ def analyze_paths(experiments, out):
                    'largest_accepted_step': g.loc[g['success'], 'max_joint_step'].max()}
             if phase != 'post_grasp':  # Its number of attempts depends on the threshold
                 assert (successes_at(g, MAX_JOINT_STEP) == g['success']).all(), keys
-                for threshold in (0.5, MAX_JOINT_STEP, 2.0):
+                # With a free grasp the rule decides which candidate is chosen, so the results do not tell for other thresholds
+                for threshold in (MAX_JOINT_STEP,) if method == FREE_GRASP else (0.5, MAX_JOINT_STEP, 2.0):
                     k = int(successes_at(g, threshold).sum())
                     lo, hi = wilson(k, len(g))
                     row.update({f'success_rate_{threshold:g}': k / len(g), f'ci_lo_{threshold:g}': lo, f'ci_hi_{threshold:g}': hi})
@@ -494,8 +505,7 @@ def main():
         free = full_sequence['method'] == FREE_GRASP
         if free.any():
             tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
-            both = full_sequence[full_sequence['method'].isin([UNIFIED, FREE_GRASP])].merge(tasks, on=['robot', 'query'])
-            analyze_free_grasp(both, out)
+            analyze_free_grasp(full_sequence.merge(tasks, on=['robot', 'query']), out)
         analyze_full_sequence(full_sequence[~free].copy(), out)
         analyze_failure_causes(data_dir, out)
     if gamma is not None:
