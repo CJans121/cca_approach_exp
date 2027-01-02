@@ -52,7 +52,7 @@ decisions are in `CLAUDE.md`.
 - [x] 7. Gamma study for both projection and LC-IK; update the old plot script for the new results.
 - [x] 8. Analysis: tables and figures (medians [IQR], success with 95% Wilson intervals). The analysis script on
       `experiment-rerun` is a reference; check how the old summaries were computed first.
-- [ ] 9. Full runs, both robots, as if they were the final data: E1, E2, gamma, then the unrestricted run. Run the
+- [x] 9. Full runs, both robots, as if they were the final data: E1, E2, gamma, then the unrestricted run. Run the
       robots one after another with nothing else heavy running, and record the machine (CPU, OS, compiler flags)
       with the results.
 
@@ -737,3 +737,11 @@ Input files and how to copy them after a rerun: `data/revision/README.md`. `data
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
+
+### Step 9 approved, cross-check against `experiment-rerun` (2027-01-01, requested by Janak)
+
+- Results approved by Janak.
+- The first 10 Spot E1 pairs through this node and `experiment-rerun`'s `cca_exp_node`, with the same settings: no difference above 1e-6 in final joints
+  (at most 5.0e-8 rad), joint distance (4e-10 rad), EE position (2e-11 m) and EE rotation distance (0), which is the CSVs' rounding. Same seven solved
+  and same three rejected for joint limits. Only two config values changed there; the temporary worktree is removed and nothing was committed
+  to that branch. Details: `data/revision/diagnostics/README.md`.

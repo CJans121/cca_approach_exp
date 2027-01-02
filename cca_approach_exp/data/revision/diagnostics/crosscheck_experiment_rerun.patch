@@ -1,0 +1,15 @@
+diff --git a/cca_approach_exp/config/exp_common.yaml b/cca_approach_exp/config/exp_common.yaml
+index d52b31b..5c02f5b 100644
+--- a/cca_approach_exp/config/exp_common.yaml
++++ b/cca_approach_exp/config/exp_common.yaml
+@@ -46,8 +46,8 @@
+ 
+       # CCA
+       approach_gamma: 1.0           # m/rad; E3 sweeps gamma_sweep instead
+-      gamma_sweep: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0]
+-      approach_trajectory_density: 10
++      gamma_sweep: [1.0]
++      approach_trajectory_density: 30
+       post_grasp_trajectory_density: 10
+       post_grasp_vir_screw_order: NONE  # rigid grasp: the EE moves with the affordance
+       cca_accuracy: 0.1
