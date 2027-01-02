@@ -1,0 +1,13 @@
+experiment,robot,method,planner,phase,paths,raw_points,raw_median_ee_step,check_ms,check_ms_max
+pose_goal,spot,CCA_ROT,CCA_ROT,approach,149,30,0.0100193,0.148791,0.467209
+pose_goal,spot,RRT,RRT,approach,150,286.5,0.00232705,,0
+pose_goal,spot,RRTConnect,RRTConnect,approach,150,297,0.00225832,,0
+pose_goal,spot,PRM,PRM,approach,150,264.5,0.00238125,,0
+pose_goal,spot,CartesianPath,CartesianPath,approach,131,30,0.00981437,,0
+pose_goal,spot,LIN,LIN,approach,75,368,0.00075,,0
+pose_goal,kinova,CCA_ROT,CCA_ROT,approach,150,30,0.0107623,0.140292,0.189625
+pose_goal,kinova,RRTkConfigDefault,RRTkConfigDefault,approach,150,230,0.0042314,,0
+pose_goal,kinova,RRTConnectkConfigDefault,RRTConnectkConfigDefault,approach,150,239,0.00527366,,0
+pose_goal,kinova,PRMkConfigDefault,PRMkConfigDefault,approach,150,221.5,0.00420256,,0
+pose_goal,kinova,CartesianPath,CartesianPath,approach,146,32,0.00979066,,0
+pose_goal,kinova,LIN,LIN,approach,115,57,0.00556538,,0

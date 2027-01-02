@@ -29,7 +29,8 @@ import pandas as pd
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(script_dir))
-from experiment_data import FAILURES, ROBOTS, ROBOT_COLORS, load_pose_goals, quartiles, solved_by_all, wilson  # noqa: E402
+from experiment_data import (FAILURES, ROBOTS, ROBOT_COLORS, load_pose_goals, quartiles, save_figure,  # noqa: E402
+                             solved_by_all, wilson)
 
 # -----------------------------------------------------------------------
 # Plot styling constants (matched to task_data_plotter.py)
@@ -134,7 +135,7 @@ def finish(ax, ylabel, title, name):
     for lbl in ax.get_xticklabels() + ax.get_yticklabels():
         lbl.set_fontweight(TICK_LABEL_FONTWEIGHT)
     for ext in ('png', 'pdf'):
-        ax.figure.savefig(os.path.join(output_dir, f'{name}.{ext}'), dpi=300, bbox_inches='tight')
+        save_figure(ax.figure, os.path.join(output_dir, f'{name}.{ext}'))
     print(f'Plot saved to {os.path.join(output_dir, name)}.png')
 
 

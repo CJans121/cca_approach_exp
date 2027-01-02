@@ -15,5 +15,46 @@
 - **Queries:** `queries/queries_<robot>.yaml`, 150 independent ones per robot, each with its own start, one goal and one task.
 - **`unrestricted/`:** E1 without RRTstar and PRMstar on `queries/queries_<robot>_unrestricted.yaml` (150 start and goal pairs, only
   collision-free).
-- **`analysis/`:** output of `python analyze_results.py`.
-- **`diagnostics/`:** an earlier diagnostic on the previous queries (commit `fbbf8d1`), not comparable query by query.
+- **`analysis/`:** all tables, figures and summaries, see below.
+- **`diagnostics/`:** separate diagnostics, not part of the analysis and not regenerated with it. See its README.
+
+## Regenerating the analysis
+
+One command, from the root of the repository, makes everything in `analysis/` from the CSVs in this directory:
+
+```bash
+python cca_approach_exp/data/analyze_results.py
+```
+
+It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, numpy 2.5.5, pandas 3.1.2, matplotlib 3.11.2). Other directories:
+`analyze_results.py <data directory> <output directory>`. Nothing in `analysis/` comes from another script, except that this one starts
+`approach_gamma/plot_approach_gamma_sensitivity.py` itself. The same CSVs give identical files with the same package versions.
+
+| Analysis | Output files in `analysis/` |
+|---|---|
+| E1, pose goals (with CCA + RRTConnect fallback) | `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv` |
+| E2, full sequences (with the Unified fallback) | `table_full_sequence.tex`, `fig_full_sequence.{pdf,png}`, `full_sequence_summary.csv`, `full_sequence_text.tex` |
+| E2, ablations: post-grasp solver, unified against decoupled | `table_ablation_solver.tex`, `table_ablation_unified.tex` |
+| E2, free grasp | `table_free_grasp.tex`, `free_grasp_summary.csv` |
+| E2, why Unified fails | `failure_causes_summary.csv` |
+| E1 and E2, hybrid with the fallback, and the full system | `table_hybrid.tex`, `hybrid_summary.csv` |
+| E2, arrival analysis and its breakdowns by affordance type and joint | `table_arrival.tex`, `table_arrival_breakdown.tex`, `table_arrival_joints.tex`, `fig_arrival.{pdf,png}`, `arrival_summary.csv`, `arrival_breakdown.csv` |
+| Gamma study | `approach_gamma_success_rates.{pdf,png}`, `approach_gamma_planning_times.{pdf,png}`, `approach_gamma_summary.csv` |
+| Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
+| Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
+| Waypoints and step sizes | `waypoint_summary.csv` |
+| Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
+
+Input, for each robot (`spot`, `kinova`):
+
+| File here | Written by the node to |
+|---|---|
+| `planner_metrics_pose_goal_<robot>.csv` | `/tmp/`, same name, `experiment:=pose_goal` |
+| `planner_metrics_full_sequence_<robot>.csv` | `/tmp/`, same name, `experiment:=full_sequence` |
+| `failure_causes_full_sequence_<robot>.csv` | `/tmp/`, same name, `experiment:=full_sequence` |
+| `planner_metrics_gamma_<robot>.csv` | `/tmp/`, same name, `experiment:=gamma` |
+| `unrestricted/planner_metrics_pose_goal_<robot>.csv` | `/tmp/planner_metrics_pose_goal_<robot>.csv`, `experiment:=pose_goal query_file:=<path>/queries_<robot>_unrestricted.yaml` |
+
+For a rerun: copy each CSV here after its launch and run the command. The unrestricted run writes to the same file in `/tmp` as E1, so copy
+E1 first. `RRTstar` and `PRMstar` were taken out of `OMPL_PLANNER_IDS` for the unrestricted run; the analysis takes the planners it
+finds. The CSVs of all four runs must be replaced together, and the conditions at the top of this file updated.

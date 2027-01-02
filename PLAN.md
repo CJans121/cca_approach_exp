@@ -714,3 +714,26 @@ Main results and the default approach unchanged. Data, patch and details in `cca
 - New row in `table_hybrid.tex` and `hybrid_summary.csv` for E2, all 150 tasks: Unified with the free grasp on rotations and screws and with the
   fixed grasp on translations, then MoveIt (RRTConnect) + CCA (LC-IK) if that fails, with the time of both. A separate implementation agrees.
 - **Spot:** 135 of 150 (90.0%), 71.3% without the fallback, median 2.09 and mean 9.79 ms. **Kinova:** 145 (96.7%), 90.7%, 1.95 and 4.76 ms.
+
+### One command for the whole analysis (2027-01-01, requested by Janak)
+
+`python cca_approach_exp/data/analyze_results.py`, from the root of the repository, makes every file in `data/revision/analysis/` from the raw CSVs
+in `data/revision/`. New in it: the unrestricted run, which had only been evaluated by hand. It is E1 without the hybrid, since its failed CCA
+times can only be computed for complete paths and one Spot goal has none. Two runs into empty directories gave identical files (PDFs no longer
+contain the date), and everything but the PDFs equals what was committed before. The script stops if a robot's failure causes are missing.
+Input files and how to copy them after a rerun: `data/revision/README.md`. `data/revision/diagnostics/` is separate.
+
+| Analysis | Output files in `analysis/` |
+|---|---|
+| E1, pose goals (with CCA + RRTConnect fallback) | `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv` |
+| E2, full sequences (with the Unified fallback) | `table_full_sequence.tex`, `fig_full_sequence.{pdf,png}`, `full_sequence_summary.csv`, `full_sequence_text.tex` |
+| E2, ablations: post-grasp solver, unified against decoupled | `table_ablation_solver.tex`, `table_ablation_unified.tex` |
+| E2, free grasp | `table_free_grasp.tex`, `free_grasp_summary.csv` |
+| E2, why Unified fails | `failure_causes_summary.csv` |
+| E1 and E2, hybrid with the fallback, and the full system | `table_hybrid.tex`, `hybrid_summary.csv` |
+| E2, arrival analysis and its breakdowns by affordance type and joint | `table_arrival.tex`, `table_arrival_breakdown.tex`, `table_arrival_joints.tex`, `fig_arrival.{pdf,png}`, `arrival_summary.csv`, `arrival_breakdown.csv` |
+| Gamma study | `approach_gamma_success_rates.{pdf,png}`, `approach_gamma_planning_times.{pdf,png}`, `approach_gamma_summary.csv` |
+| Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
+| Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
+| Waypoints and step sizes | `waypoint_summary.csv` |
+| Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |

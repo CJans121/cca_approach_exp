@@ -1,0 +1,7 @@
+experiment,robot,method,planner,phase,queries,paths,steps_above_threshold,rejected_by_rule,largest_accepted_step,success_rate_0.5,ci_lo_0.5,ci_hi_0.5,success_rate_1,ci_lo_1,ci_hi_1,success_rate_2,ci_lo_2,ci_hi_2
+pose_goal,spot,CCA_ROT,CCA_ROT,approach,150,149,7,0,0.996164,0.5,0.42099,0.57901,0.52,0.440552,0.598449,0.52,0.440552,0.598449
+pose_goal,spot,CartesianPath,CartesianPath,approach,150,131,53,53,0.428942,0.52,0.440552,0.598449,0.52,0.440552,0.598449,0.526667,0.447101,0.604901
+pose_goal,spot,LIN,LIN,approach,150,75,0,0,0.0486269,0.5,0.42099,0.57901,0.5,0.42099,0.57901,0.5,0.42099,0.57901
+pose_goal,kinova,CCA_ROT,CCA_ROT,approach,150,150,0,0,0.695501,0.793333,0.721606,0.850411,0.82,0.750777,0.873242,0.82,0.750777,0.873242
+pose_goal,kinova,CartesianPath,CartesianPath,approach,150,146,18,18,0.885682,0.813333,0.743443,0.867576,0.846667,0.78042,0.8956,0.853333,0.787915,0.901106
+pose_goal,kinova,LIN,LIN,approach,150,115,0,0,0.122149,0.76,0.685709,0.821307,0.76,0.685709,0.821307,0.76,0.685709,0.821307

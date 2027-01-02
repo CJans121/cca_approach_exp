@@ -107,3 +107,8 @@ def jump_rule_applies(planner, phase=None):
 def successes_at(df, threshold):
     """Successes if the joint jump rule had this threshold, from the recorded steps. df: one planner (and phase)."""
     return df['valid_without_jump_rule'] & (df['max_joint_step'] <= threshold)
+
+
+def save_figure(fig, path):
+    """Without the date in PDFs, so that the same data gives the same file"""
+    fig.savefig(path, dpi=300, bbox_inches='tight', metadata={'CreationDate': None} if path.endswith('.pdf') else None)

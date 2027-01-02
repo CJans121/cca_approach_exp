@@ -1,0 +1,5 @@
+experiment,robot,method,queries,time_ms,check_ms,time_without_check_ms
+pose_goal,spot,CCA_ROT,75,0.291375,0.171833,0.119791
+pose_goal,spot,LIN,75,5.34288,0,5.34288
+pose_goal,kinova,CCA_ROT,100,0.302416,0.144313,0.158916
+pose_goal,kinova,LIN,100,1.31752,0,1.31752

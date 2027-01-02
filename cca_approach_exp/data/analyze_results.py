@@ -1,4 +1,4 @@
-"""Makes the paper's tables and figures from the cca_approach_exp CSVs.
+"""Makes all tables, figures and summaries in the output directory from the result CSVs of cca_approach_exp, in one run.
 
 Usage: python analyze_results.py [data dir] [output dir]
 Defaults: revision/ next to this script, and analysis/ in the data directory.
@@ -24,7 +24,12 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  table_hybrid.tex, hybrid_summary.csv   CCA (Unified) with RRTConnect as the fallback, computed from the
                                          results of the two, next to both. Also a row in the tables above. For full
                                          sequences also the full system, whose Unified has the free grasp where there is one.
-  gamma          runs approach_gamma/plot_approach_gamma_sensitivity.py
+  gamma          approach_gamma_planning_times, approach_gamma_success_rates, approach_gamma_summary.csv, from
+                 approach_gamma/plot_approach_gamma_sensitivity.py
+  unrestricted   if the data directory has a directory unrestricted/ with pose_goal CSVs, the outputs of pose_goal and both for
+                 these in unrestricted/ of the output directory, without the hybrid
+full_sequence also needs failure_causes_full_sequence_<robot>.csv, which the node writes with it.
+The list of all outputs is in revision/README.md. The same CSVs give the same files, byte by byte, with the same package versions.
 
 Statistics: success over all queries with 95% Wilson intervals. Times and distances are medians [IQR] over the queries that
 every method in the experiment solved (all methods of full_sequence, ablations included, so that its tables agree).
@@ -41,7 +46,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from experiment_data import (FAILURES, MAX_JOINT_STEP, METRICS, ROBOTS, jump_rule_applies, load_full_sequence,  # noqa: E402
-                             load_pose_goals, quartiles, solved_by_all, successes_at, wilson)
+                             load_pose_goals, quartiles, save_figure, solved_by_all, successes_at, wilson)
 
 COMPARED = ['time_ms', 'joint_dist', 'ee_pos_dist', 'ee_rot_dist']
 HEADERS = ['Time (ms)', 'Joint dist. (rad)', 'EE pos. dist. (m)', 'EE rot. dist. (rad)']
@@ -52,6 +57,7 @@ NAMES = {'RRTstar': 'RRT*', 'PRMstar': 'PRM*', 'CartesianPath': 'Cartesian path'
 CCA = 'CCA-Approach'
 UNIFIED, PROJECTION, LC_IK = 'Unified', 'MoveIt+CCA_PROJ', 'MoveIt+CCA_LC'
 FREE_GRASP = 'Unified_free'
+HERE = os.path.dirname(os.path.abspath(__file__))
 FALLBACK = 'RRTConnect'
 CCA_HYBRID = f'CCA + {FALLBACK} fallback'
 UNIFIED_HYBRID = f'Unified + MoveIt ({FALLBACK}) + CCA (LC-IK) fallback'
@@ -181,7 +187,7 @@ def plot_methods(panels, proposed, n_by_robot, path):
     axes[-1][1].set_xlabel('Planning time (ms), median and IQR')
     fig.tight_layout()
     for ext in ('pdf', 'png'):
-        fig.savefig(f'{path}.{ext}', dpi=300, bbox_inches='tight')
+        save_figure(fig, f'{path}.{ext}')
     plt.close(fig)
     print(f'Wrote {path}.png')
 
@@ -250,7 +256,8 @@ HYBRID_NOTE = ('The row with the fallback takes the result of {} if {} fails, wi
 
 
 # ---------------------------------------- Pose goals ----------------------------------------
-def analyze_pose_goals(df, out):
+def analyze_pose_goals(df, out, unrestricted=False):
+    """unrestricted: the run without start and goal criteria. It gets no hybrid, whose times need complete paths of CCA."""
     df['planner'] = df['planner'].map(base_name).replace('CCA_ROT', CCA)
     check_complete(df, 'planner')
     sections, panels, sizes, summary, hybrids = [], {}, {}, [], []
@@ -262,23 +269,24 @@ def analyze_pose_goals(df, out):
             c = g[g['query'].isin(common)]
             rows.append([name(planner), success(g)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
             summary.append(summary_row(g, common, robot=robot, planner=planner))
-        hybrid = make_hybrid(groups[CCA], failed_cca_times(groups[CCA]), groups[FALLBACK])
-        c = hybrid[hybrid['query'].isin(common)]
-        rows.insert(1, [CCA_HYBRID, success(hybrid)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
-        hybrids.append((f'Pose goals, {ROBOTS[robot]}', *hybrid_rows(
-            robot, 'pose_goal', {CCA: groups[CCA], FALLBACK: groups[FALLBACK], CCA_HYBRID: hybrid}, {CCA_HYBRID: groups[CCA]},
-            common)))
+        if not unrestricted:
+            hybrid = make_hybrid(groups[CCA], failed_cca_times(groups[CCA]), groups[FALLBACK])
+            c = hybrid[hybrid['query'].isin(common)]
+            rows.insert(1, [CCA_HYBRID, success(hybrid)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
+            hybrids.append((f'Pose goals, {ROBOTS[robot]}', *hybrid_rows(
+                robot, 'pose_goal', {CCA: groups[CCA], FALLBACK: groups[FALLBACK], CCA_HYBRID: hybrid},
+                {CCA_HYBRID: groups[CCA]}, common)))
         rows += [row + ['--'] for row in normalized_rows(CCA, medians_of(groups, common), 1)]
         n = d['query'].nunique()
         sections.append((f'{ROBOTS[robot]}: {n} goals, {len(common)} solved by all', rows))
         sizes[robot] = (n, len(common))
         panels[robot] = [(name(p), g, g[g['query'].isin(common)]) for p, g in groups.items()]
     write_table(os.path.join(out, 'table_pose_goal.tex'),
-                'Pose-goal planning. Success rate over all goals with its 95\\% Wilson interval; all other columns are '
+                'Pose-goal planning' + (', starts and goals without the criteria' if unrestricted else '') + '. Success rate over all goals with its 95\\% Wilson interval; all other columns are '
                 'medians [IQR] over the goals that every planner solved. The last rows of each robot divide the median of '
                 f'{CCA} by the best median among the sampling-based and among the Cartesian planners. '
-                + HYBRID_NOTE.format(FALLBACK, CCA),
-                'tab:pose_goal', ['Planner', 'Success (\\%)'] + HEADERS + ['Waypoints'], sections)
+                + ('' if unrestricted else HYBRID_NOTE.format(FALLBACK, CCA)),
+                'tab:pose_goal' + ('_unrestricted' if unrestricted else ''), ['Planner', 'Success (\\%)'] + HEADERS + ['Waypoints'], sections)
     pd.DataFrame(summary).to_csv(os.path.join(out, 'pose_goal_summary.csv'), index=False, float_format='%.6g')
     plot_methods(panels, CCA, sizes, os.path.join(out, 'fig_pose_goal'))
     return hybrids
@@ -691,7 +699,7 @@ def plot_arrival(panels, path):
              fontsize=7)
     fig.tight_layout(rect=(0, 0.02, 1, 0.955))
     for ext in ('pdf', 'png'):
-        fig.savefig(f'{path}.{ext}', dpi=300, bbox_inches='tight')
+        save_figure(fig, f'{path}.{ext}')
     plt.close(fig)
     print(f'Wrote {path}.png')
 
@@ -751,10 +759,8 @@ def analyze_time_breakdown(pose_goals, full_sequence, out):
     print(f'Wrote {path}')
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'revision')
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
+def analyze(data_dir, out, unrestricted=False):
+    """Makes all outputs for the CSVs directly in data_dir"""
     os.makedirs(out, exist_ok=True)
     pose_goals, full_sequence = load_pose_goals(data_dir, 'pose_goal'), load_full_sequence(data_dir)
     gamma = load_pose_goals(data_dir, 'gamma')
@@ -767,24 +773,38 @@ def main():
         analyze_time_breakdown(pose_goals, full_sequence, out)
     hybrids = []
     if pose_goals is not None:
-        hybrids += analyze_pose_goals(pose_goals, out)
+        hybrids += analyze_pose_goals(pose_goals, out, unrestricted)
     if full_sequence is not None:
+        causes = load_failure_causes(data_dir)
+        missing = set(full_sequence['robot']) - set([] if causes is None else causes['robot'])
+        if missing:
+            raise FileNotFoundError(f'No failure_causes_full_sequence_<robot>.csv in {data_dir} for: {", ".join(sorted(missing))}')
         free = full_sequence['method'] == FREE_GRASP
         if free.any():
             tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
             analyze_free_grasp(full_sequence.merge(tasks, on=['robot', 'query']), out)
-        analyze_arrival(full_sequence, load_failure_causes(data_dir), out)
+        analyze_arrival(full_sequence, causes, out)
         hybrids += analyze_full_sequence(full_sequence[~free].copy(), full_sequence[free], out)
         analyze_failure_causes(data_dir, out)
     if hybrids:
         write_hybrid(hybrids, out)
     if gamma is not None:
-        subprocess.run([sys.executable, os.path.join(here, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
+        subprocess.run([sys.executable, os.path.join(HERE, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
                         out], check=True)
     for experiment, found in (('pose_goal', pose_goals is not None), ('full_sequence', full_sequence is not None),
                               ('gamma', gamma is not None)):
-        if not found:
+        if not found and not (unrestricted and experiment != 'pose_goal'):
             print(f'No {experiment} CSVs in {data_dir}')
+
+
+def main():
+    data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'revision')
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
+    analyze(data_dir, out)
+    if os.path.isdir(os.path.join(data_dir, 'unrestricted')):
+        analyze(os.path.join(data_dir, 'unrestricted'), os.path.join(out, 'unrestricted'), unrestricted=True)
+    else:
+        print(f'No unrestricted/ in {data_dir}')
 
 
 if __name__ == '__main__':
