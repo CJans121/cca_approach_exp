@@ -693,3 +693,18 @@ Main results and the default approach unchanged. Data, patch and details in `cca
 - **Time of failed CCA goals in E1** was not recorded (42 goals). It is estimated as the recorded time of their own waypoint check plus
   the median of the rest over the solved goals. On solved goals this is off by at most 0.09 ms. In E2 the time is recorded.
 - The fallback also starts after a joint jump (4 goals in E1, 3 tasks in E2, all Spot), but that rule is not timed for the fixed grasp.
+
+### Arrival analysis of E2 (2027-01-01, requested by Janak, analysis only)
+
+- New `table_arrival.tex`, `fig_arrival`, `arrival_summary.csv`: tasks that failed in the approach, that reached the grasp but failed in the
+  post-grasp motion, and that succeeded. `table_arrival_breakdown.tex` splits the second group by affordance type and cause,
+  `table_arrival_joints.tex` by joint. `arrival_breakdown.csv` has both. A separate implementation agrees on the counts.
+- Every task is feasible from at least one configuration at its grasp, so the second group counts arrivals in non-affordative configurations.
+  The task filter accepts either solver, so this is not strictly guaranteed for each solver alone; the two differ by at most 1 task here.
+- **Free grasp:** a failed task counts as arrived if the approach to any candidate succeeded (from the failure causes file). The main CSV has
+  `no_candidate` in the approach phase for all of them.
+- **The failing joint is recorded for Unified only.** For MoveIt + CCA the runs have only the reason (waypoint check or no complete path),
+  and not the arrival configuration, so the joint cannot be computed without new runs.
+- **Result:** arrived but infeasible, of all successful approaches: Spot 22.8% Unified, 21.3 to 30.7% MoveIt + CCA; Kinova 16.9% and 17.5 to 24.7%. The free
+  grasp lowers it from 28.9 to 18.9% (Spot) and from 21.2 to 9.0% (Kinova) on the rotation and screw tasks. The rates are over different
+  tasks, since the approaches of OMPL always succeed.

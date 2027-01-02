@@ -1,0 +1,146 @@
+robot,method,tasks,affordance,successful_approaches,by,cause
+spot,"Unified, fixed grasp",7,rotation,33,failure,waypoint_check
+spot,"Unified, fixed grasp",4,translation,38,failure,waypoint_check
+spot,"Unified, fixed grasp",15,screw,43,failure,waypoint_check
+spot,"Unified, fixed grasp",5,rotation,33,joint,arm0_elbow_roll
+spot,"Unified, fixed grasp",1,translation,38,joint,arm0_elbow_roll
+spot,"Unified, fixed grasp",5,screw,43,joint,arm0_elbow_roll
+spot,"Unified, fixed grasp",1,rotation,33,joint,arm0_wrist_roll
+spot,"Unified, fixed grasp",2,translation,38,joint,arm0_wrist_roll
+spot,"Unified, fixed grasp",8,screw,43,joint,arm0_wrist_roll
+spot,"Unified, fixed grasp",1,rotation,33,joint,arm0_shoulder_pitch
+spot,"Unified, fixed grasp",1,screw,43,joint,arm0_shoulder_pitch
+spot,"Unified, fixed grasp",1,screw,43,joint,arm0_wrist_pitch
+spot,"Unified, fixed grasp",1,translation,38,joint,collision arm0_elbow_roll/front_left_upper_leg
+spot,MoveIt (RRT) + CCA (projection),14,rotation,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (projection),6,translation,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (projection),24,screw,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (projection),1,screw,50,failure,no_path
+spot,MoveIt (RRT*) + CCA (projection),10,rotation,50,failure,waypoint_check
+spot,MoveIt (RRT*) + CCA (projection),7,translation,50,failure,waypoint_check
+spot,MoveIt (RRT*) + CCA (projection),15,screw,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (projection),10,rotation,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (projection),6,translation,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (projection),23,screw,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (projection),14,rotation,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (projection),6,translation,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (projection),21,screw,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (projection),1,screw,50,failure,no_path
+spot,MoveIt (PRM*) + CCA (projection),12,rotation,50,failure,waypoint_check
+spot,MoveIt (PRM*) + CCA (projection),6,translation,50,failure,waypoint_check
+spot,MoveIt (PRM*) + CCA (projection),15,screw,50,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (projection),7,rotation,34,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (projection),4,translation,40,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (projection),14,screw,43,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (projection),7,rotation,33,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (projection),4,translation,39,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (projection),14,screw,43,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (LC-IK),14,rotation,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (LC-IK),7,translation,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (LC-IK),24,screw,50,failure,waypoint_check
+spot,MoveIt (RRT) + CCA (LC-IK),1,screw,50,failure,no_path
+spot,MoveIt (RRT*) + CCA (LC-IK),10,rotation,50,failure,waypoint_check
+spot,MoveIt (RRT*) + CCA (LC-IK),7,translation,50,failure,waypoint_check
+spot,MoveIt (RRT*) + CCA (LC-IK),15,screw,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (LC-IK),10,rotation,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (LC-IK),6,translation,50,failure,waypoint_check
+spot,MoveIt (RRTConnect) + CCA (LC-IK),23,screw,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (LC-IK),14,rotation,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (LC-IK),6,translation,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (LC-IK),21,screw,50,failure,waypoint_check
+spot,MoveIt (PRM) + CCA (LC-IK),2,screw,50,failure,no_path
+spot,MoveIt (PRM*) + CCA (LC-IK),12,rotation,50,failure,waypoint_check
+spot,MoveIt (PRM*) + CCA (LC-IK),6,translation,50,failure,waypoint_check
+spot,MoveIt (PRM*) + CCA (LC-IK),15,screw,50,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (LC-IK),7,rotation,34,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (LC-IK),4,translation,40,failure,waypoint_check
+spot,MoveIt (Cartesian path) + CCA (LC-IK),15,screw,43,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (LC-IK),7,rotation,33,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (LC-IK),4,translation,39,failure,waypoint_check
+spot,MoveIt (Pilz LIN) + CCA (LC-IK),15,screw,43,failure,waypoint_check
+spot,"Unified, fixed grasp",7,rotation,33,failure,waypoint_check
+spot,"Unified, fixed grasp",15,screw,43,failure,waypoint_check
+spot,"Unified, free grasp",5,rotation,43,failure,waypoint_check
+spot,"Unified, free grasp",2,rotation,43,failure,no_path
+spot,"Unified, free grasp",7,screw,47,failure,waypoint_check
+spot,"Unified, free grasp",2,screw,47,failure,no_path+waypoint_check
+spot,"Unified, free grasp",1,screw,47,failure,no_path
+spot,"Unified, free grasp",1,rotation,43,joint,arm0_wrist_roll
+spot,"Unified, free grasp",7,screw,47,joint,arm0_wrist_roll
+spot,"Unified, free grasp",3,rotation,43,joint,arm0_elbow_roll
+spot,"Unified, free grasp",2,screw,47,joint,arm0_elbow_roll
+spot,"Unified, free grasp",2,rotation,43,joint,no path
+spot,"Unified, free grasp",3,screw,47,joint,no path
+spot,"Unified, free grasp",1,rotation,43,joint,arm0_shoulder_pitch
+kinova,"Unified, fixed grasp",11,rotation,50,failure,waypoint_check
+kinova,"Unified, fixed grasp",4,translation,49,failure,waypoint_check
+kinova,"Unified, fixed grasp",9,screw,49,failure,waypoint_check
+kinova,"Unified, fixed grasp",1,screw,49,failure,no_path
+kinova,"Unified, fixed grasp",7,rotation,50,joint,joint_6
+kinova,"Unified, fixed grasp",3,translation,49,joint,joint_6
+kinova,"Unified, fixed grasp",6,screw,49,joint,joint_6
+kinova,"Unified, fixed grasp",4,rotation,50,joint,joint_2
+kinova,"Unified, fixed grasp",1,translation,49,joint,joint_2
+kinova,"Unified, fixed grasp",2,screw,49,joint,joint_2
+kinova,"Unified, fixed grasp",1,screw,49,joint,joint_6 + collision half_arm_1_link/robotiq_85_right_finger_link
+kinova,"Unified, fixed grasp",1,screw,49,joint,no path
+kinova,MoveIt (RRT) + CCA (projection),11,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (projection),8,translation,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (projection),9,screw,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (projection),1,screw,50,failure,no_path
+kinova,MoveIt (RRT*) + CCA (projection),17,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (projection),6,translation,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (projection),12,screw,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (projection),1,screw,50,failure,no_path
+kinova,MoveIt (RRTConnect) + CCA (projection),7,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (projection),7,translation,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (projection),14,screw,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (projection),1,screw,50,failure,no_path
+kinova,MoveIt (PRM) + CCA (projection),17,rotation,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (projection),6,translation,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (projection),13,screw,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (projection),1,screw,50,failure,no_path
+kinova,MoveIt (PRM*) + CCA (projection),13,rotation,50,failure,waypoint_check
+kinova,MoveIt (PRM*) + CCA (projection),5,translation,50,failure,waypoint_check
+kinova,MoveIt (PRM*) + CCA (projection),13,screw,50,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (projection),11,rotation,40,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (projection),2,translation,41,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (projection),9,screw,45,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (projection),11,rotation,40,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (projection),1,translation,39,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (projection),9,screw,40,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (LC-IK),11,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (LC-IK),8,translation,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (LC-IK),9,screw,50,failure,waypoint_check
+kinova,MoveIt (RRT) + CCA (LC-IK),1,screw,50,failure,no_path
+kinova,MoveIt (RRT*) + CCA (LC-IK),17,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (LC-IK),6,translation,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (LC-IK),12,screw,50,failure,waypoint_check
+kinova,MoveIt (RRT*) + CCA (LC-IK),1,screw,50,failure,no_path
+kinova,MoveIt (RRTConnect) + CCA (LC-IK),7,rotation,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (LC-IK),7,translation,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (LC-IK),13,screw,50,failure,waypoint_check
+kinova,MoveIt (RRTConnect) + CCA (LC-IK),1,screw,50,failure,no_path
+kinova,MoveIt (PRM) + CCA (LC-IK),17,rotation,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (LC-IK),6,translation,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (LC-IK),13,screw,50,failure,waypoint_check
+kinova,MoveIt (PRM) + CCA (LC-IK),1,screw,50,failure,no_path
+kinova,MoveIt (PRM*) + CCA (LC-IK),13,rotation,50,failure,waypoint_check
+kinova,MoveIt (PRM*) + CCA (LC-IK),5,translation,50,failure,waypoint_check
+kinova,MoveIt (PRM*) + CCA (LC-IK),13,screw,50,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (LC-IK),11,rotation,40,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (LC-IK),2,translation,41,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (LC-IK),8,screw,45,failure,waypoint_check
+kinova,MoveIt (Cartesian path) + CCA (LC-IK),1,screw,45,failure,no_path
+kinova,MoveIt (Pilz LIN) + CCA (LC-IK),11,rotation,40,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (LC-IK),1,translation,39,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (LC-IK),8,screw,40,failure,waypoint_check
+kinova,MoveIt (Pilz LIN) + CCA (LC-IK),1,screw,40,failure,no_path
+kinova,"Unified, fixed grasp",11,rotation,50,failure,waypoint_check
+kinova,"Unified, fixed grasp",9,screw,49,failure,waypoint_check
+kinova,"Unified, fixed grasp",1,screw,49,failure,no_path
+kinova,"Unified, free grasp",6,rotation,50,failure,waypoint_check
+kinova,"Unified, free grasp",3,rotation,50,failure,no_path+waypoint_check
+kinova,"Unified, free grasp",6,rotation,50,joint,joint_6
+kinova,"Unified, free grasp",3,rotation,50,joint,joint_2
+kinova,"Unified, free grasp",3,rotation,50,joint,no path

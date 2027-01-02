@@ -12,6 +12,10 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                                              rotation and screw tasks. The free grasp is in no other table.
                  failure_causes_summary.csv  joints beyond their limits and colliding links at the waypoint where the check of
                                              Unified stopped, from failure_causes_full_sequence_<robot>.csv
+                 table_arrival.tex, fig_arrival, arrival_summary.csv   where tasks fail: in the approach, or after reaching the
+                                             grasp, from where the post-grasp motion was not possible
+                 table_arrival_breakdown.tex, arrival_breakdown.csv   the second case by affordance type and cause
+                 table_arrival_joints.tex    the same by failing joint, which is recorded for Unified only
                  full_sequence_text.tex, fig_full_sequence, full_sequence_summary.csv
   both           path_rule_summary.csv   effect of the joint jump rule, and success at other thresholds
                  waypoint_summary.csv    raw waypoints per path, their spacing, and the time of the waypoint check of CCA and Pilz
@@ -514,6 +518,169 @@ def analyze_failure_causes(data_dir, out):
         print(f'Wrote {path}')
 
 
+# ---------------------------------------- Arrival ----------------------------------------
+OUTCOMES = {'approach_failed': ('Approach failed', '#c3c8ce', 'black'),  # Label, color, color of the text on it
+            'arrived_infeasible': ('Arrived, but task infeasible from there', '#f47230', 'black'),
+            'succeeded': ('Succeeded', '#257de0', 'white')}
+TYPES = ['rotation', 'translation', 'screw']
+
+
+def load_failure_causes(data_dir):
+    parts = [pd.read_csv(path, keep_default_na=False).assign(robot=robot) for robot in ROBOTS
+             for path in [os.path.join(data_dir, f'failure_causes_full_sequence_{robot}.csv')] if os.path.exists(path)]
+    return pd.concat(parts, ignore_index=True).rename(columns={'task': 'query'}) if parts else None
+
+
+def arrival_outcomes(df, causes):
+    """One row per robot, method, approach planner and task: outcome, and the failure of the post-grasp motion if it arrived.
+    With a free grasp, a failed task counts as arrived if the approach of any candidate succeeded."""
+    keys = ['robot', 'method', 'approach_planner', 'affordance', 'query']
+    phases = df.pivot(index=keys, columns='phase', values=['success', 'failure'])
+    d = pd.DataFrame({'approach': phases['success']['approach'].astype(bool), 'succeeded': phases['success']['full'].astype(bool),
+                      'failure': phases['failure']['post_grasp']}).reset_index()
+    free = d['method'] == FREE_GRASP
+    if free.any():
+        c = causes[(causes['method'] == FREE_GRASP) & (causes['phase'] == 'post_grasp')]
+        reasons = c.groupby(['robot', 'query'])['failure'].agg(lambda f: '+'.join(sorted(set(f)))).to_dict()
+        for i in d.index[free & ~d['succeeded']]:
+            assert not d.at[i, 'approach']
+            reason = reasons.get((d.at[i, 'robot'], d.at[i, 'query']))
+            d.at[i, 'approach'], d.at[i, 'failure'] = reason is not None, reason or 'not_attempted'
+    d['outcome'] = 'approach_failed'
+    d.loc[d['approach'], 'outcome'] = 'arrived_infeasible'
+    d.loc[d['succeeded'], 'outcome'] = 'succeeded'
+    assert d.loc[d['succeeded'], 'approach'].all()
+    d['approach_planner'] = d['approach_planner'].map(base_name)
+    return d
+
+
+def arrival_groups(d):
+    """(label, results, whether these are the rotation and screw tasks only) of every method of one robot, in table order"""
+    def get(method, planner='CCA'):
+        return d[(d['method'] == method) & (d['approach_planner'] == planner)]
+
+    groups = [(UNIFIED + ', fixed grasp', get(UNIFIED), False)]
+    for method, solver in ((PROJECTION, 'projection'), (LC_IK, 'LC-IK')):
+        groups += [(f'MoveIt ({name(p)}) + CCA ({solver})', get(method, p), False) for p in SAMPLING + CARTESIAN
+                   if len(get(method, p))]
+    free, fixed = get(FREE_GRASP), get(UNIFIED)
+    if len(free):
+        groups += [(UNIFIED + ', fixed grasp', fixed[fixed['query'].isin(free['query'])], True),
+                   (UNIFIED + ', free grasp', free, True)]
+    return groups
+
+
+def analyze_arrival(df, causes, out):
+    d = arrival_outcomes(df, causes)
+    sections, type_sections, joint_sections, summary, breakdown, panels = [], [], [], [], [], {}
+    for robot, r in [(k, d[d['robot'] == k]) for k in ROBOTS if k in set(d['robot'])]:
+        rows, type_rows, joint_rows = [], [], []
+        groups = panels[robot] = arrival_groups(r)
+        for label, g, subset in groups:
+            n, counts = len(g), {o: int((g['outcome'] == o).sum()) for o in OUTCOMES}
+            arrived, infeasible = n - counts['approach_failed'], counts['arrived_infeasible']
+            assert sum(counts.values()) == n and g['query'].is_unique
+            shown = label + (' (rot., screw)' if subset else '')
+            cells = [f'{counts[o]} ({100 * counts[o] / n:.1f})' for o in OUTCOMES]
+            rows.append([shown, str(n)] + cells[:2] + [rate(infeasible, arrived)] + cells[2:])
+            lo, hi = wilson(infeasible, arrived)
+            keys = {'robot': robot, 'method': label, 'tasks': 'rotation+screw' if subset else 'all'}
+            summary.append({**keys, 'n': n, **counts, **{f'{o}_percent': 100 * k / n for o, k in counts.items()},
+                            'successful_approaches': arrived, 'infeasible_percent_of_approaches': 100 * infeasible / arrived,
+                            'ci_lo': 100 * lo, 'ci_hi': 100 * hi})
+            type_cells, failed = [], g[g['outcome'] == 'arrived_infeasible']
+            for t in TYPES:
+                a, f = g[g['approach'] & (g['affordance'] == t)], failed[failed['affordance'] == t]
+                type_cells.append('--' if len(a) == 0 else f'{len(f)} / {len(a)} ({100 * len(f) / len(a):.1f})')
+                for failure, k in f['failure'].value_counts().items():
+                    breakdown.append({**keys, 'affordance': t, 'successful_approaches': len(a), 'by': 'failure',
+                                      'cause': failure, 'tasks': k})
+            reasons = failed['failure'].str
+            type_rows.append([shown] + type_cells + [str(int(reasons.contains('waypoint_check').sum())),
+                                                     str(int(reasons.contains('no_path').sum()))])
+            if UNIFIED not in label or (subset and 'fixed' in label):
+                continue
+            # By joint. With a free grasp a task counts once for every cause among the candidates that arrived.
+            method = FREE_GRASP if 'free' in label else UNIFIED
+            c = causes[(causes['robot'] == robot) & (causes['method'] == method) & (causes['phase'] == 'post_grasp')].copy()
+            assert set(c['query']) == set(failed['query'])
+            c['cause'] = [' + '.join(filter(None, [j, l and 'collision ' + l])) or f.replace('_', ' ')
+                          for j, l, f in zip(c['joints_beyond_limits'], c['colliding_links'], c['failure'])]
+            for cause in c.groupby('cause')['query'].nunique().sort_values(ascending=False, kind='stable').index:
+                by_type = {t: c[(c['cause'] == cause) & (c['affordance'] == t)]['query'].nunique() for t in TYPES}
+                joint_rows.append([label, cause.replace('_', '\\_')] + [
+                    '--' if method == FREE_GRASP and t == 'translation' else str(k) for t, k in by_type.items()]
+                    + [str(sum(by_type.values()))])
+                breakdown += [{**keys, 'affordance': t, 'successful_approaches': int((g['approach'] & (g['affordance'] == t)).sum()),
+                               'by': 'joint', 'cause': cause, 'tasks': k} for t, k in by_type.items() if k]
+        sections.append((ROBOTS[robot], rows))
+        type_sections.append((ROBOTS[robot], type_rows))
+        joint_sections.append((ROBOTS[robot], joint_rows))
+
+    guarantee = ('Every task is feasible from at least one configuration at its grasp (checked when the tasks were sampled, with '
+                 'either solver), so a task that failed after the arrival means an arrival in a non-affordative configuration.')
+    free_note = ('With a free grasp, a failed task counts as arrived if the approach to any of the 15 candidates succeeded; '
+                 'it was run on the rotation and screw tasks only, for which the fixed grasp is repeated.')
+    write_table(os.path.join(out, 'table_arrival.tex'),
+                f'Where full-sequence tasks fail, as the number of tasks (\\% of all tasks). {guarantee} The share of '
+                f'successful approaches has its 95\\% Wilson interval. {free_note}', 'tab:arrival',
+                ['Method', 'Tasks', 'Approach failed', 'Arrived, infeasible', '\\% of successful approaches', 'Succeeded'], sections)
+    write_table(os.path.join(out, 'table_arrival_breakdown.tex'),
+                'Arrivals from which the task was infeasible, by affordance type, as their number out of the successful approaches '
+                '(\\%), and by cause: a waypoint beyond the joint limits or in collision, or no complete path. With a free grasp, '
+                'a task can have both causes, for different candidates.', 'tab:arrival_breakdown',
+                ['Method', 'Rotation', 'Translation', 'Screw', 'Waypoint check', 'No complete path'], type_sections)
+    write_table(os.path.join(out, 'table_arrival_joints.tex'),
+                'Arrivals of Unified from which the task was infeasible, by the joint beyond its limit at the first invalid '
+                'waypoint, in tasks. With a free grasp, a task counts once for every cause among the candidates that arrived, so the rows '
+                'can add up to more than the number of tasks. Not recorded for MoveIt + CCA.', 'tab:arrival_joints',
+                ['Method', 'Cause', 'Rotation', 'Translation', 'Screw', 'All'], joint_sections)
+    pd.DataFrame(summary).to_csv(os.path.join(out, 'arrival_summary.csv'), index=False, float_format='%.6g')
+    pd.DataFrame(breakdown).to_csv(os.path.join(out, 'arrival_breakdown.csv'), index=False)
+    plot_arrival(panels, os.path.join(out, 'fig_arrival'))
+
+
+def plot_arrival(panels, path):
+    """One bar per method, split by outcome, one panel per robot. The numbers on the bars are tasks."""
+    fig, axes = plt.subplots(1, len(panels), figsize=(7.16, 4.6), sharey=True, squeeze=False)
+    for ax, (robot, groups) in zip(axes[0], panels.items()):
+        positions, y, previous = [], 0.0, None
+        for label, g, subset in groups:
+            block = (subset, label.rsplit('(', 1)[-1] if 'MoveIt' in label else UNIFIED)
+            y += 1.0 if previous in (None, block) else 1.55
+            previous = block
+            positions.append(y)
+            left = 0.0
+            for outcome, (_, color, text_color) in OUTCOMES.items():
+                k = int((g['outcome'] == outcome).sum())
+                width = 100 * k / len(g)
+                ax.barh(y, width, left=left, height=0.74, color=color, edgecolor='white', linewidth=1.0)
+                if width >= 5:
+                    ax.text(left + width / 2, y, str(k), ha='center', va='center', color=text_color, fontsize=7)
+                left += width
+        labels = [label.replace('MoveIt (', '').replace(') + CCA (', ' + CCA (') + (' †' if subset else '')
+                  for label, _, subset in groups]
+        ax.set_yticks(positions, labels)
+        ax.set_ylim(positions[-1] + 0.6, positions[0] - 0.6)
+        ax.set_xlim(0, 100)
+        ax.grid(False)
+        ax.set_facecolor('white')
+        ax.tick_params(axis='y', length=0)
+        ax.spines['left'].set_visible(False)
+        ax.set_title(ROBOTS[robot], fontsize=8.5, loc='left')
+        ax.set_xlabel('Tasks (%)')
+    handles = [matplotlib.patches.Patch(color=color, label=label) for label, color, _ in OUTCOMES.values()]
+    fig.legend(handles=handles, loc='upper center', ncols=3, frameon=False, fontsize=8, bbox_to_anchor=(0.5, 1.0))
+    n_all, n_subset = len(groups[0][1]), len(groups[-1][1])
+    fig.text(0.01, 0.005, f'Numbers on the bars are tasks, {n_all} per method. † The {n_subset} rotation and screw tasks only.',
+             fontsize=7)
+    fig.tight_layout(rect=(0, 0.02, 1, 0.955))
+    for ext in ('pdf', 'png'):
+        fig.savefig(f'{path}.{ext}', dpi=300, bbox_inches='tight')
+    plt.close(fig)
+    print(f'Wrote {path}.png')
+
+
 # ---------------------------------------- Waypoints and the joint jump rule ----------------------------------------
 def analyze_paths(experiments, out):
     """experiments: name -> results with the columns robot, method, planner and phase"""
@@ -591,6 +758,7 @@ def main():
         if free.any():
             tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
             analyze_free_grasp(full_sequence.merge(tasks, on=['robot', 'query']), out)
+        analyze_arrival(full_sequence, load_failure_causes(data_dir), out)
         hybrids += analyze_full_sequence(full_sequence[~free].copy(), out)
         analyze_failure_causes(data_dir, out)
     if hybrids:
