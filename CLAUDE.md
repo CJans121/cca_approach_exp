@@ -93,9 +93,9 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   joint changes by more than 1 rad between two consecutive waypoints of the planner's raw output, before time parameterization.
   This holds for every path of `computeCartesianPath`, Pilz LIN and CCA, in all experiments and phases. OMPL paths are exempt: their waypoints are
   joined by straight lines in joint space that are executed as planned. The largest step of every path is recorded.
-- **Free grasp (E2):** `Unified_free`, rotation and screw tasks only, 8 grasps (theta_grasp = 0, 45, ..., 315 deg) in
-  parallel, one thread each, LC-IK. The time runs until the first candidate passes both phases with the waypoint check, or
-  until all 8 failed. Only the chosen one is validated. No baseline gets this variant, and the fixed-grasp results stay as they are.
+- **Free grasp (E2):** `Unified_free`, rotation and screw tasks only, 15 candidates in parallel, one thread each, LC-IK:
+  theta_grasp = 0, and theta and theta - 360 for each of 45, 90, ..., 315 deg, since the two directions give different approach paths.
+  The time runs until the first candidate passes both phases with the waypoint check, or until all 15 failed. Only the chosen one is validated. No baseline gets this variant, and the fixed-grasp results stay as they are.
 - **Metrics:** joint distance between waypoints; EE position and rotation distance summed along the
   joint-interpolated path (fine resampling, about 0.01 rad), not between waypoints only. Record the waypoint
   count too (a separate CCA benefit). Final pose error. The largest joint step is recorded for the continuity rule, not compared as a metric.

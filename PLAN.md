@@ -25,7 +25,7 @@ decisions are in `CLAUDE.md`.
   Methods: Unified (LC-IK); MoveIt approach + CCA post-grasp with projection (baseline, [2]'s iteration budget;
   the old code used 10000); MoveIt approach + LC-IK post-grasp, reusing the same MoveIt plans (ablation: isolates
   the solver from the coupled planning). Approach planners: all 5 OMPL planners, `computeCartesianPath` and Pilz LIN. Record approach, post-grasp and full results.
-  `Unified_free` also plans the rotation and screw tasks with the first of 8 grasps that works.
+  `Unified_free` also plans the rotation and screw tasks with the first of 15 candidate grasps that works.
 - **Gamma:** CCA-Approach on the E1 goals, gamma in {1e-3, 1e-2, 1e-1, 1, 10, 1e2, 1e3} m/rad, both solvers.
 - **Unrestricted run:** E1 only, 150 start and goal pairs per robot drawn without the criteria (collision-free only),
   for one sentence on how success changes without the start criteria.
@@ -644,3 +644,20 @@ Main results and the default approach unchanged. Data, patch and details in `cca
 - Density 10, 20, 30: success 110, 111, 111 (Spot) and 144, 147, 147 (Kinova); without the rule 115 and 147 at every density. Time grows
   in proportion to the density; joint distance barely changes.
 - The four approach variants of the original experiments have the same outcome on every goal with LC-IK.
+
+### Free grasp in both directions, and failure causes (2027-01-01, decided by Janak)
+
+- `Unified_free` now has 15 candidates instead of 8: theta_grasp = 0, and theta and theta - 360 for 45, 90, ..., 315 deg. Same stopping rule and
+  timing. Threads start in the order of |theta|, positive first. `theta_grasp_deg` in the CSV is the chosen one, with its sign.
+- For screws, theta and theta - 360 end one lead apart along the axis (1 to 10 mm in these tasks), so they are not exactly the same grasp.
+  The target of each candidate includes this.
+- New `failure_causes_full_sequence_<robot>.csv`: for every failed task of Unified (fixed: 1 row, free: 15 rows), the joints beyond their limits and
+  the colliding links at the waypoint where the check stopped. Looked up after the timing. `failure_causes_summary.csv` counts them.
+- **Only `Unified_free` was rerun** and replaced. The fixed grasp, which runs before it, gave exactly the main results again.
+- **Result:** 74 of 100 on Spot and 91 on Kinova (before: 57 and 80; fixed: 54 and 78). A negative theta_grasp was chosen in 30 of 75 and 37 of 91 cases.
+  Median time 2.28 and 2.14 ms. The old version with 8 candidates, rerun in the same session: 58 and 80 solved, 2.06 and 2.05 ms.
+- **The outcome depends on which thread is first:** two repeats gave 71 and 74 on Spot, 91 and 91 on Kinova. The joint jump rule is only
+  applied to the chosen candidate. In the repeat with 71, the chosen one failed this rule in 3 tasks that another candidate solves,
+  one of them solved by the fixed grasp.
+- **Causes:** mostly elbow roll and wrist roll limits on Spot, and joint_6 and joint_2 limits on Kinova. Self-collisions are rare. With the free
+  grasp, about half (Spot) and 79% (Kinova) of the candidates of failed tasks have no complete path.

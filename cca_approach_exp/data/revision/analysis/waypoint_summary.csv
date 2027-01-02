@@ -45,8 +45,8 @@ gamma,kinova,CCA_ROT_PROJ_g100.000000,CCA_ROT_PROJ_g100.000000,approach,0,,,,
 gamma,kinova,CCA_ROT_PROJ_g1000.000000,CCA_ROT_PROJ_g1000.000000,approach,0,,,,
 full_sequence,spot,Unified,CCA,approach,150,30,,0.158812,0.205625
 full_sequence,spot,Unified,CCA,post_grasp,117,30,,0.158333,0.21725
-full_sequence,spot,Unified_free,CCA,approach,60,30,,0.714542,0.99375
-full_sequence,spot,Unified_free,CCA,post_grasp,60,30,,0.260208,0.397916
+full_sequence,spot,Unified_free,CCA,approach,75,30,,0.994291,1.3335
+full_sequence,spot,Unified_free,CCA,post_grasp,75,30,,0.339292,0.530291
 full_sequence,spot,MoveIt+CCA_PROJ,RRT,approach,150,160,,,0
 full_sequence,spot,MoveIt+CCA_PROJ,RRT,post_grasp,149,30,,0.154708,0.22175
 full_sequence,spot,MoveIt+CCA_LC,RRT,approach,150,160,,,0
@@ -77,8 +77,8 @@ full_sequence,spot,MoveIt+CCA_LC,LIN,approach,115,374,,1.98533,3.03729
 full_sequence,spot,MoveIt+CCA_LC,LIN,post_grasp,115,30,,0.154208,0.206583
 full_sequence,kinova,Unified,CCA,approach,150,30,,0.137917,0.177417
 full_sequence,kinova,Unified,CCA,post_grasp,147,30,,0.138083,0.168458
-full_sequence,kinova,Unified_free,CCA,approach,80,30,,0.654792,0.896292
-full_sequence,kinova,Unified_free,CCA,post_grasp,80,30,,0.214646,0.33425
+full_sequence,kinova,Unified_free,CCA,approach,91,30,,0.84725,1.07587
+full_sequence,kinova,Unified_free,CCA,post_grasp,91,30,,0.279667,0.411
 full_sequence,kinova,MoveIt+CCA_PROJ,RRTkConfigDefault,approach,150,219.5,,,0
 full_sequence,kinova,MoveIt+CCA_PROJ,RRTkConfigDefault,post_grasp,149,30,,0.140083,0.163084
 full_sequence,kinova,MoveIt+CCA_LC,RRTkConfigDefault,approach,150,219.5,,,0

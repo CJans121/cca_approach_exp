@@ -32,6 +32,7 @@
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <thread>
+#include <utility>
 
 // ========== Parameters ==========
 // Robot-dependent parameters
@@ -185,7 +186,11 @@ const int MAX_SAMPLES_PER_TASK = 5000;
 // Waypoints of CCA's approaches. About 1 cm of end-effector motion per step for the median approach, like computeCartesianPath.
 const int CCA_TRAJECTORY_DENSITY = 30;
 const int CCA_POST_GRASP_TRAJECTORY_DENSITY = 30; // As for the valve, the longest real task (15 to 30)
-const int NUM_FREE_GRASPS = 8; // Evenly spaced theta_grasp about the affordance axis, one thread each
+// theta_grasp of the candidate free grasps, degrees, one thread each. Every 45 deg about the affordance axis, reached in both
+// directions: CCA steps theta_grasp along the approach, so theta and theta - 360 give different paths. In the order in which
+// the threads start.
+const std::vector<double> FREE_GRASPS = {0,   45,   -45, 90,   -90, 135,  -135, 180,
+                                         -180, 225, -225, 270, -270, 315, -315};
 const int CCA_LOOP_CLOSURE_IK_MAX_ITR = 200;
 const int CCA_PROJECTION_IK_MAX_ITR = 10000; // Keeping it high for Cartesian-style planning
 const double PATH_RESOLUTION = 0.01; // radians, max joint step when checking and measuring the path between waypoints
@@ -198,6 +203,7 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
 // Output files, each followed by _<experiment>_<robot>.csv
+const std::string FAILURE_CAUSES_CSV_OUTPUT_PATH = "/tmp/failure_causes"; // Full sequences with Unified only
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
     "/tmp/planner_metrics_summary"; // Considers all planners regardless of success rate
@@ -1103,12 +1109,19 @@ PhaseResult planPostGrasp(const affordance_util::RobotConfig &robot_config,
 // Struct to hold the result of planning with several candidate grasps
 struct FreeGraspResult
 {
-    PhaseResult approach, post_grasp;  // Of the chosen candidate
-    std::optional<double> theta_grasp; // Of the chosen candidate, radians. None if no candidate passed.
-    double planning_time = 0.0;        // Until the first candidate passed, or until all failed
+    PhaseResult approach, post_grasp; // Of the chosen candidate
+    std::optional<size_t> chosen;     // Index in FREE_GRASPS. None if no candidate passed.
+    double planning_time = 0.0;       // Until the first candidate passed, or until all failed
+    std::vector<std::pair<PhaseResult, PhaseResult>> candidates; // Approach and post-grasp of each, without the validation
+
+    // theta_grasp of the chosen candidate, radians. 0 if there is none.
+    double getThetaGrasp() const
+    {
+        return chosen ? FREE_GRASPS[*chosen] * M_PI / 180.0 : 0.0;
+    }
 };
 
-// Function to plan approach and post-grasp for NUM_FREE_GRASPS candidate grasps in parallel, one thread each. Takes the first
+// Function to plan approach and post-grasp for the candidate grasps FREE_GRASPS in parallel, one thread each. Takes the first
 // candidate that has a complete path for both phases that passes CCA's waypoint check. Only that one is validated, outside of
 // the planning time. The library cannot cancel a plan through the interface used here, so the other threads finish, also
 // outside of the planning time, but before this function returns.
@@ -1118,13 +1131,13 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
                                   const motion_planning_exp_utils::Affordance &affordance,
                                   const Eigen::Isometry3d &T_base_grasp)
 {
-    std::vector<std::pair<PhaseResult, PhaseResult>> candidates(NUM_FREE_GRASPS);
-    const auto get_theta = [](size_t i) { return 2.0 * M_PI * static_cast<double>(i) / NUM_FREE_GRASPS; };
     std::mutex mutex;
     std::condition_variable candidate_returned;
     size_t nof_returned = 0;
-    std::optional<size_t> chosen;
     FreeGraspResult result;
+    std::optional<size_t> &chosen = result.chosen;
+    auto &candidates = result.candidates;
+    candidates.resize(FREE_GRASPS.size());
 
     const auto start_time = std::chrono::steady_clock::now();
     {
@@ -1134,7 +1147,8 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
         {
             threads.emplace_back([&, i]() {
                 auto &[approach, post_grasp] = candidates[i];
-                planCcaApproach(robot_config, planning_scene, planner_id, affordance, T_base_grasp, get_theta(i), approach);
+                planCcaApproach(robot_config, planning_scene, planner_id, affordance, T_base_grasp,
+                                FREE_GRASPS[i] * M_PI / 180.0, approach);
                 if (approach.metrics.success_info.success)
                 {
                     planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance,
@@ -1160,11 +1174,10 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
         result.approach.failure = "no_candidate";
         return result;
     }
-    result.theta_grasp = get_theta(*chosen);
     std::tie(result.approach, result.post_grasp) = candidates[*chosen];
     const moveit::core::RobotState grasp_state = getGraspState(planning_scene, result.approach);
     motion_planning_exp_utils::Affordance to_grasp = affordance;
-    to_grasp.displacement = *result.theta_grasp;
+    to_grasp.displacement = result.getThetaGrasp();
     finishPhase(planning_scene, planning_scene->getCurrentState(), moveAlongAffordance(to_grasp, T_base_grasp),
                 result.approach);
     finishPostGrasp(planning_scene, affordance, grasp_state, result.approach, result.post_grasp);
@@ -1237,17 +1250,103 @@ void writeFullSequenceRow(std::ofstream &csv, size_t task_idx, const std::string
     csv << "," << m.elapsed_time << ",";
     if (free_grasp)
     {
-        if (free_grasp->theta_grasp)
+        if (free_grasp->chosen)
         {
-            csv << *free_grasp->theta_grasp * 180.0 / M_PI;
+            csv << FREE_GRASPS[*free_grasp->chosen];
         }
-        csv << "," << NUM_FREE_GRASPS << "," << std::thread::hardware_concurrency();
+        csv << "," << FREE_GRASPS.size() << "," << std::thread::hardware_concurrency();
     }
     else
     {
         csv << ",,";
     }
     csv << "\n";
+}
+
+// Function to write why one candidate of a failed Unified task failed, as a CSV row. For the waypoint check, looks up the
+// waypoint at which the check stopped, the joints beyond their limits there, by how much, and the colliding link pairs. Not
+// timed. The phases must not have been attempted after one that failed.
+void writeFailureCauseRow(std::ofstream &csv, const planning_scene::PlanningSceneConstPtr &planning_scene,
+                          size_t task_idx, const std::string &affordance_type, const std::string &method,
+                          double theta_grasp_deg, bool chosen, const PhaseResult &approach,
+                          const PhaseResult &post_grasp)
+{
+    const bool approach_failed = approach.failure != "none";
+    const PhaseResult &failed = approach_failed ? approach : post_grasp;
+    csv << task_idx << "," << affordance_type << "," << method << "," << theta_grasp_deg << "," << chosen << ","
+        << (failed.failure == "none" ? "" : approach_failed ? "approach" : "post_grasp") << "," << failed.failure << ",";
+
+    std::string waypoint, joints, excess, link_pairs;
+    if (failed.failure == "waypoint_check")
+    {
+        const auto add = [](std::string &list, const std::string &item) { list += (list.empty() ? "" : ";") + item; };
+        const auto &trajectory = failed.trajectory.joint_trajectory;
+        moveit::core::RobotState state = planning_scene->getCurrentState();
+        for (size_t i = 0; i < trajectory.points.size(); ++i)
+        {
+            state.setVariablePositions(trajectory.joint_names, trajectory.points[i].positions);
+            if (isWaypointValid(planning_scene, state))
+            {
+                continue;
+            }
+            waypoint = std::to_string(i);
+            for (const auto *joint : state.getJointModelGroup(PLANNING_GROUP)->getActiveJointModels())
+            {
+                if (!state.satisfiesBounds(joint))
+                {
+                    const auto &bounds = joint->getVariableBounds()[0];
+                    const double position = state.getVariablePosition(joint->getName());
+                    add(joints, joint->getName());
+                    add(excess, std::to_string(position > bounds.max_position_ ? position - bounds.max_position_
+                                                                               : position - bounds.min_position_));
+                }
+            }
+            collision_detection::CollisionResult::ContactMap contacts;
+            planning_scene->getCollidingPairs(contacts, std::as_const(state), PLANNING_GROUP);
+            for (const auto &contact : contacts)
+            {
+                add(link_pairs, contact.first.first + "/" + contact.first.second);
+            }
+            break;
+        }
+    }
+    csv << waypoint << "," << joints << "," << excess << "," << link_pairs << "\n";
+}
+
+// Function to write the failure causes of a task that Unified_free did not solve, one row per candidate
+void writeFreeGraspFailureCauses(std::ofstream &csv, const planning_scene::PlanningSceneConstPtr &planning_scene,
+                                 size_t task_idx, const motion_planning_exp_utils::Affordance &affordance,
+                                 const std::string &method, const Eigen::Isometry3d &T_base_grasp,
+                                 const FreeGraspResult &result)
+{
+    for (size_t i = 0; i < result.candidates.size(); ++i)
+    {
+        auto [approach, post_grasp] = result.candidates[i];
+        if (!approach.metrics.success_info.success)
+        {
+            approach.failure = approach.metrics.failure;
+        }
+        else
+        {
+            // Apply the validation as for a chosen one. It would otherwise be unknown if the candidate fails the joint jump rule.
+            const moveit::core::RobotState grasp_state = getGraspState(planning_scene, approach);
+            motion_planning_exp_utils::Affordance to_grasp = affordance;
+            to_grasp.displacement = FREE_GRASPS[i] * M_PI / 180.0;
+            const bool post_grasp_planned = post_grasp.metrics.success_info.success;
+            finishPhase(planning_scene, planning_scene->getCurrentState(), moveAlongAffordance(to_grasp, T_base_grasp),
+                        approach);
+            if (post_grasp_planned)
+            {
+                finishPostGrasp(planning_scene, affordance, grasp_state, approach, post_grasp);
+            }
+            else
+            {
+                post_grasp.failure = post_grasp.metrics.failure;
+            }
+        }
+        writeFailureCauseRow(csv, planning_scene, task_idx, affordance.type, method, FREE_GRASPS[i], result.chosen == i,
+                             approach, post_grasp);
+    }
 }
 
 // Function to run the full-sequence experiment: approach, grasp (theta_grasp = 0) and post-grasp motion of every task, each
@@ -1263,6 +1362,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
                      const std::vector<moveit::core::RobotStatePtr> &start_states,
                      const std::vector<motion_planning_exp_utils::TaskQuery> &tasks,
                      const std::vector<std::string> &approach_planner_ids, const std::string &csv_path,
+                     const std::string &failure_causes_csv_path,
                      const rclcpp::Publisher<moveit_msgs::msg::DisplayTrajectory>::SharedPtr &display_publisher,
                      const rclcpp::Logger &logger)
 {
@@ -1275,6 +1375,9 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
            "joint_length,cartesian_length_pos,cartesian_length_or,final_position_error,"
            "final_orientation_error,valid_without_jump_rule,max_joint_step,raw_point_count,"
            "waypoint_check_time,elapsed_time,theta_grasp_deg,num_threads,num_cores\n";
+    std::ofstream causes_csv(failure_causes_csv_path);
+    causes_csv << "task,affordance,method,theta_grasp_deg,chosen,phase,failure,first_invalid_waypoint,joints_beyond_limits,"
+                  "limit_excess,colliding_links\n";
 
     for (size_t task_idx = 0; task_idx < tasks.size(); ++task_idx)
     {
@@ -1320,6 +1423,11 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         plan_unified(); // Warm-up, not recorded. The first method would otherwise start with cold caches.
         const auto [unified_approach, unified_post_grasp] = plan_unified();
         finish_method("Unified", "CCA", unified_approach, unified_post_grasp, T_base_goal);
+        if (!unified_post_grasp.metrics.success_info.success)
+        {
+            writeFailureCauseRow(causes_csv, planning_scene, task_idx, affordance.type, "Unified", 0.0, true,
+                                 unified_approach, unified_post_grasp);
+        }
 
         // Unified with a free grasp. Translations have no grasps to choose from.
         if (affordance.type != "translation")
@@ -1327,9 +1435,14 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
             const FreeGraspResult free_grasp =
                 planWithFreeGrasp(robot_config, planning_scene, lc_id, affordance, T_base_grasp);
             motion_planning_exp_utils::Affordance to_goal = affordance;
-            to_goal.displacement += free_grasp.theta_grasp.value_or(0.0);
+            to_goal.displacement += free_grasp.getThetaGrasp();
             finish_method("Unified_free", "CCA", free_grasp.approach, free_grasp.post_grasp,
                           moveAlongAffordance(to_goal, T_base_grasp), &free_grasp);
+            if (!free_grasp.post_grasp.metrics.success_info.success)
+            {
+                writeFreeGraspFailureCauses(causes_csv, planning_scene, task_idx, affordance, "Unified_free", T_base_grasp,
+                                            free_grasp);
+            }
         }
 
         // MoveIt approach, then both post-grasp solvers from the same approach path
@@ -1355,6 +1468,7 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
                           T_base_goal);
         }
         csv.flush(); // Keep the finished rows if the run is interrupted
+        causes_csv.flush();
         RCLCPP_INFO(logger, "Completed task %zu/%zu", task_idx + 1, tasks.size());
     }
     for (const auto &[method, count] : nof_successful)
@@ -1541,7 +1655,7 @@ int main(int argc, char **argv)
         for (const auto &p : {pipeline, pilz_pipeline})
             p->displayComputedMotionPlans(false); // Shows the full sequences instead
         runFullSequence(cca_robot_config, pipeline, pilz_pipeline, planning_scene, start_states, tasks, planner_ids,
-                        csv_path, display_publisher, node->get_logger());
+                        csv_path, FAILURE_CAUSES_CSV_OUTPUT_PATH + output_suffix, display_publisher, node->get_logger());
         RCLCPP_INFO(node->get_logger(), "Done. Wrote results to %s", csv_path.c_str());
         rclcpp::shutdown();
         return 0;

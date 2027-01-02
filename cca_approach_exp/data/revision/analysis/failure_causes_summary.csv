@@ -1,0 +1,39 @@
+robot,method,failed_tasks,failed_candidates,phase,failure,cause,candidates,tasks
+spot,Unified,62,62,approach,waypoint_check,limit: arm0_wrist_roll,15,15
+spot,Unified,62,62,approach,waypoint_check,limit: arm0_elbow_roll,14,14
+spot,Unified,62,62,post_grasp,waypoint_check,limit: arm0_elbow_roll,11,11
+spot,Unified,62,62,post_grasp,waypoint_check,limit: arm0_wrist_roll,11,11
+spot,Unified,62,62,approach,joint_jump,,3,3
+spot,Unified,62,62,approach,waypoint_check,limit: arm0_shoulder_yaw,3,3
+spot,Unified,62,62,post_grasp,waypoint_check,limit: arm0_shoulder_pitch,2,2
+spot,Unified,62,62,approach,waypoint_check,limit: arm0_elbow_roll;arm0_wrist_roll,1,1
+spot,Unified,62,62,post_grasp,waypoint_check,collision: arm0_elbow_roll/front_left_upper_leg,1,1
+spot,Unified,62,62,post_grasp,waypoint_check,limit: arm0_wrist_pitch,1,1
+spot,Unified_free,26,390,approach,no_path,,190,19
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_elbow_roll,76,16
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_wrist_roll,57,15
+spot,Unified_free,26,390,post_grasp,waypoint_check,limit: arm0_wrist_roll,17,8
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_wrist_pitch,10,1
+spot,Unified_free,26,390,post_grasp,waypoint_check,limit: arm0_elbow_roll,8,5
+spot,Unified_free,26,390,approach,joint_jump,,6,5
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_shoulder_yaw,6,1
+spot,Unified_free,26,390,post_grasp,no_path,,5,5
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_shoulder_pitch,4,2
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_elbow_roll;arm0_wrist_roll,3,2
+spot,Unified_free,26,390,approach,waypoint_check,collision: arm0_wrist_roll/front_left_upper_leg,2,1
+spot,Unified_free,26,390,approach,waypoint_check,limit: arm0_shoulder_yaw;arm0_wrist_pitch,2,1
+spot,Unified_free,26,390,post_grasp,waypoint_check,limit: arm0_shoulder_pitch,2,1
+spot,Unified_free,26,390,approach,waypoint_check,collision: arm0_base_link/arm0_shoulder_roll,1,1
+spot,Unified_free,26,390,approach,waypoint_check,collision: arm0_elbow_roll/front_left_upper_leg;arm0_wrist_pitch/front_left_upper_leg,1,1
+kinova,Unified,27,27,post_grasp,waypoint_check,limit: joint_6,16,16
+kinova,Unified,27,27,post_grasp,waypoint_check,limit: joint_2,7,7
+kinova,Unified,27,27,approach,waypoint_check,limit: joint_2,1,1
+kinova,Unified,27,27,approach,waypoint_check,limit: joint_6,1,1
+kinova,Unified,27,27,post_grasp,no_path,,1,1
+kinova,Unified,27,27,post_grasp,waypoint_check,limit: joint_6 + collision: half_arm_1_link/robotiq_85_right_finger_link,1,1
+kinova,Unified_free,9,135,approach,no_path,,103,9
+kinova,Unified_free,9,135,approach,waypoint_check,limit: joint_6,14,4
+kinova,Unified_free,9,135,post_grasp,waypoint_check,limit: joint_6,6,6
+kinova,Unified_free,9,135,approach,waypoint_check,limit: joint_2,4,3
+kinova,Unified_free,9,135,post_grasp,no_path,,4,3
+kinova,Unified_free,9,135,post_grasp,waypoint_check,limit: joint_2,4,3

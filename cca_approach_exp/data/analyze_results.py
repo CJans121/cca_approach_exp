@@ -10,6 +10,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  table_ablation_unified.tex  ablation 2: MoveIt + CCA (LC-IK) vs. Unified (LC-IK)
                  table_free_grasp.tex, free_grasp_summary.csv   Unified with a fixed and with a free grasp, on the
                                              rotation and screw tasks. The free grasp is in no other table.
+                 failure_causes_summary.csv  joints beyond their limits and colliding links at the waypoint where the check of
+                                             Unified stopped, from failure_causes_full_sequence_<robot>.csv
                  full_sequence_text.tex, fig_full_sequence, full_sequence_summary.csv
   both           path_rule_summary.csv   effect of the joint jump rule, and success at other thresholds
                  waypoint_summary.csv    raw waypoints per path, their spacing, and the time of the waypoint check of CCA and Pilz
@@ -43,6 +45,7 @@ NAMES = {'RRTstar': 'RRT*', 'PRMstar': 'PRM*', 'CartesianPath': 'Cartesian path'
 CCA = 'CCA-Approach'
 UNIFIED, PROJECTION, LC_IK = 'Unified', 'MoveIt+CCA_PROJ', 'MoveIt+CCA_LC'
 FREE_GRASP = 'Unified_free'
+FREE_GRASPS = [0] + [sign * t for t in range(45, 360, 45) for sign in (1, -1)]  # As in cca_approach_exp_node.cpp
 
 
 # ---------------------------------------- Formatting ----------------------------------------
@@ -376,17 +379,45 @@ def analyze_free_grasp(df, out):
                        'time_ms_all_max': g['elapsed_ms'].max(), **{f: int((g['failure'] == f).sum()) for f in FAILURES}}
                 if grasp == 'free':
                     row.update(num_threads=int(g['num_threads'].iloc[0]), num_cores=int(g['num_cores'].iloc[0]),
-                               **{f'chosen_{t}': int((g['theta_grasp_deg'] == t).sum()) for t in range(0, 360, 45)})
+                               chosen_negative=int((g['theta_grasp_deg'] < 0).sum()),
+                               chosen_negative_solved=int((g.loc[g['success'], 'theta_grasp_deg'] < 0).sum()),
+                               **{f'chosen_{t}': int((g['theta_grasp_deg'] == t).sum()) for t in FREE_GRASPS})
+                    assert g['theta_grasp_deg'].dropna().isin(FREE_GRASPS).all()
                 summary.append(row)
         sections.append((f'{ROBOTS[robot]}', rows))
     write_table(os.path.join(out, 'table_free_grasp.tex'),
-                'Unified planning with a fixed grasp and with a free grasp, i.e. the first of eight grasps about the affordance '
-                'axis, planned in parallel, for which approach and post-grasp succeed. Rotation and screw tasks only. Success '
+                'Unified planning with a fixed grasp and with a free grasp, i.e. the first of 15 candidates planned in '
+                'parallel for which approach and post-grasp succeed: every 45$^\\circ$ about the affordance axis, reached in both '
+                'directions. Rotation and screw tasks only. Success '
                 'rates have 95\\% Wilson intervals. Times are medians [IQR] over the tasks that both solved and over those that '
                 'the method solved, and the worst case over its solved tasks and over all tasks, including failures.',
                 'tab:free_grasp', ['Tasks', 'Success (\\%)', 'Only this', 'Time, both (ms)', 'Time, solved (ms)',
                                    'Worst, solved (ms)', 'Worst, all (ms)', 'Joint dist., both (rad)'], sections)
     pd.DataFrame(summary).to_csv(os.path.join(out, 'free_grasp_summary.csv'), index=False, float_format='%.6g')
+
+
+def analyze_failure_causes(data_dir, out):
+    """Counts the causes of the failed tasks of Unified. With a free grasp, every candidate of a failed task counts."""
+    rows = []
+    for robot in ROBOTS:
+        path = os.path.join(data_dir, f'failure_causes_full_sequence_{robot}.csv')
+        if not os.path.exists(path):
+            continue
+        df = pd.read_csv(path, keep_default_na=False)
+        assert (df['failure'] != 'waypoint_check').eq((df['joints_beyond_limits'] + df['colliding_links']) == '').all()
+        parts = [df['joints_beyond_limits'].where(df['joints_beyond_limits'] == '', 'limit: ' + df['joints_beyond_limits']),
+                 df['colliding_links'].where(df['colliding_links'] == '', 'collision: ' + df['colliding_links'])]
+        df['cause'] = [' + '.join(c for c in causes if c) for causes in zip(*parts)]
+        for method, d in df.groupby('method', sort=False):
+            counts = d.groupby(['phase', 'failure', 'cause']).agg(candidates=('task', 'size'), tasks=('task', 'nunique'))
+            for (phase, failure, cause), c in counts.sort_values('candidates', ascending=False).iterrows():
+                rows.append({'robot': robot, 'method': method, 'failed_tasks': d['task'].nunique(), 'failed_candidates': len(d),
+                             'phase': phase, 'failure': failure, 'cause': cause, 'candidates': c['candidates'],
+                             'tasks': c['tasks']})
+    if rows:
+        path = os.path.join(out, 'failure_causes_summary.csv')
+        pd.DataFrame(rows).to_csv(path, index=False)
+        print(f'Wrote {path}')
 
 
 # ---------------------------------------- Waypoints and the joint jump rule ----------------------------------------
@@ -466,6 +497,7 @@ def main():
             both = full_sequence[full_sequence['method'].isin([UNIFIED, FREE_GRASP])].merge(tasks, on=['robot', 'query'])
             analyze_free_grasp(both, out)
         analyze_full_sequence(full_sequence[~free].copy(), out)
+        analyze_failure_causes(data_dir, out)
     if gamma is not None:
         subprocess.run([sys.executable, os.path.join(here, 'approach_gamma', 'plot_approach_gamma_sensitivity.py'), data_dir,
                         out], check=True)
