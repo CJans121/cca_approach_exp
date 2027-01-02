@@ -202,7 +202,7 @@ const int CCA_PARTIAL_SUCCESS_TOLERANCE = 2; // Max # of missing traj points for
 
 const double SUCCESS_RATE_THRESHOLD_FOR_SUMMARY =
     0.5; // Minimum success rate for a planner to be considered in the threshold summary
-// Output files, each followed by _<experiment>_<robot>.csv
+// Output files, each followed by _<experiment>_<robot>.csv, or _<experiment>_unrestricted_<robot>.csv for queries without criteria
 const std::string FAILURE_CAUSES_CSV_OUTPUT_PATH = "/tmp/failure_causes"; // Full sequences with Unified only
 const std::string CSV_OUTPUT_PATH = "/tmp/planner_metrics"; // Detailed metrics for all planners and all poses
 const std::string SUMMARY_CSV_OUTPUT_PATH =
@@ -1653,7 +1653,11 @@ int main(int argc, char **argv)
         if (query.task)
             tasks.push_back(*query.task);
     }
-    const std::string output_suffix = "_" + experiment + "_" + ROBOT + ".csv";
+    // The unrestricted run gets its own files, so that it does not overwrite the results of the main queries
+    const auto &criteria = queries.criteria;
+    const bool unrestricted = criteria.joint_margin == 0.0 && criteria.self_clearance == 0.0 &&
+                              criteria.translational_manipulability == 0.0 && criteria.rotational_manipulability == 0.0;
+    const std::string output_suffix = "_" + experiment + (unrestricted ? "_unrestricted" : "") + "_" + ROBOT + ".csv";
     const std::string csv_path = CSV_OUTPUT_PATH + output_suffix;
     const std::string summary_csv_path = SUMMARY_CSV_OUTPUT_PATH + output_suffix;
     const std::string threshold_summary_csv_path = THRESHOLD_SUMMARY_CSV_OUTPUT_PATH + output_suffix;

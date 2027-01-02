@@ -101,7 +101,7 @@ ros2 launch cca_approach_exp cca_approach_exp_kinova_gen3_7dof.launch.py
 The starts, goals and affordative tasks of every run come from a query file, `cca_approach_exp/queries/queries_<robot>.yaml`, so all
 methods and reruns get the same ones. It has 150 independent queries, each with its own start, one goal (for `pose_goal` and `gamma`)
 and one task (for `full_sequence`). One launch runs them all; the joint states published by the robot are not used.
-Results go to `/tmp/planner_metrics_<experiment>_<robot>.csv`. `queries_<robot>_unrestricted.yaml` was sampled without the
+Results go to `/tmp/planner_metrics_<experiment>_<robot>.csv`, or `<experiment>_unrestricted` for unrestricted queries. `queries_<robot>_unrestricted.yaml` was sampled without the
 start and goal criteria; select it with `query_file:=<path>`.
 
 ```bash

@@ -26,8 +26,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                                          sequences also the full system, whose Unified has the free grasp where there is one.
   gamma          approach_gamma_planning_times, approach_gamma_success_rates, approach_gamma_summary.csv, from
                  approach_gamma/plot_approach_gamma_sensitivity.py
-  unrestricted   if the data directory has a directory unrestricted/ with pose_goal CSVs, the outputs of pose_goal and both for
-                 these in unrestricted/ of the output directory, without the hybrid
+  unrestricted   from planner_metrics_pose_goal_unrestricted_<robot>.csv: the outputs of pose_goal and both for these, in
+                 unrestricted/ of the output directory, without the hybrid
 full_sequence also needs failure_causes_full_sequence_<robot>.csv, which the node writes with it.
 The list of all outputs is in revision/README.md. The same CSVs give the same files, byte by byte, with the same package versions.
 
@@ -759,8 +759,8 @@ def analyze_time_breakdown(pose_goals, full_sequence, out):
     print(f'Wrote {path}')
 
 
-def analyze(data_dir, out, unrestricted=False):
-    """Makes all outputs for the CSVs directly in data_dir"""
+def analyze(data_dir, out):
+    """Makes all outputs of the main runs"""
     os.makedirs(out, exist_ok=True)
     pose_goals, full_sequence = load_pose_goals(data_dir, 'pose_goal'), load_full_sequence(data_dir)
     gamma = load_pose_goals(data_dir, 'gamma')
@@ -773,7 +773,7 @@ def analyze(data_dir, out, unrestricted=False):
         analyze_time_breakdown(pose_goals, full_sequence, out)
     hybrids = []
     if pose_goals is not None:
-        hybrids += analyze_pose_goals(pose_goals, out, unrestricted)
+        hybrids += analyze_pose_goals(pose_goals, out)
     if full_sequence is not None:
         causes = load_failure_causes(data_dir)
         missing = set(full_sequence['robot']) - set([] if causes is None else causes['robot'])
@@ -793,18 +793,27 @@ def analyze(data_dir, out, unrestricted=False):
                         out], check=True)
     for experiment, found in (('pose_goal', pose_goals is not None), ('full_sequence', full_sequence is not None),
                               ('gamma', gamma is not None)):
-        if not found and not (unrestricted and experiment != 'pose_goal'):
+        if not found:
             print(f'No {experiment} CSVs in {data_dir}')
+
+
+def analyze_unrestricted(data_dir, out):
+    """Makes the outputs of the pose goals without start and goal criteria"""
+    pose_goals = load_pose_goals(data_dir, 'pose_goal_unrestricted')
+    if pose_goals is None:
+        print(f'No pose_goal_unrestricted CSVs in {data_dir}')
+        return
+    os.makedirs(out, exist_ok=True)
+    analyze_paths({'pose_goal': pose_goals.assign(method=pose_goals['planner'], phase='approach')}, out)
+    analyze_time_breakdown(pose_goals, None, out)
+    analyze_pose_goals(pose_goals, out, unrestricted=True)
 
 
 def main():
     data_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'revision')
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(data_dir, 'analysis')
     analyze(data_dir, out)
-    if os.path.isdir(os.path.join(data_dir, 'unrestricted')):
-        analyze(os.path.join(data_dir, 'unrestricted'), os.path.join(out, 'unrestricted'), unrestricted=True)
-    else:
-        print(f'No unrestricted/ in {data_dir}')
+    analyze_unrestricted(data_dir, os.path.join(out, 'unrestricted'))
 
 
 if __name__ == '__main__':

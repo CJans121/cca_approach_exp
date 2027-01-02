@@ -745,3 +745,9 @@ Input files and how to copy them after a rerun: `data/revision/README.md`. `data
   (at most 5.0e-8 rad), joint distance (4e-10 rad), EE position (2e-11 m) and EE rotation distance (0), which is the CSVs' rounding. Same seven solved
   and same three rejected for joint limits. Only two config values changed there; the temporary worktree is removed and nothing was committed
   to that branch. Details: `data/revision/diagnostics/README.md`.
+
+### Unrestricted run with its own file names (2027-01-01, requested by Janak)
+
+The node writes the results of a query file whose criteria are all 0 to `/tmp/planner_metrics_pose_goal_unrestricted_<robot>.csv`, so this run no longer
+overwrites E1. The recorded CSVs were renamed the same way and moved from `data/revision/unrestricted/` to `data/revision/`; their contents and all
+analysis outputs are unchanged. After a rerun, all CSVs can be copied from `/tmp` in any order.
