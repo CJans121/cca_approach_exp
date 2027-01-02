@@ -1,0 +1,2 @@
+query,goals_solved_by_both,ratio_p75,ratio,recorded_ratio,ratio_median,ratio_percentile,cca_joint_dist,rrtconnect_joint_dist,cca_ee_path,rrtconnect_ee_path
+6,111,3.24992,3.10366,3.09719,0.988732,74.7748,1.28533,3.9809,0.235973,0.408662

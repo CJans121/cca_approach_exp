@@ -17,7 +17,7 @@
   collision-free).
 - **`real_tasks_times.csv`, `real_tasks_paths.csv`:** the five real-robot tasks of the paper, 20 trials each with projection and with LC-IK, at the
   settings of the draft, from `exp_planning_times` of `cca_approach_demo`. Nothing else running.
-- **`trajectories_pose_goal_spot.csv`:** the solved trajectories of CCA and RRTConnect on the E1 queries, for the joint trajectory figure. The node now
+- **`trajectories_pose_goal_spot.csv`:** the solved trajectories of CCA and RRTConnect on the E1 queries, for the figure of the end-effector paths. The node now
   writes them with E1, outside of the timing; here they are from a separate run on the same day with only these two planners. CCA's are the
   ones of E1. RRTConnect is random, so its paths differ from those measured in E1. A rerun of E1 gives both from the same run.
 - **`analysis/`:** all tables, figures and summaries, see below.
@@ -48,7 +48,7 @@ It needs Python 3 with numpy, pandas and matplotlib (used here: Python 3.14.10, 
 | Planning time breakdown (waypoint check and the rest) | `planning_time_breakdown.csv` |
 | Joint jump rule, and success with other thresholds | `path_rule_summary.csv` |
 | Waypoints and step sizes | `waypoint_summary.csv` |
-| Joint trajectories of CCA and RRTConnect on a representative Spot goal (Fig. 13 of the draft) | `fig_joint_trajectories.{pdf,png}`, `joint_trajectories_summary.csv` |
+| End-effector paths of CCA and RRTConnect on one Spot arm goal (Fig. 13 of the draft) | `fig_ee_paths.{pdf,png}`, `ee_paths_summary.csv` |
 | Planning times of the real-robot tasks (Table I of the draft) | `table_real_tasks.tex`, `real_tasks_summary.csv`, `real_tasks_path_comparison.csv` |
 | Unrestricted run (E1) | `unrestricted/`: `table_pose_goal.tex`, `fig_pose_goal.{pdf,png}`, `pose_goal_summary.csv`, `planning_time_breakdown.csv`, `path_rule_summary.csv`, `waypoint_summary.csv` |
 

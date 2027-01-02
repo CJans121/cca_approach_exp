@@ -17,6 +17,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  table_arrival_breakdown.tex, arrival_breakdown.csv   the second case by affordance type and cause
                  table_arrival_joints.tex    the same by failing joint, which is recorded for Unified only
                  full_sequence_text.tex, fig_full_sequence, full_sequence_summary.csv
+  pose_goal      fig_ee_paths, ee_paths_summary.csv   end-effector paths of CCA and RRTConnect on one Spot arm goal, from
+                                         trajectories_pose_goal_spot.csv, which the node writes with pose_goal
   both           path_rule_summary.csv   effect of the joint jump rule, and success at other thresholds
                  waypoint_summary.csv    raw waypoints per path, their spacing, and the time of the waypoint check of CCA and Pilz
                  planning_time_breakdown.csv   median planning time of CCA and Pilz LIN with and without that check, on the
@@ -28,8 +30,6 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  approach_gamma/plot_approach_gamma_sensitivity.py
   unrestricted   from planner_metrics_pose_goal_unrestricted_<robot>.csv: the outputs of pose_goal and both for these, in
                  unrestricted/ of the output directory, without the hybrid
-                 fig_joint_trajectories.{pdf,png}, joint_trajectories_summary.csv   CCA and RRTConnect on a representative Spot
-                                         goal, from trajectories_pose_goal_spot.csv, which the node writes with pose_goal
   real_tasks     table_real_tasks.tex, real_tasks_summary.csv   planning times of the five real-robot tasks, next to the draft's
                  real_tasks_path_comparison.csv   largest joint difference between the paths of LC-IK and projection
                  from real_tasks_times.csv and real_tasks_paths.csv of cca_approach_demo
@@ -48,6 +48,7 @@ import sys
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from experiment_data import (FAILURES, MAX_JOINT_STEP, METRICS, ROBOTS, jump_rule_applies, load_full_sequence,  # noqa: E402
@@ -872,61 +873,72 @@ def analyze_real_tasks(data_dir, out):
     print(f'Wrote {path}')
 
 
-# ---------------------------------------- Joint trajectories ----------------------------------------
-TRAJECTORY_COLORS = {'CCA_ROT': '#d62728', FALLBACK: '#5a6472'}
+# ---------------------------------------- End-effector paths ----------------------------------------
+PATH_COLORS = {'CCA_ROT': '#d62728', FALLBACK: '#5a6472'}
+PATH_PERCENTILE = 0.75  # Of the ratio of the joint distances, RRTConnect / CCA
 
 
-def analyze_joint_trajectories(pose_goals, data_dir, out):
-    """Joint trajectories of CCA and RRTConnect on a Spot goal near the median ratio of their joint distances in E1.
+def analyze_ee_paths(pose_goals, data_dir, out):
+    """End-effector paths of CCA and RRTConnect on a Spot arm goal near the 75th percentile of the ratio of their joint distances in E1.
     RRTConnect is random, so its recorded trajectory can differ from the one in the metrics if the recording is from another run.
-    The goal must be near the median in both: it has the smallest larger deviation of the two, as a factor."""
+    The goal must be near the percentile in both: it has the smallest larger deviation of the two, as a factor."""
     path = os.path.join(data_dir, 'trajectories_pose_goal_spot.csv')
-    if pose_goals is None or not os.path.exists(path):
-        print(f'No trajectories or pose goals of Spot in {data_dir}')
+    if pose_goals is None or 'spot' not in set(pose_goals['robot']) or not os.path.exists(path):
+        print(f'No trajectories or pose goals of the Spot arm in {data_dir}')
         return
     trajectories = pd.read_csv(path)
-    joints = list(trajectories.columns[4:])
+    joints = [c for c in trajectories.columns if c.startswith('arm0_')]
     planners = pose_goals['planner'].map(base_name).replace(CCA, 'CCA_ROT')
-    d = pose_goals[(pose_goals['robot'] == 'spot') & planners.isin(list(TRAJECTORY_COLORS))].assign(planner=planners)
+    d = pose_goals[(pose_goals['robot'] == 'spot') & planners.isin(list(PATH_COLORS))].assign(planner=planners)
     metrics = d.pivot(index='query', columns='planner', values='joint_dist').dropna()
     steps = trajectories.groupby(['pose_index', 'planner'])[joints].diff()
     recorded = (steps ** 2).sum(axis=1).pow(0.5).groupby([trajectories['pose_index'], trajectories['planner']]).sum().unstack()
     both = metrics.join(recorded.dropna(), rsuffix='_recorded', how='inner')
     ratio, recorded_ratio = both[FALLBACK] / both['CCA_ROT'], both[FALLBACK + '_recorded'] / both['CCA_ROT_recorded']
-    median = ratio.median()
-    deviation = pd.concat([(r / median).map(math.log).abs() for r in (ratio, recorded_ratio)], axis=1).max(axis=1)
+    target = ratio.quantile(PATH_PERCENTILE)
+    deviation = pd.concat([(r / target).map(math.log).abs() for r in (ratio, recorded_ratio)], axis=1).max(axis=1)
     query = deviation.idxmin()
-    pd.DataFrame([{'query': query, 'goals_solved_by_both': len(both), 'median_ratio': median, 'ratio': ratio[query],
-                   'recorded_ratio': recorded_ratio[query], 'ratio_q1': ratio.quantile(0.25), 'ratio_q3': ratio.quantile(0.75),
-                   'fraction_rrtconnect_shorter': (ratio < 1).mean(), 'fraction_ratio_above_1.5': (ratio > 1.5).mean(),
+    positions = {p: trajectories[(trajectories['pose_index'] == query) & (trajectories['planner'] == p)][['ee_x', 'ee_y', 'ee_z']].to_numpy()
+                 for p in PATH_COLORS}
+    lengths = {p: np.linalg.norm(np.diff(x, axis=0), axis=1).sum() for p, x in positions.items()}
+    pd.DataFrame([{'query': query, 'goals_solved_by_both': len(both), 'ratio_p75': target, 'ratio': ratio[query],
+                   'recorded_ratio': recorded_ratio[query], 'ratio_median': ratio.median(), 'ratio_percentile': 100 * (ratio <= ratio[query]).mean(),
                    'cca_joint_dist': both.loc[query, 'CCA_ROT_recorded'],
-                   'rrtconnect_joint_dist': both.loc[query, FALLBACK + '_recorded']}]).to_csv(
-        os.path.join(out, 'joint_trajectories_summary.csv'), index=False, float_format='%.6g')
+                   'rrtconnect_joint_dist': both.loc[query, FALLBACK + '_recorded'], 'cca_ee_path': lengths['CCA_ROT'],
+                   'rrtconnect_ee_path': lengths[FALLBACK]}]).to_csv(
+        os.path.join(out, 'ee_paths_summary.csv'), index=False, float_format='%.6g')
 
-    chosen = {p: trajectories[(trajectories['pose_index'] == query) & (trajectories['planner'] == p)] for p in TRAJECTORY_COLORS}
-    span = 1.15 * max((pd.concat(chosen.values())[j].max() - pd.concat(chosen.values())[j].min()) for j in joints)
-    fig, axes = plt.subplots(2, 3, figsize=(7.16, 3.5), sharex=True)
-    for ax, joint in zip(axes.flat, joints):
-        for planner, label, style, width in ((FALLBACK, f'MoveIt ({FALLBACK})', (0, (4, 1.5)), 2.0), ('CCA_ROT', CCA, '-', 1.6)):
-            t = chosen[planner]
-            ax.plot(t['time'] / t['time'].iloc[-1], t[joint], linestyle=style, color=TRAJECTORY_COLORS[planner], linewidth=width,
-                    label=label)
-        values = pd.concat(chosen.values())[joint]
-        center = (values.max() + values.min()) / 2
-        ax.set_ylim(center - span / 2, center + span / 2)  # The same scale for all joints
-        ax.set_xlim(0, 1)
-        ax.set_title(joint.replace('arm0_', '').replace('_', ' ').capitalize(), loc='left', fontsize=8.5)
-    for ax in axes[1]:
-        ax.set_xlabel('Normalized time')
-    for ax in axes[:, 0]:
-        ax.set_ylabel('Position (rad)')
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles[::-1], labels[::-1], loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.05))
-    fig.tight_layout()
+    # Equal scales on all axes. Seen from the side from which the paths are spread out the most.
+    points = np.vstack(list(positions.values()))
+    lo, hi = points.min(axis=0) - 0.05, points.max(axis=0) + 0.05
+    centered = points - points.mean(axis=0)
+    azimuth = max(range(-180, 180, 15), key=lambda a: round(np.ptp(centered @ [-math.sin(math.radians(a)), math.cos(math.radians(a)), 0]), 6))
+    fig = plt.figure(figsize=(3.5, 3.3))
+    ax = fig.add_subplot(projection='3d', computed_zorder=False)
+    ax.set_box_aspect(hi - lo, zoom=0.86)
+    ax.set_facecolor('white')
+    ax.view_init(elev=22, azim=azimuth)
+    for planner, label, style, width in ((FALLBACK, f'MoveIt ({FALLBACK})', (0, (4, 1.2)), 1.8), ('CCA_ROT', CCA, '-', 2.0)):
+        x = positions[planner]
+        ax.plot(x[:, 0], x[:, 1], lo[2], color='#c3c8ce', linewidth=1.0, zorder=1)  # On the floor, to show the depth
+        ax.plot(*x.T, linestyle=style, color=PATH_COLORS[planner], linewidth=width, label=label, zorder=3)
+    for point, marker, label in ((positions['CCA_ROT'][0], 'o', 'Start'), (positions['CCA_ROT'][-1], '*', 'Goal')):
+        ax.plot(*point.reshape(3, 1), marker, color='black', markersize=6 if marker == 'o' else 10, markeredgecolor='white',
+                markeredgewidth=0.7, label=label, zorder=4)
+    for axis, name_, low, high in ((ax.xaxis, 'x', lo[0], hi[0]), (ax.yaxis, 'y', lo[1], hi[1]), (ax.zaxis, 'z', lo[2], hi[2])):
+        getattr(ax, f'set_{name_}lim')(low, high)
+        axis.set_major_locator(matplotlib.ticker.MaxNLocator(4, steps=[1, 2, 5, 10]))
+        axis.set_pane_color((0.973, 0.976, 0.98, 1.0))
+        axis._axinfo['grid'].update(color='#dfe2e6', linewidth=0.6)
+        getattr(ax, f'set_{name_}label')(f'{name_} (m)', fontsize=8)
+    ax.tick_params(labelsize=7, pad=0)
+    handles, labels = ax.get_legend_handles_labels()
+    order = [labels.index(k) for k in (CCA, f'MoveIt ({FALLBACK})', 'Start', 'Goal')]
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc='upper center', ncol=2, frameon=False, fontsize=8)
     for ext in ('pdf', 'png'):
-        save_figure(fig, os.path.join(out, f'fig_joint_trajectories.{ext}'))
+        save_figure(fig, os.path.join(out, f'fig_ee_paths.{ext}'))
     plt.close(fig)
-    print(f'Wrote {os.path.join(out, "fig_joint_trajectories.png")}, goal {query}')
+    print(f'Wrote {os.path.join(out, "fig_ee_paths.png")}, goal {query}, ratio {ratio[query]:.2f}')
 
 
 def main():
@@ -935,7 +947,7 @@ def main():
     analyze(data_dir, out)
     analyze_unrestricted(data_dir, os.path.join(out, 'unrestricted'))
     analyze_real_tasks(data_dir, out)
-    analyze_joint_trajectories(load_pose_goals(data_dir, 'pose_goal'), data_dir, out)
+    analyze_ee_paths(load_pose_goals(data_dir, 'pose_goal'), data_dir, out)
 
 
 if __name__ == '__main__':

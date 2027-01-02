@@ -1709,7 +1709,7 @@ int main(int argc, char **argv)
     if (experiment == "pose_goal")
     {
         trajectories_csv.open(TRAJECTORIES_CSV_OUTPUT_PATH + output_suffix);
-        trajectories_csv << std::fixed << std::setprecision(6) << "pose_index,planner,waypoint,time";
+        trajectories_csv << std::fixed << std::setprecision(6) << "pose_index,planner,waypoint,time,ee_x,ee_y,ee_z";
         for (const auto &name : queries.joint_names)
             trajectories_csv << "," << name;
         trajectories_csv << "\n";
@@ -1867,10 +1867,16 @@ int main(int argc, char **argv)
         csv.flush(); // Keep the finished rows if the run is interrupted
         for (const auto &[planner_id, trajectory] : trajectories)
         {
+            moveit::core::RobotState state(*start_state);
             for (size_t i = 0; i < trajectory.points.size(); ++i)
             {
                 trajectories_csv << pose_idx << "," << planner_id << "," << i << ","
                                  << rclcpp::Duration(trajectory.points[i].time_from_start).seconds();
+                state.setVariablePositions(trajectory.joint_names, trajectory.points[i].positions);
+                state.update();
+                const Eigen::Vector3d ee =
+                    (state.getGlobalLinkTransform(BASE_FRAME).inverse() * state.getGlobalLinkTransform(EE_LINK)).translation();
+                trajectories_csv << "," << ee.x() << "," << ee.y() << "," << ee.z();
                 for (const auto &name : queries.joint_names)
                 {
                     const auto it = std::find(trajectory.joint_names.begin(), trajectory.joint_names.end(), name);
