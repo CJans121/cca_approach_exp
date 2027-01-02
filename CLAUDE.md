@@ -95,6 +95,8 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   joined by straight lines in joint space that are executed as planned. The largest step of every path is recorded.
 - **Free grasp (E2):** `Unified_free`, rotation and screw tasks only, 15 candidates in parallel, one thread each, LC-IK:
   theta_grasp = 0, and theta and theta - 360 for each of 45, 90, ..., 315 deg, since the two directions give different approach paths.
+  Candidates are the original grasp rotated about the axis: for screws, the approach uses the affordance with zero pitch, so that theta and
+  theta - 360 are the same pose. The post-grasp motion keeps the real pitch.
   The time runs until the first candidate passes both phases with the waypoint check, or until all 15 failed. Only the chosen one is validated. No baseline gets this variant, and the fixed-grasp results stay as they are.
 - **Metrics:** joint distance between waypoints; EE position and rotation distance summed along the
   joint-interpolated path (fine resampling, about 0.01 rad), not between waypoints only. Record the waypoint

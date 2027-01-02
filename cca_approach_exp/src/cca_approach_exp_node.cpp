@@ -1036,6 +1036,19 @@ Eigen::Isometry3d moveAlongAffordance(const motion_planning_exp_utils::Affordanc
     return motion * pose;
 }
 
+// Function to get the motion from the original grasp to the candidate grasp at theta_grasp: a pure rotation about the affordance
+// axis. Without the pitch of a screw, since rotating the grasp does not move the object along the axis. So theta_grasp and
+// theta_grasp - 360 deg are the same grasp.
+motion_planning_exp_utils::Affordance getGraspRotation(const motion_planning_exp_utils::Affordance &affordance,
+                                                       double theta_grasp)
+{
+    motion_planning_exp_utils::Affordance rotation = affordance;
+    rotation.type = "rotation";
+    rotation.pitch = 0.0;
+    rotation.displacement = theta_grasp;
+    return rotation;
+}
+
 // Function to get the robot state at the end of an approach
 moveit::core::RobotState getGraspState(const planning_scene::PlanningSceneConstPtr &planning_scene,
                                        const PhaseResult &approach)
@@ -1147,8 +1160,9 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
         {
             threads.emplace_back([&, i]() {
                 auto &[approach, post_grasp] = candidates[i];
-                planCcaApproach(robot_config, planning_scene, planner_id, affordance, T_base_grasp,
-                                FREE_GRASPS[i] * M_PI / 180.0, approach);
+                const double theta_grasp = FREE_GRASPS[i] * M_PI / 180.0;
+                planCcaApproach(robot_config, planning_scene, planner_id, getGraspRotation(affordance, theta_grasp),
+                                T_base_grasp, theta_grasp, approach);
                 if (approach.metrics.success_info.success)
                 {
                     planCcaPostGrasp(robot_config, planning_scene, planner_id, affordance,
@@ -1176,10 +1190,8 @@ FreeGraspResult planWithFreeGrasp(const affordance_util::RobotConfig &robot_conf
     }
     std::tie(result.approach, result.post_grasp) = candidates[*chosen];
     const moveit::core::RobotState grasp_state = getGraspState(planning_scene, result.approach);
-    motion_planning_exp_utils::Affordance to_grasp = affordance;
-    to_grasp.displacement = result.getThetaGrasp();
-    finishPhase(planning_scene, planning_scene->getCurrentState(), moveAlongAffordance(to_grasp, T_base_grasp),
-                result.approach);
+    finishPhase(planning_scene, planning_scene->getCurrentState(),
+                moveAlongAffordance(getGraspRotation(affordance, result.getThetaGrasp()), T_base_grasp), result.approach);
     finishPostGrasp(planning_scene, affordance, grasp_state, result.approach, result.post_grasp);
     return result;
 }
@@ -1330,8 +1342,7 @@ void writeFreeGraspFailureCauses(std::ofstream &csv, const planning_scene::Plann
         {
             // Apply the validation as for a chosen one. It would otherwise be unknown if the candidate fails the joint jump rule.
             const moveit::core::RobotState grasp_state = getGraspState(planning_scene, approach);
-            motion_planning_exp_utils::Affordance to_grasp = affordance;
-            to_grasp.displacement = FREE_GRASPS[i] * M_PI / 180.0;
+            const auto to_grasp = getGraspRotation(affordance, FREE_GRASPS[i] * M_PI / 180.0);
             const bool post_grasp_planned = post_grasp.metrics.success_info.success;
             finishPhase(planning_scene, planning_scene->getCurrentState(), moveAlongAffordance(to_grasp, T_base_grasp),
                         approach);
@@ -1434,10 +1445,10 @@ void runFullSequence(const affordance_util::RobotConfig &robot_config,
         {
             const FreeGraspResult free_grasp =
                 planWithFreeGrasp(robot_config, planning_scene, lc_id, affordance, T_base_grasp);
-            motion_planning_exp_utils::Affordance to_goal = affordance;
-            to_goal.displacement += free_grasp.getThetaGrasp();
+            const Eigen::Isometry3d T_base_chosen =
+                moveAlongAffordance(getGraspRotation(affordance, free_grasp.getThetaGrasp()), T_base_grasp);
             finish_method("Unified_free", "CCA", free_grasp.approach, free_grasp.post_grasp,
-                          moveAlongAffordance(to_goal, T_base_grasp), &free_grasp);
+                          moveAlongAffordance(affordance, T_base_chosen), &free_grasp);
             if (!free_grasp.post_grasp.metrics.success_info.success)
             {
                 writeFreeGraspFailureCauses(causes_csv, planning_scene, task_idx, affordance, "Unified_free", T_base_grasp,

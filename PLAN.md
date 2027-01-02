@@ -661,3 +661,10 @@ Main results and the default approach unchanged. Data, patch and details in `cca
   one of them solved by the fixed grasp.
 - **Causes:** mostly elbow roll and wrist roll limits on Spot, and joint_6 and joint_2 limits on Kinova. Self-collisions are rare. With the free
   grasp, about half (Spot) and 79% (Kinova) of the candidates of failed tasks have no complete path.
+
+### Free grasp of screws: candidates at the object's height (2027-01-01, decided by Janak)
+
+- The approach to a candidate now uses the affordance as a pure rotation (zero pitch), so every candidate is the original grasp rotated about the
+  axis without advancing along it, and theta and theta - 360 are the same pose. The post-grasp motion keeps the real pitch. Replaces the note
+  above that they end one lead apart. Rotation tasks and the fixed grasp are unaffected.
+- The targets used for the pose errors follow the same definition. The results are rerun together with the next change.
