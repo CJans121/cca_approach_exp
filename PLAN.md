@@ -708,3 +708,9 @@ Main results and the default approach unchanged. Data, patch and details in `cca
 - **Result:** arrived but infeasible, of all successful approaches: Spot 22.8% Unified, 21.3 to 30.7% MoveIt + CCA; Kinova 16.9% and 17.5 to 24.7%. The free
   grasp lowers it from 28.9 to 18.9% (Spot) and from 21.2 to 9.0% (Kinova) on the rotation and screw tasks. The rates are over different
   tasks, since the approaches of OMPL always succeed.
+
+### Full system (2027-01-01, requested by Janak, analysis only)
+
+- New row in `table_hybrid.tex` and `hybrid_summary.csv` for E2, all 150 tasks: Unified with the free grasp on rotations and screws and with the
+  fixed grasp on translations, then MoveIt (RRTConnect) + CCA (LC-IK) if that fails, with the time of both. A separate implementation agrees.
+- **Spot:** 135 of 150 (90.0%), 71.3% without the fallback, median 2.09 and mean 9.79 ms. **Kinova:** 145 (96.7%), 90.7%, 1.95 and 4.76 ms.

@@ -104,7 +104,8 @@ node already sets `ik_max_itr` on; check that `cca_ros` forwards the whole struc
   count too (a separate CCA benefit). Final pose error. The largest joint step is recorded for the continuity rule, not compared as a metric.
 - **Hybrid (analysis only, no runs):** "CCA + RRTConnect fallback" (E1) and "Unified + MoveIt (RRTConnect) + CCA (LC-IK) fallback" (E2, fixed
   grasp): the first method's result if it succeeds, otherwise the fallback's, with the time of both. Computed from the separate results.
-  On the common set it equals CCA (Unified) by construction, so its median and mean time are given over its solved queries.
+  The full system (E2, all tasks) does the same with Unified's free grasp on rotations and screws and the fixed one on translations.
+  On the common set the first two equal CCA (Unified) by construction, so its median and mean time are given over its solved queries.
 - **Reporting:** medians [IQR] in tables; success over all queries with 95% Wilson intervals.
 
 ## Known pitfalls (already hit; do not lose time on these)

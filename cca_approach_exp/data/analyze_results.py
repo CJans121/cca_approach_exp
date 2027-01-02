@@ -22,7 +22,8 @@ Reads planner_metrics_<experiment>_<robot>.csv, where every query has its own st
                  planning_time_breakdown.csv   median planning time of CCA and Pilz LIN with and without that check, on the
                                          queries every method solved
                  table_hybrid.tex, hybrid_summary.csv   CCA (Unified) with RRTConnect as the fallback, computed from the
-                                         results of the two, next to both. Also a row in the tables above.
+                                         results of the two, next to both. Also a row in the tables above. For full
+                                         sequences also the full system, whose Unified has the free grasp where there is one.
   gamma          runs approach_gamma/plot_approach_gamma_sensitivity.py
 
 Statistics: success over all queries with 95% Wilson intervals. Times and distances are medians [IQR] over the queries that
@@ -54,6 +55,7 @@ FREE_GRASP = 'Unified_free'
 FALLBACK = 'RRTConnect'
 CCA_HYBRID = f'CCA + {FALLBACK} fallback'
 UNIFIED_HYBRID = f'Unified + MoveIt ({FALLBACK}) + CCA (LC-IK) fallback'
+FULL_SYSTEM = f'Full system: Unified (free grasp) + MoveIt ({FALLBACK}) + CCA (LC-IK) fallback'
 FREE_GRASPS = [0] + [sign * t for t in range(45, 360, 45) for sign in (1, -1)]  # As in cca_approach_exp_node.cpp
 
 
@@ -204,14 +206,16 @@ def make_hybrid(first, first_failed_ms, fallback):
     return hybrid.assign(success=hybrid['success'].astype(bool)).reset_index()
 
 
-def hybrid_rows(robot, experiment, first_name, hybrid_name, groups, common):
-    """Rows of table_hybrid and hybrid_summary. groups: name -> results, of the first method, the fallback and the hybrid"""
-    first = groups[first_name].set_index('query')['success']
+def hybrid_rows(robot, experiment, groups, firsts, common):
+    """Rows of table_hybrid and hybrid_summary. groups: name -> results. firsts: name of each hybrid -> results of its first
+    method, without the fallback."""
     rows, summary = [], []
     for label, g in groups.items():
         own, c = g[g['success']], g[g['query'].isin(common)]
         k, n = len(own), len(g)
-        alone = int(first.sum()) if label == hybrid_name else None
+        alone = int(firsts[label]['success'].sum()) if label in firsts else None
+        if label in firsts and not set(common) <= set(firsts[label].loc[firsts[label]['success'], 'query']):
+            print(f'NOTE: {label} needs the fallback on some of the common queries ({robot})')
         rows.append([label, success(g), '--' if alone is None else f'{100 * alone / n:.1f}', num(own['time_ms'].median()),
                      num(own['time_ms'].mean()), median_iqr(own['joint_dist']), median_iqr(c['joint_dist'])])
         lo, hi = wilson(k, n)
@@ -232,7 +236,9 @@ def write_hybrid(results, out):
                 'first method fails, the result of the fallback counts, with the time of both. Success rates have 95\\% Wilson '
                 'intervals. The next column is the share of all queries that the first method solved without the fallback. Times '
                 'and the first joint distance are over the queries that each method solved, the last column over those that '
-                'every planner of the experiment solved, where the hybrid never needs the fallback.', 'tab:hybrid',
+                'every planner of the experiment solved, where no fallback is needed. The full system plans rotation and screw '
+                'tasks with the free grasp, whose candidates run in parallel, and translation tasks with the fixed grasp; '
+                'all other rows have the fixed grasp.', 'tab:hybrid',
                 ['Method', 'Success (\\%)', 'Without fallback (\\%)', 'Median time (ms)', 'Mean time (ms)',
                  'Joint dist., solved (rad)', 'Joint dist., common (rad)'], [(title, rows) for title, rows, _ in results])
     pd.DataFrame([row for _, _, summary in results for row in summary]).to_csv(
@@ -260,7 +266,8 @@ def analyze_pose_goals(df, out):
         c = hybrid[hybrid['query'].isin(common)]
         rows.insert(1, [CCA_HYBRID, success(hybrid)] + [median_iqr(c[m]) for m in COMPARED + ['waypoints']])
         hybrids.append((f'Pose goals, {ROBOTS[robot]}', *hybrid_rows(
-            robot, 'pose_goal', CCA, CCA_HYBRID, {CCA: groups[CCA], FALLBACK: groups[FALLBACK], CCA_HYBRID: hybrid}, common)))
+            robot, 'pose_goal', {CCA: groups[CCA], FALLBACK: groups[FALLBACK], CCA_HYBRID: hybrid}, {CCA_HYBRID: groups[CCA]},
+            common)))
         rows += [row + ['--'] for row in normalized_rows(CCA, medians_of(groups, common), 1)]
         n = d['query'].nunique()
         sections.append((f'{ROBOTS[robot]}: {n} goals, {len(common)} solved by all', rows))
@@ -278,7 +285,8 @@ def analyze_pose_goals(df, out):
 
 
 # ---------------------------------------- Full sequence ----------------------------------------
-def analyze_full_sequence(df, out):
+def analyze_full_sequence(df, free_grasp, out):
+    """free_grasp: results of Unified with a free grasp, only for the full system"""
     df['approach_planner'] = df['approach_planner'].map(base_name)
     df['key'] = df['method'] + ' ' + df['approach_planner']
     check_complete(df[df['phase'] == 'full'], 'key')
@@ -317,9 +325,16 @@ def analyze_full_sequence(df, out):
         hybrid = make_hybrid(uni, uni['elapsed_ms'], fallback)
         hybrid_solved = set(hybrid.loc[hybrid['success'], 'query'])
         hybrid_cells = [median_iqr(hybrid.loc[hybrid['query'].isin(common), m]) for m in COMPARED]
-        hybrids.append((f'Full sequences, {ROBOTS[robot]}', *hybrid_rows(
-            robot, 'full_sequence', UNIFIED, UNIFIED_HYBRID,
-            {UNIFIED: uni, f'MoveIt ({FALLBACK}) + CCA (LC-IK)': fallback, UNIFIED_HYBRID: hybrid}, common)))
+        results = {UNIFIED: uni, f'MoveIt ({FALLBACK}) + CCA (LC-IK)': fallback, UNIFIED_HYBRID: hybrid}
+        firsts = {UNIFIED_HYBRID: uni}
+        free = free_grasp[(free_grasp['robot'] == robot) & (free_grasp['phase'] == 'full')]
+        if len(free):
+            # The free grasp on its tasks, the fixed one on the others (translations)
+            fixed = uni[~uni['query'].isin(free['query'])]
+            assert (fixed['affordance'] == 'translation').all() and (free['affordance'] != 'translation').all()
+            firsts[FULL_SYSTEM] = pd.concat([free, fixed]).sort_values('query')
+            results[FULL_SYSTEM] = make_hybrid(firsts[FULL_SYSTEM], firsts[FULL_SYSTEM]['elapsed_ms'], fallback)
+        hybrids.append((f'Full sequences, {ROBOTS[robot]}', *hybrid_rows(robot, 'full_sequence', results, firsts, common)))
 
         # Main comparison
         rows = [result_row(UNIFIED, UNIFIED, 'CCA'), [UNIFIED_HYBRID, success(hybrid), '--', '--'] + hybrid_cells]
@@ -759,7 +774,7 @@ def main():
             tasks = full_sequence[free][['robot', 'query']].drop_duplicates()
             analyze_free_grasp(full_sequence.merge(tasks, on=['robot', 'query']), out)
         analyze_arrival(full_sequence, load_failure_causes(data_dir), out)
-        hybrids += analyze_full_sequence(full_sequence[~free].copy(), out)
+        hybrids += analyze_full_sequence(full_sequence[~free].copy(), full_sequence[free], out)
         analyze_failure_causes(data_dir, out)
     if hybrids:
         write_hybrid(hybrids, out)
